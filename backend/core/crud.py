@@ -81,7 +81,18 @@ def collection_view(model, serializer, key, *, label=None, soft_delete_field="is
             return ok({"deleted_id": deleted if isinstance(raw, (list, tuple)) else deleted[0]},
                       message=f"{noun.capitalize()} deleted successfully.")
 
-        payload = serializer(data=request.data)
+        data = request.data
+        # Creating a record for somebody else is only ever an admin screen.
+        # Without people access the body's `employee_id` is ignored and the
+        # row is filed against the viewer, so it cannot be planted on a
+        # colleague.
+        if "employee_id" in data and hasattr(model, "employee"):
+            viewer = employee_of(request)
+            if viewer is not None and not may_see_employees(request) \
+                    and str(data.get("employee_id")) != str(viewer.id):
+                data = {**data, "employee_id": viewer.id}
+
+        payload = serializer(data=data)
         payload.is_valid(raise_exception=True)
         payload.save()
         return ok({key: payload.data}, message=f"{noun.capitalize()} added successfully.")

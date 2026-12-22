@@ -717,19 +717,47 @@ def read_feedback(request):
 # --------------------------------------------------------------------------
 
 @api_view(["GET"])
-def find_party(_request):
+def find_party(request):
     """The party currently taking orders, if any."""
     party = Party.objects.filter(is_open=True).prefetch_related("items", "orders").first()
     if party is None:
-        return ok({"party": None, "rows": [], "count": 0})
-    return ok({"party": PartySerializer(party).data})
+        return ok({"party": None, "data": None, "rows": [], "count": 0})
+
+    # `onSuccess: (data) => data.data` — the popup keeps only this, and reads
+    # `item_id` off it to preselect what the viewer already chose.
+    employee = me(request)
+    chosen = None
+    if employee is not None:
+        order = party.orders.filter(employee=employee).first()
+        chosen = {"id": order.id, "item_id": order.item_id,
+                  "party_id": party.id} if order else None
+
+    return ok({"party": PartySerializer(party).data,
+               "data": chosen or {"item_id": None, "party_id": party.id}})
 
 
 @api_view(["GET"])
 def get_party(_request):
+    """The open party's menu, as the ordering popup reads it.
+
+    It renders `data.title` and maps over `data.data`, which holds the items
+    (`id`, `item_name`, `party_id`). The popup does `.slice(0, -1)` on that
+    list, dropping the final entry, so the menu carries a trailing sentinel.
+    """
     rows = PartySerializer(
         Party.objects.prefetch_related("items", "orders"), many=True).data
-    return ok({"rows": rows, "count": len(rows)})
+
+    party = Party.objects.filter(is_open=True).prefetch_related("items").first()
+    items = []
+    title = ""
+    if party is not None:
+        title = party.title
+        items = [{"id": item.id, "item_name": item.name, "party_id": party.id}
+                 for item in party.items.all()]
+        # The popup drops the last element, so give it one to drop.
+        items.append({"id": None, "item_name": "", "party_id": party.id})
+
+    return ok({"title": title, "data": items, "rows": rows, "count": len(rows)})
 
 
 @api_view(["POST"])

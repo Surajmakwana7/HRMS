@@ -18,12 +18,21 @@ def check(l, c, e=""):
 admin = call("POST","login",None,{"loginOremail":"admin","password":"admin12345"})[1]["token"]
 suraj = call("POST","login",None,{"loginOremail":"suraj","password":"suraj@team1"})[1]["token"]
 
-# ---- the recruitment pipeline is not for everyone
-code, res = call("GET", "interview", suraj)
-check("an intern sees no candidates", not res.get("rows"), f"n={len(res.get('rows', []))}")
-check("nor any count", not call("GET", "interviewCount", suraj)[1].get("count"))
-blob = json.dumps(call("GET", "interview", suraj)[1])
-check("no candidate detail leaks", "example.com" not in blob)
+# ---- the pipeline is scoped: you see the interviews you are conducting
+# The screen sends the viewer's own employee id when they are not an admin,
+# so an interviewer sees their own schedule and nothing else.
+mine_before = call("GET", "interview?id=4", suraj)[1].get("rows", [])
+check("an intern sees only their own interviews",
+      all(r.get("employee", {}).get("id") == 4 for r in mine_before),
+      f"n={len(mine_before)}")
+other = call("GET", "interview?id=1", suraj)[1].get("rows", [])
+check("asking for a colleague's id does not widen it",
+      all(r.get("employee", {}).get("id") == 4 for r in other), f"n={len(other)}")
+admin_only = {r["name"] for r in call("GET", "interview", admin)[1]["rows"]} \
+    - {r["name"] for r in mine_before}
+blob = json.dumps(call("GET", "interview?id=1", suraj)[1])
+check("no candidate they are not interviewing leaks",
+      not any(n in blob for n in admin_only), f"{len(admin_only)} withheld")
 
 # ---- create, the way the dialog posts it
 payload = {

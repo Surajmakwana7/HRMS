@@ -208,7 +208,14 @@ def leave_collection(request):
         if leave is None:
             return fail("Leave not found.", 404)
     else:
-        employee_id = data.get("employee_id") or getattr(current_employee(request), "id", None)
+        from core.permissions import may_see_employees
+
+        viewer = current_employee(request)
+        employee_id = data.get("employee_id") or getattr(viewer, "id", None)
+        # Only an admin screen books leave for somebody else.
+        if viewer is not None and not may_see_employees(request) \
+                and str(employee_id) != str(viewer.id):
+            employee_id = viewer.id
         if not employee_id:
             return fail("An employee is required.")
         if not Employee.objects.filter(pk=employee_id, is_deleted=False).exists():
@@ -242,6 +249,13 @@ def update_leave_status(request, pk):
     leave = leaves().filter(pk=pk).first()
     if leave is None:
         return fail("Leave not found.", 404)
+
+    from core.permissions import may_see_employees
+
+    # Deciding a leave request is an approver's job. Without people access an
+    # employee may not act on anyone's request — including their own.
+    if not may_see_employees(request):
+        return fail("You do not have permission to decide a leave request.", 403)
 
     status = (request.data.get("leave_status") or "").strip()
     if status not in (STATUS_APPROVED, STATUS_REJECT, STATUS_REQUEST):

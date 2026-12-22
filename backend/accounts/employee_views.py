@@ -294,18 +294,42 @@ def user_detail(request, pk):
     if user is None:
         return fail("User not found.", 404)
 
+    from core.permissions import may_see_employees
+
+    viewer = getattr(request, "user", None)
+    is_self = viewer is not None and getattr(viewer, "id", None) == user.id
+    privileged = may_see_employees(request)
+
+    # A user account is only yours to read or change. Without people access
+    # you may not touch anyone else's, and you may never grant yourself a
+    # privilege: `is_admin` unlocks every other permission gate in the app.
+    if not privileged and not is_self:
+        return fail("You may only change your own account.", 403)
+
     if request.method == "GET":
         return ok({"user": UserSerializer(user).data})
     if request.method == "DELETE":
+        if not privileged:
+            return fail("You do not have permission to delete a user.", 403)
         user.is_active = False
         user.save(update_fields=["is_active", "updatedAt"])
         return ok(message="User deleted successfully.")
 
+    PRIVILEGE_FIELDS = {"is_admin", "type"}
     for field in ("email", "type", "is_admin", "is_submit"):
-        if field in request.data:
-            setattr(user, field, request.data[field])
+        if field not in request.data:
+            continue
+        if field in PRIVILEGE_FIELDS and not privileged:
+            return fail("You do not have permission to change that.", 403)
+        setattr(user, field, request.data[field])
+
     if request.data.get("password"):
+        # Changing someone else's password is an account takeover; only
+        # people access may do it, and only for another account.
+        if not is_self and not privileged:
+            return fail("You may only change your own password.", 403)
         user.set_password(request.data["password"])
+
     user.save()
     return ok({"user": UserSerializer(user).data}, message="User updated successfully.")
 
@@ -317,10 +341,24 @@ def user_flag_manage(request, pk):
     if user is None:
         return fail("User not found.", 404)
 
+    from core.permissions import may_see_employees
+
+    viewer = getattr(request, "user", None)
+    is_self = viewer is not None and getattr(viewer, "id", None) == user.id
+    privileged = may_see_employees(request)
+    if not privileged and not is_self:
+        return fail("You may only change your own account.", 403)
+
     allowed = {"is_admin", "is_login", "is_forgot", "is_submit", "is_active"}
     changed = [f for f in allowed if f in request.data]
     if not changed:
         return fail("No supported flag was provided.")
+
+    # `is_admin` and `is_active` decide who may do what, and whether an
+    # account works at all — never self-serve.
+    if {"is_admin", "is_active"} & set(changed) and not privileged:
+        return fail("You do not have permission to change that.", 403)
+
     for field in changed:
         setattr(user, field, bool(request.data[field]))
     user.save(update_fields=[*changed, "updatedAt"])
@@ -438,6 +476,11 @@ class DeletedEmployeeListView(SearchSortListView):
     sort_fields = ["first_name", "employee_code", "company_left_date", "createdAt"]
 
     def get_queryset(self):
+        from core.permissions import may_see_employees
+
+        # An archived employee record still carries personal data.
+        if not may_see_employees(self.request):
+            return Employee.objects.none()
         return Employee.objects.filter(is_deleted=True).select_related(
             "company", "department", "role", "user")
 

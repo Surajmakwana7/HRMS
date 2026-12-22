@@ -14,6 +14,7 @@ from rest_framework.decorators import api_view
 from accounts.models import Employee
 from core.crud import collection_view, detail_view, list_view
 from core.envelope import fail, ok
+from core.permissions import may_see_project, may_see_task
 from core.views import SearchSortListView
 
 from .models import (
@@ -191,11 +192,26 @@ def project_employee_collection(request):
     The dialog posts `{project_id, project_employee: [{employee_id, role,
     notes}, ...]}` — one row per person — rather than a flat record.
     """
-    rows = request.data.get("project_employee") if request.method == "POST" else None
+    if request.method == "DELETE":
+        # Removing a member: the table sends the selection as a list of
+        # membership ids. Handled here rather than delegated, because passing
+        # a DRF request into a second @api_view re-wraps it and throws.
+        raw = request.data.get("id")
+        ids = raw if isinstance(raw, (list, tuple)) else [raw]
+        ids = [int(i) for i in ids if str(i).strip().isdigit()]
+        members = list(ProjectEmployee.objects.filter(pk__in=ids))
+        if not members:
+            return fail("Project employee not found.", 404)
+        for member in members:
+            member.is_active = False
+            member.save(update_fields=["is_active", "updatedAt"])
+        removed = [m.pk for m in members]
+        return ok({"deleted_id": removed if isinstance(raw, (list, tuple)) else removed[0]},
+                  message="Project employee deleted successfully.")
+
+    rows = request.data.get("project_employee")
     if not isinstance(rows, list):
-        return _project_employee_collection._body(request) \
-            if hasattr(_project_employee_collection, "_body") \
-            else _project_employee_collection(request)
+        return fail("No employee was selected.")
 
     raw = request.data.get("project_id")
     # The dialog sometimes hands over the whole project rather than its id.
@@ -454,8 +470,17 @@ def _parse_start_time(value, default):
 def board_collection(request):
     if request.method == "GET":
         queryset = Board.objects.filter(is_archive=False).select_related("project")
-        if request.query_params.get("project_id"):
-            queryset = queryset.filter(project_id=request.query_params["project_id"])
+        raw_project = str(request.query_params.get("project_id") or "").strip()
+        if raw_project and not may_see_project(request, raw_project):
+            # A board carries task titles, comments and time logs.
+            return fail("You do not have permission to view this project.", 403)
+        if raw_project:
+            # A non-numeric project id would raise on the cast; answer in the
+            # envelope rather than with a stack trace.
+            if not raw_project.isdigit():
+                return ok({"board_list": {"rows": [], "count": 0},
+                           "board": [], "rows": [], "count": 0})
+            queryset = queryset.filter(project_id=int(raw_project))
 
         # The toolbar's search sends `q` here and expects the **tasks** to be
         # filtered, not the boards: every column stays, holding only matches.
@@ -544,8 +569,11 @@ def task_list(request, pk):
         "priority", "board", "project").prefetch_related(
         "assignments__employee", "files", "comments__employee",
         "label_relations__label")
-    if not queryset.exists():
+    task = queryset.first()
+    if task is None:
         return fail("Task not found.", 404)
+    if not may_see_task(request, task):
+        return fail("You do not have permission to view this task.", 403)
 
     rows = TaskSerializer(queryset, many=True, context={"request": request}).data
     return ok({"tasks": rows, "task_list": rows, "rows": rows, "count": len(rows)})
@@ -553,6 +581,10 @@ def task_list(request, pk):
 
 @api_view(["POST"])
 def create_task(request):
+    board = Board.objects.filter(pk=request.data.get("board_id")).first()
+    target = request.data.get("project_id") or getattr(board, "project_id", None)
+    if not may_see_project(request, target):
+        return fail("You do not have permission to add to this project.", 403)
     """Create a card.
 
     The Kanban's quick-add posts `{title, description: null, user_id,
@@ -593,6 +625,8 @@ def task_detail(request, pk):
     task = Task.objects.filter(pk=pk).first()
     if task is None:
         return fail("Task not found.", 404)
+    if not may_see_task(request, task):
+        return fail("You do not have permission to view this task.", 403)
 
     if request.method == "DELETE":
         # One endpoint, two actions: the drawer's "Archive" sends
@@ -824,7 +858,7 @@ def task_comment_detail(request, pk):
     if request.method == "DELETE":
         viewer = me(request)
         if comment.employee_id and viewer is not None and comment.employee_id != viewer.id:
-            from core.permissions import may_see_employees
+            from core.permissions import may_see_employees, may_see_project, may_see_task
             if not may_see_employees(request):
                 return fail("You may only delete your own comment.", 403)
         comment.delete()
@@ -834,7 +868,7 @@ def task_comment_detail(request, pk):
     # and delete buttons by comparing `user_id`, but that is display only.
     viewer = me(request)
     if comment.employee_id and viewer is not None and comment.employee_id != viewer.id:
-        from core.permissions import may_see_employees
+        from core.permissions import may_see_employees, may_see_project, may_see_task
         if not may_see_employees(request):
             return fail("You may only change your own comment.", 403)
 

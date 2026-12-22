@@ -45,3 +45,30 @@ def may_see_roles(request):
 
 def may_see_incidents(request):
     return _role_flag(request, "is_access_to_incident")
+
+
+def may_see_project(request, project_id):
+    """Project work is visible to the people on that project.
+
+    People access sees everything; otherwise membership decides. A board
+    carries task titles, comments and time logs, so this is the gate for the
+    per-project reads and writes.
+    """
+    if may_see_employees(request) or may_see_projects(request):
+        return True
+    viewer = employee_of(request)
+    if viewer is None or not str(project_id).strip().isdigit():
+        return False
+
+    from projects.models import ProjectEmployee
+
+    return ProjectEmployee.objects.filter(
+        project_id=int(project_id), employee=viewer, is_active=True).exists()
+
+
+def may_see_task(request, task):
+    if task is None:
+        return False
+    project_id = getattr(task, "project_id", None) \
+        or getattr(getattr(task, "board", None), "project_id", None)
+    return may_see_project(request, project_id)

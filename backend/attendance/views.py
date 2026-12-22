@@ -271,6 +271,10 @@ def _close_sessions(employee, when):
 
 @api_view(["POST"])
 def punch_out_all_employee(request):
+    from core.permissions import may_see_employees
+
+    if not may_see_employees(request):
+        return fail("You do not have permission to punch everyone out.", 403)
     """Close the day for anyone still punched in.
 
     Run at end of day so a forgotten punch-out does not carry into tomorrow's
@@ -376,8 +380,11 @@ def employee_punch_detail(request):
 @api_view(["POST"])
 def employee_attendance_data(request):
     """One employee's totals over a range."""
-    employee_id = request.data.get("employee_id") or getattr(me(request), "id", None)
-    employee = Employee.objects.filter(pk=employee_id).first()
+    raw = str(request.data.get("employee_id") or "").strip()
+    # A non-numeric id would raise on the query and, with DEBUG on, answer
+    # with an HTML stack trace instead of the envelope.
+    employee_id = int(raw) if raw.isdigit() else getattr(me(request), "id", None)
+    employee = Employee.objects.filter(pk=employee_id).first() if employee_id else None
     if employee is None:
         return fail("Employee not found.", 404)
 
@@ -556,6 +563,11 @@ def monthly_attendance_report(request):
     except (TypeError, ValueError):
         return fail("A valid year and month are required.")
 
+    # `replace(month=99)` raises, and with DEBUG on that is an HTML stack
+    # trace rather than the envelope.
+    if not 1 <= month <= 12 or not 1900 <= year <= 2999:
+        return fail("A valid year and month are required.")
+
     first = timezone.localdate().replace(year=year, month=month, day=1)
     next_month = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
     last = next_month - timedelta(days=1)
@@ -675,6 +687,10 @@ def get_ip_setting(_request):
 
 @api_view(["POST"])
 def admin_setting(request):
+    from core.permissions import may_see_employees
+
+    if not may_see_employees(request):
+        return fail("You do not have permission to change the office settings.", 403)
     """Replace the allowed office IPs with the list supplied."""
     addresses = request.data.get("ip_addresses") or request.data.get("ips") or []
     if isinstance(addresses, str):

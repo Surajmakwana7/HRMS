@@ -81,14 +81,24 @@ class _InterviewListBase(SearchSortListView):
     default_ordering = "-interview_date"
 
     def base_queryset(self):
-        from core.permissions import may_see_interviews
-
-        if not may_see_interviews(self.request):
-            # The dashboard widget hides itself on an empty list; candidate
-            # records are not visible to staff without interview access.
-            return Interview.objects.none()
+        from core.permissions import employee_of, may_see_interviews
 
         queryset = Interview.objects.filter(is_deleted=False).select_related("interviewer")
+
+        # The screen sends `id` (the viewer's own employee id) whenever the
+        # viewer is not an admin: that tab is "the interviews I am conducting".
+        # Without interview access that is all anyone may see — never the whole
+        # pipeline, and never another interviewer's.
+        if not may_see_interviews(self.request):
+            viewer = employee_of(self.request)
+            if viewer is None:
+                return Interview.objects.none()
+            queryset = queryset.filter(interviewer=viewer)
+        else:
+            raw = str(self.request.query_params.get("id") or "").strip()
+            if raw.isdigit():
+                queryset = queryset.filter(interviewer_id=int(raw))
+
         params = self.request.query_params
         if params.get("status"):
             queryset = queryset.filter(status=params["status"])
@@ -112,8 +122,26 @@ class PastInterviewListView(_InterviewListBase):
         return self.base_queryset().filter(interview_date__lt=timezone.localdate())
 
 
+def _may_touch(request, interview=None):
+    """Candidate records are recruitment data.
+
+    Full access comes from the interview permission; otherwise you may only
+    act on an interview you are personally conducting.
+    """
+    from core.permissions import employee_of, may_see_interviews
+
+    if may_see_interviews(request):
+        return True
+    if interview is None:
+        return False
+    viewer = employee_of(request)
+    return viewer is not None and interview.interviewer_id == viewer.id
+
+
 @api_view(["POST"])
 def create_interview(request):
+    if not _may_touch(request):
+        return fail("You do not have permission to add a candidate.", 403)
     """CVs arrive as multipart, so the file is taken off `request.FILES`."""
     data = {k: v for k, v in request.data.items() if k != "cv"}
     serializer = InterviewSerializer(data=data)
@@ -125,6 +153,11 @@ def create_interview(request):
 
 @api_view(["PUT"])
 def update_interview(request, pk):
+    _iv = Interview.objects.filter(pk=pk, is_deleted=False).first()
+    if _iv is None:
+        return fail("Interview not found.", 404)
+    if not _may_touch(request, _iv):
+        return fail("You do not have permission to update this interview.", 403)
     interview = Interview.objects.filter(pk=pk, is_deleted=False).first()
     if interview is None:
         return fail("Interview not found.", 404)
@@ -138,6 +171,8 @@ def update_interview(request, pk):
 
 @api_view(["DELETE"])
 def delete_interview(request):
+    if not _may_touch(request):
+        return fail("You do not have permission to delete a candidate.", 403)
     # The table deletes a checkbox selection, so the id arrives as a list;
     # the single-row bin icon sends a bare id.
     raw = request.data.get("id")
@@ -156,7 +191,12 @@ def delete_interview(request):
 
 
 @api_view(["POST"])
-def send_interview_email(_request, pk):
+def send_interview_email(request, pk):
+    _iv = Interview.objects.filter(pk=pk, is_deleted=False).first()
+    if _iv is None:
+        return fail("Interview not found.", 404)
+    if not _may_touch(request, _iv):
+        return fail("You do not have permission to mail this candidate.", 403)
     """Stamp the invitation as sent.
 
     Actual delivery needs an SMTP configuration this reconstruction does not
@@ -176,6 +216,11 @@ def send_interview_email(_request, pk):
 
 @api_view(["PUT"])
 def interview_feedback(request, pk):
+    _iv = Interview.objects.filter(pk=pk, is_deleted=False).first()
+    if _iv is None:
+        return fail("Interview not found.", 404)
+    if not _may_touch(request, _iv):
+        return fail("You do not have permission to score this interview.", 403)
     interview = Interview.objects.filter(pk=pk, is_deleted=False).first()
     if interview is None:
         return fail("Interview not found.", 404)

@@ -59,3 +59,15 @@ This is the original application's own bug, reproduced faithfully from the
 recovered source. Uploads still work, because the broken filter is ignored.
 Fixing it would mean diverging from the original, so it is recorded here
 instead.
+
+
+## DEBUG is on, and that changes what errors look like
+
+`backend/.env` ships with `DEBUG=1` for local work. With it on, an unhandled
+exception answers with Django's HTML stack trace instead of the JSON
+envelope, which the client cannot parse.
+
+The routes that used to do this are fixed and covered by
+`tests/smoke_authz.py`, but the setting is still the wrong one for anything
+but a laptop: turn `DEBUG=0` before this is reachable by anyone you do not
+trust, and set a real `SECRET_KEY`.
