@@ -13,6 +13,7 @@ from accounts.models import Employee
 from core.crud import list_view
 from core.envelope import fail, ok
 from core.permissions import may_see_employees
+from core.views import filter_date_range
 
 from .models import (
     CredentialFile,
@@ -339,6 +340,9 @@ def public_announcement_list(request):
     queryset = _announcements(is_public=True)
     if request.query_params.get("active") == "true":
         queryset = queryset.filter(active=True)
+    term = (request.query_params.get("q") or "").strip()
+    if term:
+        queryset = queryset.filter(Q(title__icontains=term) | Q(description__icontains=term))
     rows = AnnouncementSerializer(queryset, many=True).data
     return ok({"rows": rows, "count": len(rows)})
 
@@ -433,7 +437,10 @@ incident_list = list_view(Incident, IncidentSerializer,
                           search=["details", "category", "action_taken"],
                           sort=["date_of_incident", "severity", "status", "createdAt"],
                           base_filter={"is_deleted": False},
-                          filters=["employee_id", "status", "severity", "category"])
+                          filters={"employee_id": "employee_id", "status": "status",
+                                   "severity": "severity", "date": "date_of_incident",
+                                   "added_by": "added_by_id",
+                                   "category": lambda value: Q(category__in=value.split(","))})
 
 
 @api_view(["POST"])
@@ -491,9 +498,12 @@ def incident_employees(_request):
 # --------------------------------------------------------------------------
 
 @api_view(["GET"])
-def handover_list(_request):
+def handover_list(request):
     queryset = Handover.objects.filter(is_deleted=False).select_related(
         "employee", "handover_to").prefetch_related("files")
+    emp_id = str(request.query_params.get("emp_id") or "")
+    if emp_id.isdigit():
+        queryset = queryset.filter(Q(handover_to_id=emp_id) | Q(employee_id=emp_id))
     rows = HandoverSerializer(queryset, many=True).data
     return ok({"rows": rows, "count": len(rows)})
 
@@ -831,6 +841,17 @@ def user_logs(request):
         queryset = queryset.filter(employee_id=request.query_params["employee_id"])
     if request.query_params.get("entity"):
         queryset = queryset.filter(entity=request.query_params["entity"])
+    params = request.query_params
+    if str(params.get("user_id") or "").isdigit():
+        queryset = queryset.filter(employee_id=params["user_id"])
+    if params.get("action_type"):
+        queryset = queryset.filter(action__icontains=params["action_type"])
+    if params.get("target_type"):
+        queryset = queryset.filter(entity__iexact=params["target_type"])
+    if params.get("status") == "failed":
+        # Only completed actions are ever written to the log.
+        queryset = queryset.none()
+    queryset = filter_date_range(queryset, params, "createdAt__date")
 
     try:
         page = max(int(request.query_params.get("page", 0)), 0)

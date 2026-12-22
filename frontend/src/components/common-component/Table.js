@@ -107,7 +107,7 @@ const useStyle = makeStyles((theme) => ({
   },
   hrlocation: {
     "&>path": {
-      fill: "black",
+      fill: "rgb(var(--color-text))",
     },
   },
   hrSortingIcon: {
@@ -118,7 +118,7 @@ const useStyle = makeStyles((theme) => ({
     paddingRight: "30px !important",
     position: "sticky",
     right: 0,
-    background: "#FFFFFF",
+    background: "rgb(var(--color-surface))",
     zIndex: 1,
   },
   hrTable: {
@@ -132,7 +132,7 @@ const useStyle = makeStyles((theme) => ({
   hrActionBtnForNotApproved: {
     cursor: "pointer",
     // width: "5%",
-    // backgroundColor:'#E27534'
+    // backgroundColor:'rgb(var(--color-primary))'
     // "& button": {
     color: " #4681f4",
     // },
@@ -144,7 +144,7 @@ const useStyle = makeStyles((theme) => ({
   hrActionBtnForApproved: {
     cursor: "pointer",
     // width: "5%",
-    // backgroundColor:'#E27534'
+    // backgroundColor:'rgb(var(--color-primary))'
     // "& button": {
     color: "#e82e38",
     // },
@@ -156,13 +156,13 @@ const useStyle = makeStyles((theme) => ({
   hrActionBtnForDeleted: {
     // cursor: "pointer",
     width: "5%",
-    // backgroundColor:'#E27534'
+    // backgroundColor:'rgb(var(--color-primary))'
     "& button": {
       // backgroundColor:'#ad282f'
-      backgroundColor: "#d6d4d4",
+      backgroundColor: "rgb(var(--color-border))",
     },
     "& button:hover": {
-      backgroundColor: "#d6d4d4",
+      backgroundColor: "rgb(var(--color-border))",
     },
   },
 
@@ -171,7 +171,7 @@ const useStyle = makeStyles((theme) => ({
     paddingRight: "26px",
     position: "sticky",
     right: 0,
-    background: "#FFFFFF",
+    background: "rgb(var(--color-surface))",
     zIndex: 1,
   },
   chip: {
@@ -368,7 +368,7 @@ function EnhancedTableHead(props) {
             style={{
               position: "sticky",
               left: 0,
-              background: "#FFFFFF",
+              background: "rgb(var(--color-surface))",
               zIndex: 10,
             }}
           >
@@ -392,7 +392,7 @@ function EnhancedTableHead(props) {
                 ? {
                     position: "sticky",
                     left: row === "" || projectTab ? 0 : 65,
-                    background: "#FFFFFF",
+                    background: "rgb(var(--color-surface))",
                     zIndex: 1,
                   }
                 : {}
@@ -655,9 +655,9 @@ export default function CommonTable({
                       onClick={() => handleClick(row)}
                       style={{
                         cursor: "pointer",
-                        borderBottom: "1px solid #E0E0E0",
+                        borderBottom: "1px solid rgb(var(--color-border))",
                         ...(view === "technicalEmpView" && row?.is_absent !== null
-                          ? { backgroundColor: "#FBE6E9" }
+                          ? { backgroundColor: "color-mix(in srgb, rgb(var(--color-surface)) 88%, #F5222D)" }
                           : {}),
                       }}
                     >
@@ -667,7 +667,7 @@ export default function CommonTable({
                           style={{
                             position: "sticky",
                             left: 0,
-                            background: "#FFFFFF",
+                            background: "rgb(var(--color-surface))",
                           }}
                         >
                           <Checkbox
@@ -690,7 +690,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -706,7 +706,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -744,7 +744,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -769,7 +769,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -792,7 +792,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -814,7 +814,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "#FFFFFF",
+                                    background: "rgb(var(--color-surface))",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -969,7 +969,7 @@ export default function CommonTable({
                             <ViewLogs 
                             disabled={row}
                             onClick={()=>handleLogsView(row)}
-                            width="20px" height="20px" fill="#E27534" cursor="pointer"/>
+                            width="20px" height="20px" fill="rgb(var(--color-primary))" cursor="pointer"/>
 
                             </TableCell>
                             </>
@@ -989,8 +989,8 @@ export default function CommonTable({
                                     left: row === "" || projectTab ? 0 : 65,
                                     background:
                                       row?.is_absent !== null && view === "technicalEmpView"
-                                        ? "#FBE6E9"
-                                        : "#FFFFFF",
+                                        ? "color-mix(in srgb, rgb(var(--color-surface)) 88%, #F5222D)"
+                                        : "rgb(var(--color-surface))",
                                     zIndex: 1,
                                     ...col.style,
                                     cursor: isAdmin

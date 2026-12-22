@@ -99,7 +99,7 @@ const useStyle = makeStyles(() => ({
       backgroundSize: "cover",
     },
     // '& .MuiSwitch-thumb': {
-    //   backgroundColor:"#E27534"
+    //   backgroundColor:"rgb(var(--color-primary))"
     // },
     // '& .MuiSwitch-track': {
     //   backgroundColor: "#ff9200",
@@ -136,7 +136,7 @@ const useStyle = makeStyles(() => ({
       left: 0,
       width: "50%",
       height: "10px",
-      background: "#E27534",
+      background: "rgb(var(--color-primary))",
       borderRadius: "10px",
       zIndex: 1,
       animation: "$loading 0.6s alternate infinite",

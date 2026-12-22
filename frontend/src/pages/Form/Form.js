@@ -1,3 +1,4 @@
+import { clearSession } from "utils/clearSession";
 import React, { useEffect, useState } from "react";
 import {
   Box,
@@ -120,7 +121,7 @@ const Form = () => {
   };
 
   const handleLogout = () => {
-    localStorage.clear();
+    clearSession();
     window.location.reload();
   };
 

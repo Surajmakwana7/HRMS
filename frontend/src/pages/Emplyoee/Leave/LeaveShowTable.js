@@ -76,10 +76,10 @@ const useStyle = makeStyles((theme) => ({
     margin: "15px 0px",
   },
   childTable: {
-    border: "1px solid #b8b8b8",
+    border: "1px solid rgb(var(--color-border))",
     marginTop: "10px",
     "& .MuiTableCell-root": {
-      borderColor: "#b8b8b8",
+      borderColor: "rgb(var(--color-border))",
       padding: "10px 12px",
     },
   },
@@ -100,7 +100,7 @@ const useStyle = makeStyles((theme) => ({
   hrLeaveinfoIcon: {
     height: "30px",
     width: "30px",
-    fill: "#d46b08",
+    fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
     height: "30px",

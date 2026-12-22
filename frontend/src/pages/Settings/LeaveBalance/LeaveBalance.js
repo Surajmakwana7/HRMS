@@ -940,9 +940,9 @@ const LeaveBalance = () => {
             <label htmlFor="upload-file-input">
               <Button
                 style={{
-                  border: "1px solid rgba(226, 117, 52, 0.5)",
-                  backgroundColor: "#FFEEE2",
-                  color: "#E27534",
+                  border: "1px solid rgb(var(--color-primary) / 0.5)",
+                  backgroundColor: "rgb(var(--color-primary-soft))",
+                  color: "rgb(var(--color-primary))",
                 }}
                 startIcon={<FileUploadIcon />}
                 variant="contained"
@@ -962,9 +962,9 @@ const LeaveBalance = () => {
             <label htmlFor="upload-file-input-new">
               <Button
                 style={{
-                  border: "1px solid rgba(226, 117, 52, 0.5)",
-                  backgroundColor: "#FFEEE2",
-                  color: "#E27534",
+                  border: "1px solid rgb(var(--color-primary) / 0.5)",
+                  backgroundColor: "rgb(var(--color-primary-soft))",
+                  color: "rgb(var(--color-primary))",
                 }}
                 startIcon={<FileUploadIcon />}
                 variant="contained"
@@ -984,9 +984,9 @@ const LeaveBalance = () => {
             <label htmlFor="upload-file-input-26-27">
               <Button
                 style={{
-                  border: "1px solid rgba(226, 117, 52, 0.5)",
-                  backgroundColor: "#FFEEE2",
-                  color: "#E27534",
+                  border: "1px solid rgb(var(--color-primary) / 0.5)",
+                  backgroundColor: "rgb(var(--color-primary-soft))",
+                  color: "rgb(var(--color-primary))",
                 }}
                 startIcon={<FileUploadIcon />}
                 variant="contained"
@@ -1010,9 +1010,9 @@ const LeaveBalance = () => {
               {/* Button to open file dialog */}
               <Button
                 style={{
-                  border: "1px solid rgba(226, 117, 52, 0.5)",
-                  backgroundColor: "#FFEEE2",
-                  color: "#E27534",
+                  border: "1px solid rgb(var(--color-primary) / 0.5)",
+                  backgroundColor: "rgb(var(--color-primary-soft))",
+                  color: "rgb(var(--color-primary))",
                 }}
                 startIcon={<DoneAllIcon />}
                 variant="contained"

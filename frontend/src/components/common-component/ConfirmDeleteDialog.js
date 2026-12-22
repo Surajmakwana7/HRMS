@@ -42,7 +42,7 @@ const useStyle = makeStyles((theme) => ({
     color: theme.palette.grey[500],
   },
   hrText: {
-    color: "#000",
+    color: theme.palette.text.primary,
     marginTop: 25,
     textAlign: "center",
   },
@@ -88,7 +88,7 @@ const useStyle = makeStyles((theme) => ({
     width: "80px",
   },
   hrClockIcon: {
-    color: "#d46b08",
+    color: "rgb(var(--color-primary-strong))",
     marginRight: "0.5rem",
     cursor: "pointer",
   },
@@ -346,8 +346,10 @@ export default function ConfirmDeleteDialog(props) {
                       overflow: "auto",
                       resize: "vertical",
                       borderRadius:"5px",
-                      border: "2px solid rgba(244, 209, 188, 1)",
+                      border: "2px solid rgb(var(--color-primary) / 0.4)",
                       outline: "none",
+                      background: "transparent",
+                      color: "inherit",
                       padding: "8px",
                       fontSize: "14px",
                     }}
@@ -365,7 +367,7 @@ export default function ConfirmDeleteDialog(props) {
       </DialogContent>
       <DialogActions className={classes.hrButton}>
         <Button 
-        style={{backgroundColor:"white"}}
+        style={{backgroundColor:"transparent"}}
         variant="outlined" onClick={() => confirmAction(false)}>
           Cancel
         </Button>

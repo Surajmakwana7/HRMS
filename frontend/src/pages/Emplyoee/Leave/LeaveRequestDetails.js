@@ -608,8 +608,8 @@ const LeaveRequestDetails = ({ props }) => {
                 <Calendar
                   value={selectedDayRange}
                   onChange={setSelectedDayRange}
-                  colorPrimary="#E27534"
-                  colorPrimaryLight="#ffd3bd"
+                  colorPrimary="rgb(var(--color-primary))"
+                  colorPrimaryLight="rgb(var(--color-primary-soft))"
                   calendarClassName={
                     value === "extra"
                       ? classes.customCalendarExtra
@@ -679,7 +679,7 @@ const LeaveRequestDetails = ({ props }) => {
           setPage={setPage}
           rowsPerPage={rowsPerPage}
           setRowsPerPage={setRowsPerPage}
-          count={leaveRequestDetails?.data?.leaveCount}
+          count={leaveRequestDetails?.data?.leaveCount ?? leaveRequestDetails?.data?.count}
           ordering={ordering}
           setOrdering={setOrdering}
           projectTab={true}

@@ -57,7 +57,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   hrCreate: {
-    color: "gray",
+    color: theme.palette.text.secondary,
     minWidth: "100px",
   },
 }));
@@ -115,7 +115,7 @@ const NotificationDashBoard = ({
             <Grid
               className={classes.hrNotiMess}
               sx={{
-                backgroundColor: !data.is_read && "#fff3e0",
+                backgroundColor: !data.is_read && "rgb(var(--color-primary) / 0.14)",
               }}
             >
               <Typography

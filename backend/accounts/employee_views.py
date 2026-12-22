@@ -53,6 +53,14 @@ class EmployeeListView(SearchSortListView):
             queryset = queryset.filter(department_id=params["department_id"])
         if params.get("company_id"):
             queryset = queryset.filter(company_id=params["company_id"])
+        # The Employees page's three dropdowns. An unset one arrives as the
+        # literal text "null".
+        if params.get("location") not in (None, "", "null", "undefined"):
+            queryset = queryset.filter(company__slug=params["location"])
+        if str(params.get("role") or "").isdigit():
+            queryset = queryset.filter(role_id=params["role"])
+        if str(params.get("department") or "").isdigit():
+            queryset = queryset.filter(department_id=params["department"])
 
         # The Add Employee picker asks for everyone *not* already on the
         # project; `include` is the mirror of it.

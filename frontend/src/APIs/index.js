@@ -1,5 +1,6 @@
 import { store } from "store";
 import { CreateBase } from "easy-redux-http-call";
+import { clearSession } from "utils/clearSession";
 
 // ── Silent refresh state ────────────────────────────────────────────────────
 // All concurrent requests that hit a 401 share the same refresh Promise so
@@ -33,7 +34,7 @@ function getRefreshPromise() {
 }
 
 function logout() {
-  localStorage.clear();
+  clearSession();
   window.location.reload();
 }
 
@@ -84,7 +85,8 @@ async function httpFn(data) {
   const token = localStorage.getItem("token");
   const result = await executeFetch(data, token);
 
-  if (result.status !== 401) return result;
+  // On /login a 401 means wrong credentials, not an expired session.
+  if (result.status !== 401 || data.endpoint.endsWith("/login")) return result;
 
   // 401: attempt silent token refresh then retry once
   try {

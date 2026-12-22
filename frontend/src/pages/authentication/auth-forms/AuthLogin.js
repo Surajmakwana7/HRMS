@@ -1,232 +1,163 @@
-
-import React, { useEffect, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
-import { AI_login } from "APIs/login";
-import {
-  FormHelperText,
-  Grid,
-  Link,
-  IconButton,
-  InputAdornment,
-  Stack,
-} from "@mui/material";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
 import * as Yup from "yup";
-import { Formik } from "formik";
-import AnimateButton from "components/@extended/AnimateButton";
-import { useNavigate } from "react-router-dom";
-import { EyeOutlined, EyeInvisibleOutlined } from "@ant-design/icons";
-import { useInstance } from "easy-redux-http-call";
-import CommonButton from "components/common-component/Button";
+import { useFormik } from "formik";
+import { useAIEventHandler, useInstance } from "easy-redux-http-call";
+import { AI_login } from "APIs/login";
 import { AI_getUserData } from "APIs/user";
-import CommonTexField from "components/common-component/textField";
-import PasswordIcon from "@mui/icons-material/Password";
-import EmailIcon from "@mui/icons-material/Email";
-import { useAIEventHandler } from "easy-redux-http-call";
+import { DEMO_ACCOUNTS } from "config/brand";
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link";
+
+const validationSchema = Yup.object({
+  email: Yup.string().trim().required("Enter your email or username."),
+  password: Yup.string().max(255).required("Enter your password."),
+});
+
+const Field = ({ label, name, formik, action, ...inputProps }) => {
+  const error = formik.touched[name] && formik.errors[name];
+  return (
+    <div>
+      <label htmlFor={name} className="block text-sm font-semibold">
+        {label}
+      </label>
+      <div
+        className={`flex items-center border-0 border-b-2 border-solid transition-colors ${
+          error ? "border-danger" : "border-border focus-within:border-link"
+        }`}
+      >
+        <input
+          id={name}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${name}-error` : undefined}
+          className="field-input h-12 min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-base text-text outline-none"
+          {...formik.getFieldProps(name)}
+          {...inputProps}
+        />
+        {action}
+      </div>
+      {error && (
+        <p id={`${name}-error`} className="m-0 mt-1.5 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};
+
+Field.propTypes = {
+  label: PropTypes.string,
+  name: PropTypes.string,
+  formik: PropTypes.object,
+  action: PropTypes.node,
+};
 
 const AuthLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [formError, setFormError] = useState(""); // State for error message
+  const [formError, setFormError] = useState("");
   const navigate = useNavigate();
-  const LoginData = useInstance(AI_login);
+  const loginData = useInstance(AI_login);
   const userData = useInstance(AI_getUserData);
 
-  const handleClickShowPassword = () => {
-    setShowPassword(!showPassword);
-  };
-
-  const handleMouseDownPassword = (event) => {
-    event.preventDefault();
-  };
-
   useAIEventHandler(AI_login, {
-    onSuccess: (LoginData) => {
-      if (LoginData?.event === "success") {
-        localStorage.setItem("token", LoginData?.data?.token);
-        localStorage.setItem("refreshToken", LoginData?.data?.refreshToken);
-        navigate("/")
+    onSuccess: (response) => {
+      if (response?.event === "success") {
+        localStorage.setItem("token", response?.data?.token);
+        localStorage.setItem("refreshToken", response?.data?.refreshToken);
+        navigate("/");
       }
     },
-    onError: (LoginData) => {
-      setFormError(LoginData?.error?.message || "Something went wrong.");
+    onError: (response) => {
+      // The API body {status, error: {message}} arrives inside `error`.
+      setFormError(response?.error?.error?.message || "Sign-in failed. Check your connection and try again.");
     },
   });
 
   useEffect(() => {
     if (userData?.data?.status) {
-      if (userData?.data?.user?.is_submit) {
-        navigate("/");
-      } else {
-        navigate("/form");
-      }
+      navigate(userData?.data?.user?.is_submit ? "/" : "/form");
     }
   }, [userData]);
 
-  const handleSubmit = (values, { setErrors, setStatus, setSubmitting }) => {
-    try {
-      if (values.email.trim() !== "") {
-        AI_login.call({
-          params: {
-            loginOremail: values.email.trim(),
-            password: values.password.trim(),
-          },
-        });
-        if (LoginData?.data?.status) {
-          setStatus({ success: true });
-          setSubmitting(true);
-          setFormError(""); // Reset error message on success
-        } else {
-          setStatus({ success: false });
-          setErrors({ submit: LoginData?.error?.message });
-          setFormError(LoginData?.error?.message); // Set error state on failure
-          setSubmitting(false);
-        }
-      }
-    } catch (err) {
-      setStatus({ success: false });
-      setErrors({ submit: err.message });
-      setFormError(err.message); // Set error on exception
-      setSubmitting(false);
-    }
-  };
+  const formik = useFormik({
+    initialValues: { email: "", password: "" },
+    validationSchema,
+    onSubmit: ({ email, password }) => {
+      setFormError("");
+      AI_login.call({ params: { loginOremail: email.trim(), password: password.trim() } });
+    },
+  });
+
+  const { email, password } = formik.values;
+  useEffect(() => setFormError(""), [email, password]);
 
   return (
-    <Formik
-      initialValues={{
-        email: "",
-        password: "",
-        submit: null,
-      }}
-      validationSchema={Yup.object().shape({
-        email: Yup.string().required("Email or Username is required."),
-        password: Yup.string().max(255).required("Password is required."),
-      })}
-      onSubmit={handleSubmit}
-    >
-      {({
-        errors,
-        handleBlur,
-        values,
-        handleSubmit,
-        handleChange,
-        isSubmitting,
-        touched,
-      }) => (
-        <form noValidate onSubmit={handleSubmit}>
-          <Grid container spacing={3}>
-            <Grid item xs={12}>
-              <Stack spacing={1}>
-                <CommonTexField
-                  label="Email Address Or Username"
-                  name="email"
-                  placeholder="Email Address Or Username"
-                  type="email"
-                  required
-                  value={values?.email}
-                  onChange={(e) => {
-                    handleChange(e);
-                    setFormError(""); // Clear error message on input change
-                  }}
-                  error={touched.email && Boolean(errors.email)}
-                  helperText={touched.email && errors.email}
-                  onBlur={handleBlur}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <EmailIcon />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Stack>
-            </Grid>
-            <Grid item xs={12} sx={{ mt: -2 }}>
-              <Stack spacing={1}>
-                <CommonTexField
-                  label="Password"
-                  name="password"
-                  required
-                  placeholder="Enter Password"
-                  type={showPassword ? "text" : "password"}
-                  value={values?.password}
-                  onChange={(e) => {
-                    handleChange(e);
-                    setFormError(""); // Clear error message on input change
-                  }}
-                  error={touched.password && Boolean(errors.password)}
-                  helperText={touched.password && errors.password}
-                  onBlur={handleBlur}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PasswordIcon />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          aria-label="toggle password visibility"
-                          onClick={handleClickShowPassword}
-                          onMouseDown={handleMouseDownPassword}
-                          edge="end"
-                          size="large"
-                        >
-                          {showPassword ? (
-                            <EyeOutlined />
-                          ) : (
-                            <EyeInvisibleOutlined />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Stack>
-            </Grid>
-
-            <Grid item xs={12} sx={{ mt: -1 }}>
-              <Stack
-                direction="row"
-                justifyContent="end"
-                alignItems="center"
-                spacing={2}
+    <form noValidate onSubmit={formik.handleSubmit} className="mt-6 space-y-6">
+      {DEMO_ACCOUNTS.length > 0 && (
+        <div role="group" aria-label="Use a demo account" className="flex flex-wrap items-center gap-2">
+          <span className="w-full text-sm text-muted">Use a demo account</span>
+          {DEMO_ACCOUNTS.map((account) => {
+            const selected = email === account.username;
+            return (
+              <button
+                key={account.username}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => formik.setValues({ email: account.username, password: account.password })}
+                className={`m-0 h-8 cursor-pointer rounded-full border border-solid px-3 py-0 font-[inherit] text-sm font-semibold ${focusRing} ${
+                  selected
+                    ? "border-link bg-primary-soft text-link"
+                    : "border-border bg-transparent text-text hover:border-link"
+                }`}
               >
-                <Link
-                  variant="h6"
-                  component={RouterLink}
-                  to="/forgot-password"
-                  color="text.primary"
-                  onClick={() => setFormError("")} // Clear error message on navigation
-                >
-                  Forgot Password?
-                </Link>
-              </Stack>
-            </Grid>
-            {formError && (
-              <Grid item xs={12}>
-                <FormHelperText error>{formError}</FormHelperText>
-              </Grid>
-            )}
-            <Grid item xs={12}>
-              <AnimateButton>
-                <CommonButton
-                  disableElevation
-                  disabled={isSubmitting}
-                  fullWidth
-                  size="large"
-                  variant="contained"
-                  color="primary"
-                  type="submit"
-                  loading={LoginData.loading}
-                  onClick={handleSubmit}
-                >
-                  Login
-                </CommonButton>
-              </AnimateButton>
-            </Grid>
-          </Grid>
-        </form>
+                {account.label}
+              </button>
+            );
+          })}
+        </div>
       )}
-    </Formik>
+
+      <Field label="Work email or username" name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} formik={formik} />
+      <Field
+        label="Password"
+        name="password"
+        type={showPassword ? "text" : "password"}
+        autoComplete="current-password"
+        formik={formik}
+        action={
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((shown) => !shown)}
+            className={`m-0 h-10 cursor-pointer rounded border-0 bg-transparent px-2 py-0 font-[inherit] text-sm font-semibold text-link ${focusRing}`}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        }
+      />
+
+      <div className="text-right">
+        <Link to="/forgot-password" className={`rounded text-sm font-semibold text-link no-underline hover:underline ${focusRing}`}>
+          Forgot password?
+        </Link>
+      </div>
+
+      {formError && (
+        <p role="alert" className="m-0 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">
+          {formError}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={loginData.loading}
+        className={`m-0 h-[52px] w-full cursor-pointer rounded-full border-0 bg-primary font-[inherit] text-base font-semibold text-on-primary transition-colors hover:bg-primary-strong disabled:cursor-wait disabled:opacity-70 ${focusRing}`}
+      >
+        {loginData.loading ? "Signing in…" : "Sign in"}
+      </button>
+    </form>
   );
 };
 

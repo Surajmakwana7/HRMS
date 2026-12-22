@@ -153,12 +153,12 @@ const useStyle = makeStyles((theme) => ({
   ArvhiceIcon: {
     padding: 12,
     borderRadius: 60,
-    border: `1px solid #EEE`,
+    border: `1px solid rgb(var(--color-border))`,
     width: "fit-content",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: " #F5F5F5",
+    backgroundColor: "rgb(var(--color-page))",
     margin: "auto",
     "& > svg": {
       width: 60,
@@ -913,7 +913,7 @@ export default function EmployeeDetails(props) {
                       key={row.id}
                       selected={isItemSelected}
                       style={{
-                        backgroundColor: row.in_probation ? "#fdf7ec" : "none",
+                        backgroundColor: row.in_probation ? "color-mix(in srgb, rgb(var(--color-surface)) 92%, #FAAD14)" : "none",
                       }}
                     >
                       <TableCell
@@ -1022,7 +1022,7 @@ export default function EmployeeDetails(props) {
                           : ""}
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
-                        {moment(row.date_of_joining).format("DD MMMM yyyy")}
+                        {row.date_of_joining ? moment(row.date_of_joining).format("DD MMMM yyyy") : "-"}
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
                         {row.employee_code}

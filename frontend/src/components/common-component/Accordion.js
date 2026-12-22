@@ -69,10 +69,10 @@ const useStyle = makeStyles((theme) => ({
     margin: "15px 0px",
   },
   childTable: {
-    border: "1px solid #b8b8b8",
+    border: "1px solid rgb(var(--color-border))",
     marginTop: "10px",
     "& .MuiTableCell-root": {
-      borderColor: "#b8b8b8",
+      borderColor: "rgb(var(--color-border))",
       padding: "10px 12px",
     },
   },
@@ -104,7 +104,7 @@ const useStyle = makeStyles((theme) => ({
       backgroundColor: "#2F4858",
       border: "1px solid #2F4858",
       "&:hover": {
-        color: "#E27534",
+        color: "rgb(var(--color-primary))",
       },
     },
     "& > button > span > svg": {
@@ -113,7 +113,7 @@ const useStyle = makeStyles((theme) => ({
       width: "25px",
     },
     "& > button:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   accordianInnertabelCell: {
@@ -461,7 +461,7 @@ export default function CommonAccordion({
                             )}
                             <TableContainer>
                               <Table className={classes.childTable}>
-                                <TableHead sx={{ backgroundColor: "#E6E6E6" }}>
+                                <TableHead sx={{ backgroundColor: "rgb(var(--color-page))" }}>
                                   <TableRow>
                                     <TableCell>Employee Name</TableCell>
                                     <TableCell>Role</TableCell>
@@ -484,7 +484,7 @@ export default function CommonAccordion({
                                   {project.projectemployees?.map((employee) => (
                                     <TableRow
                                       key={employee.id}
-                                      sx={{ border: "1px solid #b8b8b8" }}
+                                      sx={{ border: "1px solid rgb(var(--color-border))" }}
                                     >
                                       <TableCell>
                                         {employee?.employee?.first_name}{" "}

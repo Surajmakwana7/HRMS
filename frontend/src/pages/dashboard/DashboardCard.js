@@ -1,90 +1,32 @@
-import React from "react";
-import { makeStyles } from "@mui/styles";
-import { Paper, Typography, Box } from "@mui/material";
-import PeopleIcon from "@mui/icons-material/People";
-import PrimaryIcon from "./PrimaryIcon";
+import PropTypes from "prop-types";
 import { Skeleton } from "@mui/material";
 
-const useStyle = makeStyles((theme) => ({
-  rsHomePaper: {
-    width: "100%",
-    height: "150px",
-    borderRadius: "10px !important",
-    boxShadow: "none !important",
-    cursor: "pointer",
-    "&:hover": {
-      boxShadow: "8px 4px 11px rgba(38, 94, 172, 0.16) !important",
-    },
-    "&>div": {
-      padding: "22px 19px",
-      "&>h2": {
-        fontSize: "35px",
-      },
-      "&>svg": {
-        marginBottom: "-28px",
-        marginLeft: "30px",
-      },
-    },
-    "&>h4": {
-      fontSize: "18px !important",
-      marginLeft: "23px",
-      color: "#000000",
-    },
-    "&>h6": {
-      fontSize: "14px !important",
-      marginLeft: "23px",
-      color: "#000000",
-    },
-  },
-}));
-
-const DashboardCard = (props) => {
-  const classes = useStyle();
-
-  const {
-    title,
-    total,
-    icon = <PeopleIcon />,
-    color = "#ffd54f",
-    sx,
-    backgroundColor = "#ffecb3",
-    iconColor = "primary",
-    loading = false,
-    ...other
-  } = props;
-
-  return !loading ? (
-    <Paper
-      className={classes.rsHomePaper}
-      style={{
-        backgroundColor: backgroundColor,
-      }}
-    >
-      <Box display={"flex"} justifyContent={"space-between"}>
-        <Typography
-          variant="h2"
-          style={{
-            color: color,
-          }}
-        >
-         {title === "Today's Interviews" ? props?.todaytotal : total}
-        </Typography>
-        <PrimaryIcon
-          width="100px"
-          height="58px"
-          icon={icon}
-          color={iconColor}
-        />
-      </Box>
-      <Typography variant="h4">{title}</Typography>
-      {props?.subData && <Typography variant="h6">{ props.subData }</Typography>}
-      {title === "Today's Interviews" && <Typography variant="h6">Scheduled Interviews ({props?.total})</Typography>}
-      {title === "Scheduled Interviews" && <Typography variant="h6">Today's Interviews ({props?.todaytotal})</Typography>}
-      {props.appliedLeaveCount && <Typography variant="h6">This Month's Applied Leaves ({props?.appliedLeaveCount})</Typography>}
-    </Paper>
+/** One number from the backend; the whole tile opens the related page or list. */
+const DashboardCard = ({ title, total, icon, hint, loading = false }) =>
+  loading ? (
+    <Skeleton variant="rounded" height={136} />
   ) : (
-    <Skeleton variant="rectangular" className={classes.rsHomePaper} />
+    <button
+      type="button"
+      className="m-0 flex h-full min-h-[136px] w-full cursor-pointer items-start justify-between gap-3 rounded-xl border border-solid border-border/60 bg-surface p-5 text-left font-[inherit] text-text transition-colors hover:border-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+    >
+      <span>
+        <span className="block text-sm">{title}</span>
+        <span className="mt-2 block text-3xl font-bold leading-9">{total ?? 0}</span>
+        <span className="mt-3 block text-sm font-semibold text-link">{hint}</span>
+      </span>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-2xl text-link [&_svg]:h-6 [&_svg]:w-6 [&_svg]:fill-current">
+        {icon}
+      </span>
+    </button>
   );
+
+DashboardCard.propTypes = {
+  title: PropTypes.string,
+  total: PropTypes.number,
+  icon: PropTypes.node,
+  hint: PropTypes.string,
+  loading: PropTypes.bool,
 };
 
 export default DashboardCard;

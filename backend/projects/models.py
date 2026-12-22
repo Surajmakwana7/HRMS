@@ -11,11 +11,12 @@ from accounts.models import Employee, TimeStamped
 
 
 class Project(TimeStamped):
+    # Literals the client's status dropdowns send and compare against.
+    # Archiving is separate: see `is_archive`.
     STATUS_CHOICES = [
-        ("active", "Active"),
-        ("on_hold", "On hold"),
+        ("in-progress", "In Progress"),
         ("completed", "Completed"),
-        ("archived", "Archived"),
+        ("completed & live", "Live"),
     ]
 
     title = models.CharField(max_length=200)
@@ -24,12 +25,14 @@ class Project(TimeStamped):
     notes = models.TextField(blank=True, default="")
     git_repo = models.CharField(max_length=255, blank=True, default="")
     logo = models.ImageField(upload_to="projects/", null=True, blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="in-progress")
 
     owner = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL,
                               related_name="owned_projects")
     created_by = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="created_projects")
+    # The project form's Owner box is free text (often a client's name).
+    owner_name = models.CharField(max_length=160, blank=True, default="")
 
     is_archive = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)

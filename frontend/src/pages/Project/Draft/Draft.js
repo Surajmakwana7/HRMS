@@ -13,9 +13,9 @@ import { makeStyles } from "../../../../node_modules/@mui/styles/index";
 import clsx from 'clsx';
 import { Tooltip } from "../../../../node_modules/@mui/material/index";
 
-const useStyle = makeStyles(() => ({
+const useStyle = makeStyles((theme) => ({
   editorContainer: (props) => ({
-    backgroundColor: "#fff",
+    backgroundColor: theme.palette.background.paper,
     width: "100% !important",
     padding: "1rem",
     height: "90%",
@@ -23,10 +23,10 @@ const useStyle = makeStyles(() => ({
     fontSize: "16px",
     // background: 'transparent',
     transition: 'background 0.3s ease',
-    border: props.readOnly ? "none" : "1px solid #ddd", // Dynamically set the border
+    border: props.readOnly ? "none" : `1px solid ${theme.palette.grey[300]}`, // Dynamically set the border
   }),
     editorContainerPunchOut: (props) => ({
-    backgroundColor: "#fff",
+    backgroundColor: theme.palette.background.paper,
     position:"relative",
     right:"60px",
     width: "calc(100% + 120px) !important",
@@ -36,10 +36,10 @@ const useStyle = makeStyles(() => ({
     fontSize: "16px",
     // background: 'transparent',
     transition: 'background 0.3s ease',
-    border: props.readOnly ? "none" : "1px solid #ddd", // Dynamically set the border
+    border: props.readOnly ? "none" : `1px solid ${theme.palette.grey[300]}`, // Dynamically set the border
   }),
   hasText: {
-    background: '#F9F9F9 !important',
+    background: `${theme.palette.grey[50]} !important`,
   },
 }))
 const DraftEditor = ({
@@ -142,6 +142,7 @@ const DraftEditor = ({
     },
     HIGHLIGHT: {
       backgroundColor: "#F7A5F7",
+      color: "#262626",
     },
     UPPERCASE: {
       textTransform: "uppercase",
@@ -153,6 +154,7 @@ const DraftEditor = ({
       fontFamily: '"fira-code", "monospace"',
       fontSize: "inherit",
       background: "#ffeff0",
+      color: "#262626",
       fontStyle: "italic",
       lineHeight: 1.5,
       padding: "0.3rem 0.5rem",

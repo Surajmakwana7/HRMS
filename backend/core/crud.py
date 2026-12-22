@@ -9,6 +9,7 @@ Anything with real behaviour — leave, punches, tasks — is written out longha
 instead.
 """
 
+from django.db.models import Q
 from rest_framework.decorators import api_view
 
 from .envelope import fail, ok
@@ -20,7 +21,8 @@ def list_view(model, serializer, *, search=(), sort=(), ordering="-createdAt",
     """Build a `{rows, count}` list view.
 
     `filters` names query params that map straight onto equal-match ORM
-    lookups, e.g. "employee_id".
+    lookups, e.g. "employee_id". Use a dict when they differ: param name to
+    either a lookup or a function returning a `Q` for the value.
     """
 
     class _List(SearchSortListView):
@@ -33,10 +35,12 @@ def list_view(model, serializer, *, search=(), sort=(), ordering="-createdAt",
             queryset = model.objects.all()
             if base_filter:
                 queryset = queryset.filter(**base_filter)
-            for param in filters:
+            lookups = filters if isinstance(filters, dict) else {name: name for name in filters}
+            for param, lookup in lookups.items():
                 value = self.request.query_params.get(param)
                 if value not in (None, ""):
-                    queryset = queryset.filter(**{param: value})
+                    condition = lookup(value) if callable(lookup) else Q(**{lookup: value})
+                    queryset = queryset.filter(condition)
             return queryset
 
     _List.__name__ = f"{model.__name__}ListView"

@@ -7,7 +7,7 @@ import { useInstance } from "easy-redux-http-call";
 import { AI_dashboard, AI_getUserData } from "APIs/user";
 import { AI_interviewList } from "APIs/interview";
 import AppWidgetSummary from "./DashboardCard";
-import BirthDayCard from "./MediaCard";
+import { AttendancePanel, RequestsPanel, TeamPanel, UpcomingPanel } from "./Panels";
 import { ReactComponent as InterviewIcon } from "../../assets/images/icons/InterviewIcon.svg";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import Diversity3OutlinedIcon from "@mui/icons-material/Diversity3Outlined";
@@ -20,7 +20,6 @@ import InterviewDashBoard from "./InterviewDashBoard";
 import AbsenteesDashboard from "./AbsenteesDashboard";
 import { AI_getAbsentees } from "APIs/leave";
 import ContentPasteGoContainedIcon from "@mui/icons-material/ContentPasteGoOutlined";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import AnnouncementIcon from "@mui/icons-material/Announcement";
 import { AI_deleteAnnouncement, AI_getAnnouncement } from "APIs/notification";
 import { AI_getCelebration, AI_getEmployee } from "APIs/employee";
@@ -28,34 +27,12 @@ import Loadable from "components/Loadable";
 // import CakeIcon from "@mui/icons-material/Cake";
 import { BsPersonXFill } from "react-icons/bs";
 import moment from "moment";
-import { makeStyles } from "@mui/styles";
 import { AI_getHandoverEmpList } from "APIs/handoverEmployee";
 
 const Celebration = Loadable(
   React.lazy(() => import("components/common-component/Celebration"))
 );
 
-const useStyle = makeStyles((theme) => ({
-  CelebrationConatiner: {
-    marginTop: "100px",
-    // marginLeft: "2px",
-    // marginRight: "2px",
-  },
-
-  item: {
-    // marginTop: "10px",
-    // marginLeft: "2px",
-    // marginRight: "2px",
-  },
-  // AnnouncementDialog:{
-  //   backgroundColor:"grey",
-  //   height:"30%",
-  //   width:"100%",
-  //   display:"flex",
-  //   justifyContent:"center"
-  // }
- 
-}));
 
 // ==============================|| DASHBOARD - DEFAULT ||============================== //
 const DashboardDefault = () => {
@@ -69,7 +46,6 @@ const DashboardDefault = () => {
   const [matchingEmployees, setMatchingEmployees] = React.useState([]);
 
 
-  const classes = useStyle();
   const [openDialog, setOpenDialog] = useState({
     newUpdate: false,
     leave: false,
@@ -180,19 +156,41 @@ const DashboardDefault = () => {
     }
   }, [apiCalled]);
   
-  const getnextDayName = () => {
-    const isWeekend = (date) => [0, 6].includes(date.getDay());
-    let nextDate = new Date();
-    nextDate.setDate(nextDate.getDate() + 1);
-    if (isWeekend(nextDate)) {
-      return "Monday's"
-    }else{
-      return "Tomorrow's"
-    }
-  }
+  const user = userData?.data?.user;
+  const counts = dashBoardData?.data?.count;
+  const hour = moment().hour();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const waiting = user?.is_access_to_employee
+    ? (counts?.leaveCount ?? 0) + (counts?.extraDayCount ?? 0)
+    : counts?.appliedLeaveCount ?? 0;
+  const summary = user?.is_access_to_employee
+    ? waiting
+      ? `${waiting} leave ${waiting === 1 ? "request needs" : "requests need"} a decision.`
+      : "No leave requests are waiting."
+    : waiting
+      ? `${waiting} of your leave requests ${waiting === 1 ? "is" : "are"} waiting for approval.`
+      : "You have no leave requests waiting.";
+
   return (
     <>
-      <Grid container rowSpacing={4.5} columnSpacing={2.75}>
+      <div className="mb-6 mt-2 flex flex-wrap items-center justify-between gap-4 text-text">
+        <div>
+          <h1 className="m-0 text-3xl font-bold leading-tight tracking-tight">
+            {greeting}, {user?.employee?.first_name || user?.username}
+          </h1>
+          <p className="m-0 mt-1.5 text-base text-muted">{counts ? summary : ""}</p>
+        </div>
+        {user?.is_access_to_employee && (
+          <button
+            type="button"
+            onClick={() => navigate("/emplyoee/add")}
+            className="m-0 h-11 cursor-pointer rounded-lg border-0 bg-primary px-5 py-0 font-[inherit] text-base font-semibold text-on-primary hover:bg-primary-strong"
+          >
+            Add employee
+          </button>
+        )}
+      </div>
+      <Grid container spacing={2.5}>
         {userData?.data?.user?.is_access_to_employee &&
           dashBoardData?.data?.count?.employeeCount !== 0 && (
             <Grid
@@ -204,11 +202,10 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="View employees"
                 title="Employees"
-                backgroundColor="#b39ddb"
-                color="#9575cd"
                 total={dashBoardData?.data?.count?.employeeCount}
-                icon={<PeopleIcon style={{ color: "#9575cd" }} />}
+                icon={<PeopleIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
@@ -224,11 +221,10 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="View projects"
                 title="Projects"
                 total={dashBoardData?.data?.count?.projectCount}
-                backgroundColor="#dcedc8"
-                color="#aed581"
-                icon={<FactCheckOutlinedIcon style={{ color: "#9ccc65" }} />}
+                icon={<FactCheckOutlinedIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
@@ -248,12 +244,10 @@ const DashboardDefault = () => {
             lg={3}
           >
             <AppWidgetSummary
+              hint="See who is away"
               title="Today's Absentees"
               total={AbsenteeReduxState?.data?.AbsenteeNames?.count}
-              subData={`${getnextDayName()} Absentees (${AbsenteeReduxState?.data?.AbsenteeNames?.tomorrow?.count})`}
-              backgroundColor="#adffdc"
-              color="#4db386"
-              icon={<BsPersonXFill style={{ color: "#4db386" }} />}
+              icon={<BsPersonXFill />}
               loading={dashBoardData.loading}
             />
           </Grid>
@@ -294,17 +288,17 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="View departments"
                 title="Departments"
                 total={dashBoardData?.data?.count?.departmentCount}
-                backgroundColor="#b2ebf2"
-                color="#4dd0e1"
-                icon={<Diversity3OutlinedIcon style={{ color: "#4dd0e1" }} />}
+                icon={<Diversity3OutlinedIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
           )}
           
-        {dashBoardData?.data?.count?.leaveCount !== 0 && (
+        {/* People with employee access get the Requests panel instead. */}
+        {!user?.is_access_to_employee && counts?.appliedLeaveCount > 0 && (
           <Grid
             onClick={() =>
               !dashBoardData.loading &&
@@ -317,12 +311,11 @@ const DashboardDefault = () => {
             lg={3}
           >
             <AppWidgetSummary
-              title="Pending Leave requests"
-              total={dashBoardData?.data?.count?.leaveCount}
-              backgroundColor="#ffccbc"
-              color="#ff8a65"
+              hint="View my requests"
+              title="My pending requests"
+              total={counts?.appliedLeaveCount}
               icon={
-                <ContentPasteGoContainedIcon style={{ color: "#ff8a65" }} />
+                <ContentPasteGoContainedIcon />
               }
               loading={dashBoardData.loading}
             />
@@ -343,50 +336,23 @@ const DashboardDefault = () => {
             lg={3}
           >
             <AppWidgetSummary
+              hint="See interviews"
               title={
                 dashBoardData?.data?.count?.interviewCount > 0
                   ? "Today's Interviews"
                   : "Scheduled Interviews"
               }
-              total={afterTodayDay()}
-              todaytotal={dashBoardData?.data?.count?.interviewCount}
-              backgroundColor="#abc4de"
-              color="#5a7ea5"
-              icon={<InterviewIcon style={{ color: "#5a7ea5" }} />}
+              total={dashBoardData?.data?.count?.interviewCount || afterTodayDay()}
+              icon={<InterviewIcon />}
               loading={dashBoardData.loading}
             />
           </Grid>
         )}
-        {userData?.data?.user?.is_access_to_employee &&
-          dashBoardData?.data?.count?.extraDayCount !== 0 && (
-            // <>
-            <Grid
-              onClick={() =>
-                !dashBoardData.loading &&
-                setOpenDialog({ leave: true, type: "extra" })
-              }
-              item
-              xs={12}
-              sm={6}
-              md={4}
-              lg={3}
-            >
-              <AppWidgetSummary
-                title="Pending Extra-day requests"
-                total={dashBoardData?.data?.count?.extraDayCount}
-                backgroundColor="#d7ccc8"
-                color="#a1887f"
-                icon={<CalendarMonthIcon style={{ color: "#a1887f" }} />}
-                loading={dashBoardData.loading}
-              />
-            </Grid>
-            // </>
-          )}
         {userData?.data?.user?.is_access_to_department &&
           userData?.data?.user?.is_access_to_employee &&
           userData?.data?.user?.is_access_to_project &&
           userData?.data?.user?.is_access_to_roles &&
-          announcementDataCount?.data?.unread_announcement !== 0 && (
+          announcementDataCount?.data?.unread_announcement > 0 && (
             <Grid
               onClick={() =>
                 !dashBoardData.loading && setOpenDialog({ newUpdate: true })
@@ -398,11 +364,10 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="Read updates"
                 title="New update"
                 total={announcementDataCount?.data?.unread_announcement}
-                backgroundColor="#cfd8dc"
-                color="#90a4ae"
-                icon={<AnnouncementIcon style={{ color: "#90a4ae" }} />}
+                icon={<AnnouncementIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
@@ -419,9 +384,10 @@ const DashboardDefault = () => {
                 lg={3}
               >
                 <AppWidgetSummary
+                  hint="View my projects"
                   title="My Projects"
                   total={dashBoardData?.data?.count?.projectCountPersonal}
-                  icon={<FactCheckOutlinedIcon style={{ color: "#ffb74d" }} />}
+                  icon={<FactCheckOutlinedIcon />}
                   loading={dashBoardData.loading}
                 />
               </Grid>
@@ -436,19 +402,13 @@ const DashboardDefault = () => {
                 lg={3}
               >
                 <AppWidgetSummary
+                  hint="View my leave"
                   title="This Month's Leaves"
                   total={dashBoardData?.data?.count?.leaveCountPersonal}
-                  backgroundColor="#f48fb1"
-                  color="#f06292"
                   icon={
-                    <ContentPasteGoContainedIcon style={{ color: "#f06292" }} />
+                    <ContentPasteGoContainedIcon />
                   }
                   loading={dashBoardData.loading}
-                  appliedLeaveCount={
-                    dashBoardData?.data?.count?.appliedLeaveCount > 0
-                      ? dashBoardData?.data?.count?.appliedLeaveCount
-                      : null
-                  }
                 />
               </Grid>
             )}
@@ -465,11 +425,10 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="Open handovers"
                 title="Knowledge Transfer"
                 total={data.error.length}
-                backgroundColor="#b2ebf2"
-                color="#4dd0e1"
-                icon={<Diversity3OutlinedIcon style={{ color: "#4dd0e1" }} />}
+                icon={<Diversity3OutlinedIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
@@ -485,51 +444,33 @@ const DashboardDefault = () => {
               lg={3}
             >
               <AppWidgetSummary
+                hint="Open handover"
                 title="Handover Projects"
                 total={dashBoardData?.data?.count?.projectCountPersonal}
-                backgroundColor="#C1A3F0"
-                color="#6A0DAD"
-                icon={<FactCheckOutlinedIcon style={{ color: "#6A0DAD" }} />}
+                icon={<FactCheckOutlinedIcon />}
                 loading={dashBoardData.loading}
               />
             </Grid>
           )}
       </Grid>
 
-      <Grid
-        className={classes.CelebrationConatiner}
-        sx={{ flexGrow: 1 }}
-        container
-        spacing={5}
-      >
-        {CelebrationReduxState?.data &&
-          CelebrationReduxState?.data?.birthDays?.length > 0 &&
-          CelebrationReduxState?.data?.birthDays.map((birthday) => (
-            <Grid item className={classes.item}>
-              <BirthDayCard
-                key={birthday.id}
-                data={birthday}
-                type={"birthday"}
-              />
-            </Grid>
-          ))}
-        {userData?.data?.user?.is_admin
-          ? CelebrationReduxState?.data &&
-            CelebrationReduxState?.data?.joiningAnniversaries?.length > 0 &&
-            CelebrationReduxState?.data?.joiningAnniversaries.map((anni) => (
-              <Grid item className={classes.item}>
-                <BirthDayCard key={anni.id} data={anni} type={"anniversary"} />
-              </Grid>
-            ))
-          : CelebrationReduxState?.data &&
-            CelebrationReduxState?.data?.joiningAnniversaries?.length > 0 &&
-            matchingEmployees &&
-            matchingEmployees?.map((anni) => (
-              <Grid item className={classes.item}>
-                <BirthDayCard key={anni.id} data={anni} type={"anniversary"} />
-              </Grid>
-            ))}
-      </Grid>
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        {user?.is_access_to_employee && (
+          <>
+            <AttendancePanel employeeCount={counts?.employeeCount} />
+            <RequestsPanel canReview={user?.is_super_role} />
+            <TeamPanel />
+          </>
+        )}
+        <UpcomingPanel
+          birthdays={CelebrationReduxState?.data?.birthDays}
+          anniversaries={
+            user?.is_admin
+              ? CelebrationReduxState?.data?.joiningAnniversaries
+              : matchingEmployees
+          }
+        />
+      </div>
 
       <NotificationDashBoard
         openStatus={

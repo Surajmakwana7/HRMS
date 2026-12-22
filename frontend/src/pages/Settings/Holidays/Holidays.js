@@ -31,7 +31,7 @@ const useStyle = makeStyles((theme) => ({
   loadingText: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "rgb(var(--color-text))",
     textAlign: "center",
     padding: "10px",
     marginTop: "50px",
@@ -67,7 +67,9 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "start",
     alignItems: "center",
     flexDirection: "column",
+    // Exported as a PDF, so it stays dark-on-light in every mode.
     background: "#f5f5f5",
+    color: "#262626",
     position: "relative",
     "& > h2": {
       margin: "200px auto 60px",

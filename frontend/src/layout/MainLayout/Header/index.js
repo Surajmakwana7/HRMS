@@ -5,7 +5,6 @@ import {
   AppBar,
   Toolbar,
   Grid,
-  Typography,
   Dialog,
   DialogActions,
   DialogContent,
@@ -13,6 +12,7 @@ import {
   DialogTitle,
   Slide,
   Button,
+  useMediaQuery,
 } from "@mui/material";
 import { makeStyles } from "@mui/styles";
 import { useSelector } from "react-redux";
@@ -54,7 +54,9 @@ const Header = ({ open, handleDrawerToggle }) => {
   
   const theme = useTheme();
   const classes = useStyle();
-  const { drawerOpen } = useSelector((state) => state.menu);
+  const { drawerOpen: hoverOpen } = useSelector((state) => state.menu);
+  const isWide = useMediaQuery(theme.breakpoints.up("lg"));
+  const drawerOpen = isWide || hoverOpen;
   const employeeAnnouncementPopup = useInstance(AI_getPopupAnnouncementList);
   const userData = useInstance(AI_getUserData);
   const [isRead, setIsRead] = React.useState(false);
@@ -100,23 +102,13 @@ const Header = ({ open, handleDrawerToggle }) => {
     <Toolbar style={{ justifyContent: "end" }}>
       <Grid
         style={{
-          width: `calc(100% - ${drawerOpen ? "248px" : "38px"})`,
+          width: `calc(100% - ${drawerOpen ? "228px" : "38px"})`,
           transition: "all .5s ease-in-out",
-          justifyContent: "space-between",
+          justifyContent: "flex-end",
           display: "flex",
           paddingLeft: "22px",
         }}
       >
-        <Typography
-          variant="h4"
-          style={{
-            textAlign: "center",
-            paddingTop: "10px",
-            whiteSpace: "noWrap",
-          }}
-        >
-          {useSelector((state) => state.menu.page)}
-        </Typography>
         <AnnouncementStrip />
         <HeaderContent />
       </Grid>

@@ -9,6 +9,7 @@ const useStyle = makeStyles((theme) => ({
     width: ({ showPlaceholder }) => (showPlaceholder ? 250 : 50),
     transition: "all .5s ease-in-out",
     marginRight: "15px",
+    [theme.breakpoints.up("lg")]: { width: "240px !important" },
     "&>div": {
       height: "37px",
     },

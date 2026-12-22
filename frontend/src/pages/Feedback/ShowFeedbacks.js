@@ -87,7 +87,7 @@ const useStyle = makeStyles((theme) => ({
   hrLeaveinfoIcon: {
     height: "30px",
     width: "30px",
-    fill: "#d46b08",
+    fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
     height: "30px",

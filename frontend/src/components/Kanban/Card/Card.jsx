@@ -138,7 +138,7 @@ const Card = (props) => {
       alignItems: "center",
     },
     attchmentIconStyle: {
-      color: "#E27534",
+      color: "rgb(var(--color-primary))",
       height: "20px",
       width: "20px",
       margin: "0px 5px 3px 0px",
@@ -146,7 +146,7 @@ const Card = (props) => {
       transform: "rotate(180deg)",
     },
     iconStyle: {
-      color: "#E27534",
+      color: "rgb(var(--color-primary))",
       height: "20px",
       width: "20px",
       margin: "0px 5px 3px 0px",
@@ -1016,7 +1016,7 @@ const Card = (props) => {
                 <p>
                   {" "}
                   <CircularProgress
-                    style={{ height: "12px", width: "12px", color: "#E27534" }}
+                    style={{ height: "12px", width: "12px", color: "rgb(var(--color-primary))" }}
                     color="inherit"
                   />
                 </p>
@@ -1129,7 +1129,7 @@ const Card = (props) => {
                     color: "white",
                     border: "5px solid white",
                     borderRadius: "50%",
-                    backgroundColor: "#E27534",
+                    backgroundColor: "rgb(var(--color-primary))",
                     padding: "5px",
                   }}
                 />

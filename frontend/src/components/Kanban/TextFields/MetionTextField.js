@@ -77,8 +77,8 @@ const useStyle = makeStyles((theme) => ({
     position: "relative",
     left: "1px",
     zIndex: 2,
-    background: "#FFDAC5",
-    color: "#E27534",
+    background: "rgb(var(--color-primary-soft))",
+    color: "rgb(var(--color-primary))",
   },
   MentionsInput: {
     width: "450px !important",

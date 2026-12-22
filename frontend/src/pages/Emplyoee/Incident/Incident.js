@@ -609,7 +609,7 @@ useEffect(() => {
         {/* <h2>Incidents</h2> */}
         <Button
           variant="contained"
-          style={{ background: "#E27534" }}
+          style={{ background: "rgb(var(--color-primary))" }}
           startIcon={<Add />}
           onClick={() => handleAddIncident()}
         >
@@ -1379,7 +1379,7 @@ count={activeTab === "incident"
       // fontWeight: 100,
       color: "#555",
       "&.Mui-focused": {
-        color: "#E27534", // same accent color as your theme
+        color: "rgb(var(--color-primary))", // same accent color as your theme
       },
     }}
   >
@@ -1424,7 +1424,7 @@ count={activeTab === "incident"
           <Button onClick={() => setOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            style={{ background: "#E27534" }}
+            style={{ background: "rgb(var(--color-primary))" }}
             onClick={handleAdd}
           >
             {getIncident(incidentType)}

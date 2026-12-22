@@ -11,7 +11,7 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view
 
 from core.envelope import fail, ok
-from core.views import SearchSortListView
+from core.views import SearchSortListView, filter_date_range
 
 from .models import Interview
 
@@ -104,7 +104,9 @@ class _InterviewListBase(SearchSortListView):
             queryset = queryset.filter(status=params["status"])
         if params.get("main_technology"):
             queryset = queryset.filter(main_technology__icontains=params["main_technology"])
-        return queryset
+        if str(params.get("employee_id") or "").isdigit():
+            queryset = queryset.filter(interviewer_id=params["employee_id"])
+        return filter_date_range(queryset, params, "interview_date")
 
 
 class InterviewListView(_InterviewListBase):

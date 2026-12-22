@@ -436,36 +436,64 @@ def punch_analysis(request):
 
 
 @api_view(["GET"])
-def live_attendance(_request):
-    """Who is currently punched in, and what they are working on."""
+def live_attendance(request):
+    """Today, person by person: who is in, who has left and how many are absent."""
+    from core.permissions import may_see_employees
+
+    if not may_see_employees(request):
+        return fail("You do not have permission to view live attendance.", 403)
+
+    now = timezone.now()
     day = timezone.localdate()
     start, end = day_bounds(day)
-    rows = []
+    punches = {}
+    for punch in Punch.objects.filter(punched_at__gte=start, punched_at__lt=end
+                                      ).order_by("punched_at"):
+        punches.setdefault(punch.employee_id, []).append(punch)
+    sessions = {s.employee_id: s for s in WorkingSession.objects.filter(
+        ended_at__isnull=True).select_related("project", "task")}
 
-    for employee in Employee.objects.filter(
-            is_deleted=False, is_active=True).select_related("department"):
-        last = Punch.objects.filter(employee=employee, punched_at__gte=start,
-                                    punched_at__lt=end).order_by("-punched_at").first()
-        if last is None or last.direction != DIRECTION_IN:
+    def stamp(punch):
+        return punch.punched_at.isoformat() if punch else None
+
+    in_office, checked_out = [], []
+    staff = list(Employee.objects.filter(
+        is_deleted=False, is_active=True).select_related("department"))
+    for employee in staff:
+        today = punches.get(employee.id)
+        if not today:
             continue
-        session = WorkingSession.objects.filter(
-            employee=employee, ended_at__isnull=True).select_related("project", "task").first()
-        rows.append({
+        last = today[-1]
+        entry = next((p for p in reversed(today) if p.direction == DIRECTION_IN), None)
+        is_in = last.direction == DIRECTION_IN
+        session = sessions.get(employee.id)
+        (in_office if is_in else checked_out).append({
             "employee_id": employee.id,
             "full_name": employee.display_name or employee.full_name,
-            # The General Attendance grid keys its rows on `emp_code`, and the
-        # client runs it through `parseInt` first — so a blank or non-numeric
-        # code becomes NaN, every row collides, and the screen goes blank.
-        # Fall back to the employee id, which is always numeric.
-        "emp_code": _numeric_code(employee),
+            "emp_code": _numeric_code(employee),
             "dept_name": employee.department.name if employee.department else "",
-            "punch_in_time": last.punched_at.isoformat(),
+            "first_punch": stamp(today[0]),
+            "last_entry": stamp(entry),
+            "last_punch": stamp(last),
+            "punch_in_time": entry.punched_at.isoformat() if entry else None,
+            "minutes_since_entry": int((now - entry.punched_at).total_seconds() // 60)
+            if is_in else None,
+            # Punches record the kind of device, not which office it is in.
+            "last_office": None,
+            "last_device_type": last.device_type,
+            "last_terminal_alias": (last.device_type or "").capitalize(),
             "project": session.project.title if session and session.project else None,
             "task": session.task.title if session and session.task else None,
             "image": employee.image.url if employee.image else None,
         })
 
-    return ok({"rows": rows, "count": len(rows), "as_of": timezone.now().isoformat()})
+    return ok({
+        "in_office": in_office, "checked_out": checked_out,
+        "total_in_office": len(in_office), "total_checked_out": len(checked_out),
+        "total_absent_today": len(staff) - len(in_office) - len(checked_out),
+        "total_office_employees": len(staff),
+        "rows": in_office, "count": len(in_office), "as_of": now.isoformat(),
+    })
 
 
 def _absentees_for(day):

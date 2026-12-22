@@ -397,7 +397,7 @@ const useStyle = makeStyles((theme) => ({
     marginBottom: "4px",
     marginLeft: "11.5px",
     color: "white",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     overflowX: "auto",
     width: "18vw",
     display: "flex",
@@ -469,7 +469,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   colorPaletteTagSpanSelected: {
-    border: "0.5px solid #E27534",
+    border: "0.5px solid rgb(var(--color-primary))",
     borderWidth: "2.5px",
     height: "30px",
     padding: "10px",
@@ -990,7 +990,7 @@ const useStyle = makeStyles((theme) => ({
     padding: "4px",
     fontSize: "13px",
     fontWeight: "600",
-    color: "#E27534",
+    color: "rgb(var(--color-primary))",
   },
   editableSection: {
     position: "relative",
@@ -1020,11 +1020,11 @@ const useStyle = makeStyles((theme) => ({
     marginRight: "40px",
     width: "10%",
     "& >button": {
-      border: "1px solid #E27534",
+      border: "1px solid rgb(var(--color-primary))",
       color: "black",
       backgroundColor: "white",
       "&:hover": {
-        backgroundColor: "#FFDAC5",
+        backgroundColor: "rgb(var(--color-primary-soft))",
       },
     },
   },
@@ -1061,7 +1061,7 @@ const useStyle = makeStyles((theme) => ({
     border: "1px solid white",
     position: "relative",
     right: "32px",
-    color: "#E27534",
+    color: "rgb(var(--color-primary))",
     zIndex: 1500,
     backgroundColor: "white",
     borderRadius: "50%",
@@ -1264,7 +1264,7 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   status_button: {
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     color: "white",
     fontSize: "15px",
   },
@@ -1333,7 +1333,7 @@ const useStyle = makeStyles((theme) => ({
    iconStyle: {
     position:"relative",
     left:"1px",
-    color: "#E27534",
+    color: "rgb(var(--color-primary))",
     height: "22px",
     width: "22px",
     cursor: "pointer",
@@ -3537,7 +3537,7 @@ useEffect(()=>{
               <Box className={classes.editSaveButton}>
                 {!manageEditFlag && (
                   <Button
-                    startIcon={<DraftEditorIcon style={{ color: "#E27534" }} />}
+                    startIcon={<DraftEditorIcon style={{ color: "rgb(var(--color-primary))" }} />}
                     variant="contained"
                     style={{ height: "2rem" }}
                     onClick={() => setManageEditFlag(!manageEditFlag)}
@@ -4330,7 +4330,7 @@ useEffect(()=>{
                       <Button
                         variant="contained"
                         size="small"
-                        style={{ background: "#E27534", flex: 1 }}
+                        style={{ background: "rgb(var(--color-primary))", flex: 1 }}
                         onClick={() => saveDueDate(dueDateValue)}
                       >
                         Save
@@ -4541,13 +4541,13 @@ useEffect(()=>{
                           <Box sx={{ display: "flex", alignItems: "center", gap: "0px", flexShrink: 0, ml: "auto" }}>
                             {!isVideo && (
                               <Tooltip title="Preview">
-                                <IconButton size="small" onClick={() => openAttachmentViewer(originalIndex)} sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "#E27534" } }}>
+                                <IconButton size="small" onClick={() => openAttachmentViewer(originalIndex)} sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "rgb(var(--color-primary))" } }}>
                                   <FullScreen style={{ width: 13, height: 13 }} />
                                 </IconButton>
                               </Tooltip>
                             )}
                             <Tooltip title="Download">
-                              <IconButton size="small" component="a" href={file} target="_blank" rel="noreferrer" download sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "#E27534" } }}>
+                              <IconButton size="small" component="a" href={file} target="_blank" rel="noreferrer" download sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "rgb(var(--color-primary))" } }}>
                                 <Download style={{ width: 13, height: 13 }} />
                               </IconButton>
                             </Tooltip>
@@ -4604,7 +4604,7 @@ useEffect(()=>{
               <Button
                 onClick={handleToggleShowAll}
                 size="small"
-                sx={{ fontSize: "12px", color: "#E27534", textTransform: "none", p: 0 }}
+                sx={{ fontSize: "12px", color: "rgb(var(--color-primary))", textTransform: "none", p: 0 }}
               >
                 {showAll ? "Show less" : `Show ${props?.card?.task_files_url?.length - 5} more…`}
               </Button>
@@ -5579,7 +5579,7 @@ useEffect(()=>{
                           color: "white",
                           border: "5px solid white",
                           borderRadius: "50%",
-                          backgroundColor: "#E27534",
+                          backgroundColor: "rgb(var(--color-primary))",
                           padding: "5px",
                         }}
                       />

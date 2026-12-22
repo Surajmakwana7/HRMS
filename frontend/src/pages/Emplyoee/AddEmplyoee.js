@@ -96,7 +96,7 @@ const useStyle = makeStyles((theme) => ({
   mainContainer: {
     display: "grid",
     gap: "20px",
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     padding: "20px",
     borderRadius: "10px",
   },

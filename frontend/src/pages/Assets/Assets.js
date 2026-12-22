@@ -1492,7 +1492,7 @@ export default function Supplier() {
                 <Button
                   onClick={handleSubmit}
                   color="primary"
-                  style={{ backgroundColor: "#E27534", color: "white" }}
+                  style={{ backgroundColor: "rgb(var(--color-primary))", color: "white" }}
                 >
                   Upload
                 </Button>

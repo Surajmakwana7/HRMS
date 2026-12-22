@@ -10,13 +10,13 @@ Response keys follow the recovered client:
 from datetime import date as date_cls
 from datetime import datetime
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
 
 from accounts.models import Employee
 from core.envelope import fail, ok
-from core.views import SearchSortListView
+from core.views import SearchSortListView, parse_client_date
 
 from .models import (
     STATUS_APPROVED,
@@ -81,6 +81,31 @@ def parse_date(value):
 # leave requests
 # --------------------------------------------------------------------------
 
+def filter_leaves(queryset, params):
+    """The Leave Requests filters: status, employee and date range."""
+    status = params.get("status")
+    if status == "approved_with_changes":
+        # Not a stored status: approved, but a day was given another type.
+        changed = LeaveDate.objects.exclude(approved_leave_type__isnull=True).exclude(
+            approved_leave_type="").exclude(approved_leave_type=F("requested_leave_type"))
+        queryset = queryset.filter(leave_status=STATUS_APPROVED,
+                                   pk__in=changed.values("leave_id"))
+    elif status:
+        queryset = queryset.filter(leave_status=status)
+
+    if str(params.get("employee_id") or "").isdigit():
+        queryset = queryset.filter(employee_id=params["employee_id"])
+
+    # A leave matches when any part of it falls inside the range.
+    start = parse_client_date(params.get("startDate"))
+    end = parse_client_date(params.get("endDate"))
+    if start:
+        queryset = queryset.filter(Q(to_date__gte=start) | Q(leave_date__gte=start))
+    if end:
+        queryset = queryset.filter(leave_date__lte=end)
+    return queryset
+
+
 class LeaveListView(SearchSortListView):
     """`/leave/{id}/` — id is the employee, or 0/absent for everyone."""
 
@@ -127,12 +152,26 @@ class LeaveListView(SearchSortListView):
         return queryset
 
 
-class PendingLeaveListView(LeaveListView):
+class CompanyLeaveListView(LeaveListView):
+    """Routes without an employee id: everyone's leave for people with
+    employee access, otherwise only the caller's own."""
+
+    def get_queryset(self):
+        from core.permissions import may_see_employees
+
+        queryset = leaves()
+        if not may_see_employees(self.request):
+            viewer = current_employee(self.request)
+            queryset = queryset.filter(employee_id=viewer.id) if viewer else queryset.none()
+        return filter_leaves(queryset, self.request.query_params)
+
+
+class PendingLeaveListView(CompanyLeaveListView):
     def get_queryset(self):
         return super().get_queryset().filter(leave_status=STATUS_REQUEST)
 
 
-class LeaveRequestDetailsView(LeaveListView):
+class LeaveRequestDetailsView(CompanyLeaveListView):
     """Same list, used by the approver screen; acknowledgement state matters
     there so unacknowledged requests come first."""
 
@@ -574,6 +613,9 @@ def excel_leave(request):
         queryset = ExcelLeaveRow.objects.select_related("employee")
         if request.query_params.get("upload_id"):
             queryset = queryset.filter(upload_id=request.query_params["upload_id"])
+        if request.query_params.get("employee_name"):
+            queryset = queryset.filter(
+                employee_name__icontains=request.query_params["employee_name"])
         rows = ExcelLeaveRowSerializer(queryset, many=True).data
         return ok({"data": rows, "rows": rows, "count": len(rows)})
 

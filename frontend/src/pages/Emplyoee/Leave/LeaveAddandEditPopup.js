@@ -161,7 +161,7 @@ const useStyle = makeStyles((theme) => ({
   },
   customCalendarExtra: {
     "& .Calendar__day.-weekend": {
-      color: "#000000 !important",
+      color: "rgb(var(--color-text)) !important",
     },
   },
   sandwichLeave: {
@@ -1543,7 +1543,7 @@ export default function LeaveAddandEditPopup(props) {
                 onChange={(item) => setState([item.selection])}
                 moveRangeOnFirstSelection={false}
                 ranges={state}
-                rangeColors={["#E27534"]}
+                rangeColors={["rgb(var(--color-primary))"]}
                 endDatePlaceholder={null}
                 minDate={addDays(new Date(), -30)}
                 maxDate={addDays(new Date(), 30)}
@@ -1552,8 +1552,8 @@ export default function LeaveAddandEditPopup(props) {
               <Calendar
                 value={selectedDayRange}
                 onChange={(e) => (setSelectedDayRange(e), setSelectedClicked(true))}
-                colorPrimary="#E27534"
-                colorPrimaryLight="#ffd3bd"
+                colorPrimary="rgb(var(--color-primary))"
+                colorPrimaryLight="rgb(var(--color-primary-soft))"
                 calendarClassName={
                   value === "extra"
                     ? classes.customCalendarExtra

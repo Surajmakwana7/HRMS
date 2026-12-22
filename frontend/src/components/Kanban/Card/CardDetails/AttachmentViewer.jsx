@@ -120,7 +120,7 @@ const SheetViewer = ({ file }) => {
 // ─── Shared loading overlay ──────────────────────────────────────────────────
 const LoadingOverlay = ({ label = "Loading…" }) => (
   <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 2, color: "#666" }}>
-    <CircularProgress size={36} sx={{ color: "#E27534" }} />
+    <CircularProgress size={36} sx={{ color: "rgb(var(--color-primary))" }} />
     <Typography sx={{ fontSize: 13 }}>{label}</Typography>
   </Box>
 );
@@ -212,7 +212,7 @@ const PreviewDialog = ({ file, fileType, onClose, onPrev, onNext, hasPrev, hasNe
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 2 }}>
             <Typography color="text.secondary">Preview not available for this file type.</Typography>
             <a href={file} target="_blank" rel="noreferrer" download
-              style={{ padding: "8px 20px", background: "#E27534", color: "white", borderRadius: 6, textDecoration: "none", fontWeight: 600 }}>
+              style={{ padding: "8px 20px", background: "rgb(var(--color-primary))", color: "white", borderRadius: 6, textDecoration: "none", fontWeight: 600 }}>
               Download File
             </a>
           </Box>

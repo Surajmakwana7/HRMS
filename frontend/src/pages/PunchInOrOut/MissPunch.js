@@ -58,11 +58,11 @@ const useStyle = makeStyles((theme) => ({
       width: "10px",
     },
     "&::-webkit-scrollbar-thumb": {
-      backgroundColor: "#ff7f50",
+      backgroundColor: "rgb(var(--color-primary))",
       borderRadius: "5px",
     },
     "&::-webkit-scrollbar-thumb:active": {
-      backgroundColor: "#ff5733",
+      backgroundColor: "rgb(var(--color-primary-strong))",
     },
   },
   staticTimePickerDesign: {

@@ -9,6 +9,7 @@ import { Box, Toolbar } from '@mui/material';
 import Drawer from './Drawer';
 import Header from './Header';
 import { openDrawer } from 'store';
+import { ChromeTheme } from 'themes';
 import MissedPunchAlertModal from 'pages/MissedPunchAlert/MissedPunchAlertModal';
 
 // ==============================|| MAIN LAYOUT ||============================== //
@@ -36,9 +37,11 @@ const MainLayout = () => {
     
     return (
         <Box sx={{ display: 'flex', width: '100%' }}>
-            <Header open={open} handleDrawerToggle={handleDrawerToggle} />
-            <Drawer open={open} handleMouseLeave={handleMouseLeave} handleDrawerToggle={handleDrawerToggle} />
-            <Box component="main" sx={{ width: 'calc(100% - 60px)', flexGrow: 1, p: { xs: 2, sm: 3 } }}>
+            <ChromeTheme>
+                <Header open={open} handleDrawerToggle={handleDrawerToggle} />
+                <Drawer open={open} handleMouseLeave={handleMouseLeave} handleDrawerToggle={handleDrawerToggle} />
+            </ChromeTheme>
+            <Box component="main" sx={{ width: 'calc(100% - 60px)', minWidth: 0, flexGrow: 1, p: { xs: 2, sm: 3 } }}>
                 <Toolbar />
                 <Outlet />
             </Box>

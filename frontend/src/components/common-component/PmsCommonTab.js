@@ -78,14 +78,14 @@ const StyledTab = styled(Tab)(({ theme }) => ({
     fontSize: 30,
   },
   "&.Mui-selected, &:hover": {
-    color: "#E27534",
-    backgroundColor: "#FFDAC5",
+    color: "rgb(var(--color-primary))",
+    backgroundColor: "rgb(var(--color-primary-soft))",
     border: "none",
     "& p": {
-      color: "#E27534",
+      color: "rgb(var(--color-primary))",
     },
     "& svg": {
-      color: "#E27534",
+      color: "rgb(var(--color-primary))",
     },
   },
   pmsCommonAutoComplete: {
@@ -188,7 +188,7 @@ const useStyle = makeStyles((theme) => ({
   },
   ArchiveButton: {
     left: "24px",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     color: "white",
     borderTopLeftRadius: "20px",
     borderTopRightRadius: "0px",
@@ -196,7 +196,7 @@ const useStyle = makeStyles((theme) => ({
     borderBottomRightRadius: "0px",
     height: "40px",
     "&:hover": {
-      color: "#E27534",
+      color: "rgb(var(--color-primary))",
     },
     "& > span > svg": {
       fill: "white",
@@ -204,7 +204,7 @@ const useStyle = makeStyles((theme) => ({
       width: "20px",
     },
     "&:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   addBoardButton: {
@@ -216,7 +216,7 @@ const useStyle = makeStyles((theme) => ({
       backgroundColor: "#28AD45",
       border: "1px solid #28AD45",
       "&:hover": {
-        color: "#E27534",
+        color: "rgb(var(--color-primary))",
       },
     },
     "& > button > span > svg": {
@@ -225,7 +225,7 @@ const useStyle = makeStyles((theme) => ({
       width: "25px",
     },
     "& > button:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   addEmployeeButton: {
@@ -237,7 +237,7 @@ const useStyle = makeStyles((theme) => ({
       backgroundColor: "#2F4858",
       border: "1px solid #2F4858",
       "&:hover": {
-        color: "#E27534",
+        color: "rgb(var(--color-primary))",
       },
     },
     "& > button > span > svg": {
@@ -246,7 +246,7 @@ const useStyle = makeStyles((theme) => ({
       width: "25px",
     },
     "& > button:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   pmsSearchTextField: {
@@ -281,10 +281,10 @@ const useStyle = makeStyles((theme) => ({
     "& > button": {
       borderRadius: "25px",
       color: "white",
-      backgroundColor: "#E27534",
-      border: "1px solid #E27534",
+      backgroundColor: "rgb(var(--color-primary))",
+      border: "1px solid rgb(var(--color-primary))",
       "&:hover": {
-        color: "#E27534",
+        color: "rgb(var(--color-primary))",
       },
     },
     "& > button > span > svg": {
@@ -293,7 +293,7 @@ const useStyle = makeStyles((theme) => ({
       width: "20px",
     },
     "& > button:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   dialogContent: {
@@ -1301,8 +1301,8 @@ function handleOpenMergedNotes(empData, boards) {
               <Calendar
                 value={selectedDateRange}
                 onChange={handleCalendarChange}
-                colorPrimary="#E27534"
-                colorPrimaryLight="#ffd3bd"
+                colorPrimary="rgb(var(--color-primary))"
+                colorPrimaryLight="rgb(var(--color-primary-soft))"
                 shouldHighlightWeekends
                 maximumDate={{
                   year: new Date().getFullYear(),
@@ -1455,7 +1455,7 @@ function handleOpenMergedNotes(empData, boards) {
                         variant="caption" color="text.secondary" fontWeight={500} >
                           
                           Punch-in: <Typography 
-                          style={{color:"#E27534"}}
+                          style={{color:"rgb(var(--color-primary))"}}
                           fontWeight={500}
                           >
                               <strong style={{ color: "green" }}>

@@ -74,6 +74,7 @@ const GlobalSearchResult = ({
   };
   return (
     <Popper
+      placement="bottom-start"
       anchorEl={anchorEl}
       open={open}
       transition

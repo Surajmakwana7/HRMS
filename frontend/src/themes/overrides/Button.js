@@ -1,5 +1,13 @@
 // ==============================|| OVERRIDES - BUTTON ||============================== //
 
+import { lighten } from "@mui/material/styles";
+
+// The brand colour itself is too dim for text on a dark surface.
+const textColor = (theme, color = "primary") =>
+  theme.palette.mode === "dark"
+    ? lighten(theme.palette[color].main, 0.5)
+    : theme.palette[color].dark;
+
 export default function Button(theme) {
   return {
     MuiButton: {
@@ -23,7 +31,7 @@ export default function Button(theme) {
         {
           props: {  variant:"outlined" },
           style: ({theme,ownerState})=> (  {
-            color: theme.palette[ownerState?.color || "primary"].dark,
+            color: textColor(theme, ownerState?.color),
             backgroundColor: theme.palette[ownerState?.color || "primary"].lighter,
             borderColor: `${theme.palette[ownerState?.color || "primary"].main}`,
             "&:hover": {

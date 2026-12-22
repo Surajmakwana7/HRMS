@@ -6,6 +6,7 @@ disagree.
 """
 
 from django.utils import timezone
+from django.db.models import Q
 from rest_framework.decorators import api_view
 
 from core.crud import collection_view, detail_view, list_view
@@ -43,12 +44,19 @@ model_list = list_view(AssetModel, AssetModelSerializer, search=["name"],
 model_collection = collection_view(AssetModel, AssetModelSerializer, "model")
 model_detail = detail_view(AssetModel, AssetModelSerializer, "model")
 
+def _assigned_to(name):
+    return (Q(assigned_to__first_name__icontains=name)
+            | Q(assigned_to__last_name__icontains=name)
+            | Q(assigned_to__display_name__icontains=name))
+
+
 asset_list = list_view(Asset, AssetSerializer,
                        search=["asset_code", "serial_number", "notes"],
                        sort=["asset_code", "status", "purchase_date", "createdAt"],
                        base_filter=ACTIVE,
-                       filters=["status", "assigned_to_id", "brand_id", "item_id",
-                                "supplier_id", "model_id"])
+                       filters={**{name: name for name in (
+                           "status", "assigned_to_id", "brand_id", "item_id",
+                           "supplier_id", "model_id")}, "user": _assigned_to})
 asset_detail = detail_view(Asset, AssetSerializer, "asset")
 
 

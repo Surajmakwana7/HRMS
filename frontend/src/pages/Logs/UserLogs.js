@@ -533,8 +533,8 @@ export default function ActionLogs() {
             <Calendar
               value={selectedDayRange}
               onChange={setSelectedDayRange}
-              colorPrimary="#E27534"
-              colorPrimaryLight="#ffd3bd"
+              colorPrimary="rgb(var(--color-primary))"
+              colorPrimaryLight="rgb(var(--color-primary-soft))"
               shouldHighlightWeekends
             />
           </Popover>

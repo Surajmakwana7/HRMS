@@ -49,8 +49,8 @@ const useStyle = makeStyles((theme) => ({
   },
   "@global": {
     ".MuiAutocomplete-root .Mui-disabled, .MuiTextField-root .Mui-disabled": {
-      "-webkit-text-fill-color": "#282828 !important",
-      color: "#282828 !important",
+      "-webkit-text-fill-color": "currentcolor !important",
+      color: "inherit !important",
     },
   },
 }));

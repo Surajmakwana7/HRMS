@@ -37,7 +37,7 @@ const useStyle = makeStyles((theme) => ({
     margin: "10px 0px",
   },
   hrDate: {
-    color: "gray",
+    color: theme.palette.text.secondary,
   },
   hrShowAllNotification: {
     display: "flex",
@@ -59,7 +59,7 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   date: {
-    color: "gray",
+    color: theme.palette.text.secondary,
   },
   divider: {
     margin: `${theme.spacing(1)}px 0`,
@@ -106,7 +106,7 @@ export default function AdminNotification({
                       key={notification.id}
                       className={classes.hrNotify}
                       style={{
-                        backgroundColor: !notification.is_read && "#fff3e0",
+                        backgroundColor: !notification.is_read && "rgb(var(--color-primary) / 0.14)",
                       }}
                     >
                       <Grid
@@ -294,7 +294,7 @@ export default function AdminNotification({
                           key={notification.id}
                           className={classes.hrNotify}
                           style={{
-                            backgroundColor: !notification.is_read && "#fff3e0",
+                            backgroundColor: !notification.is_read && "rgb(var(--color-primary) / 0.14)",
                           }}
                         >
                           <Grid

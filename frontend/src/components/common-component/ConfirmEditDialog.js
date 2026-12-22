@@ -32,7 +32,7 @@ const useStyle = makeStyles((theme) => ({
     color: theme.palette.grey[500],
   },
   hrText: {
-    color: "#000",
+    color: "rgb(var(--color-text))",
     marginTop: 25,
     textAlign: "center",
   },
@@ -53,14 +53,14 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "center", // Center the content horizontally
     alignItems: "center",
     textAlign: "center",
-    color: "#e27534",
+    color: "rgb(var(--color-primary))",
     "& svg": {
       fontSize: "8rem",
       height: "6.5rem",
       // textAlign: "center",
     },
     "& path": {
-      // fill:" #e27534"
+      // fill:" rgb(var(--color-primary))"
     },
   },
 }));
@@ -98,7 +98,7 @@ export default function ConfirmEditDialog(props) {
         <Grid 
         className={classes.hrIcon} 
         style={{ 
-          color: iconColor ? iconColor : "#e27534"
+          color: iconColor ? iconColor : "rgb(var(--color-primary))"
         }}
         >
           {icon}

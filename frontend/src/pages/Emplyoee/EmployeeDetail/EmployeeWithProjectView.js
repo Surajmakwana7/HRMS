@@ -72,7 +72,7 @@ const useStyle = makeStyles((theme) => ({
   forgotPunchButton: {
     marginTop: "20px",
     marginRight: "10px",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     color: "white",
     height: "36px",
     "&:hover": {
@@ -85,7 +85,7 @@ const useStyle = makeStyles((theme) => ({
       width: "20px",
     },
     "&:hover > span > svg": {
-      fill: "#E27534",
+      fill: "rgb(var(--color-primary))",
     },
   },
   psAdvanceDateRangeSelector: {
@@ -564,8 +564,8 @@ const EmployeeWithProjectView = ({ props }) => {
           <Calendar
             value={selectedDayRange}
             onChange={setSelectedDayRange}
-            colorPrimary="#E27534"
-            colorPrimaryLight="#ffd3bd"
+            colorPrimary="rgb(var(--color-primary))"
+            colorPrimaryLight="rgb(var(--color-primary-soft))"
             // minimumDate={minimumDate}
             // maximumDate={maximumDate}
             // disabledDays={

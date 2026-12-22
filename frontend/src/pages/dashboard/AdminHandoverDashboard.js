@@ -33,7 +33,7 @@ const useStyles = makeStyles(() => ({
     width: "10px",
     height: "10px",
     borderRadius: "50%",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     margin: "0 4px",
     display: "inline-block",
     animation: "bounce 1.2s infinite ease-in-out",
@@ -225,7 +225,7 @@ const AdminHandoverDashboard = () => {
       </Box>
       <TableContainer component={Paper}>
         <Table>
-          <TableHead sx={{ background: "#f5f5f5" }}>
+          <TableHead sx={{ background: "rgb(var(--color-page))" }}>
             <TableRow>
               <TableCell>
                 <strong>Notice Employee</strong>
@@ -292,7 +292,7 @@ const AdminHandoverDashboard = () => {
                                     {rejectedUsers} Rejected
                                   </span>{" "}
                                   and{" "}
-                                  <span style={{ color: "grey" }}>
+                                  <span style={{ color: "rgb(var(--color-muted))" }}>
                                     {pendingUsers} Pending
                                   </span>
                                   . <br />
@@ -309,7 +309,7 @@ const AdminHandoverDashboard = () => {
                               ) : (
                                 <Typography
                                   sx={{
-                                    color: "grey",
+                                    color: "rgb(var(--color-muted))",
                                     fontStyle: "italic",
                                   }}
                                 >
@@ -371,7 +371,7 @@ const AdminHandoverDashboard = () => {
                                             : row.ack_by_handover_emp ===
                                               "Reject"
                                             ? "red"
-                                            : "grey",
+                                            : "rgb(var(--color-muted))",
                                         fontWeight: 600,
                                         marginLeft: "8px",
                                       }}
@@ -387,7 +387,7 @@ const AdminHandoverDashboard = () => {
                               ))
                             ) : (
                               <Typography
-                                sx={{ color: "grey", fontStyle: "italic" }}
+                                sx={{ color: "rgb(var(--color-muted))", fontStyle: "italic" }}
                               >
                                 No handover employees assigned for this project.
                               </Typography>

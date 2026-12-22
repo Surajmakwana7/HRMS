@@ -13,7 +13,7 @@ const useStyle = makeStyles((theme) => ({
     "&>div": {
       width: "100%",
       "&>label": {
-        color: "black",
+        color: theme.palette.text.primary,
         "&>p": {
           marginBottom: -20,
           fontSize: 12,

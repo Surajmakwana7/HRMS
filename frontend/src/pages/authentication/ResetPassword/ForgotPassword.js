@@ -146,6 +146,7 @@ const ForgotPassword = () => {
               </CommonButton>
               <Link
                 variant="subtitle2"
+                color="rgb(var(--color-link))"
                 className={classes.backToLoginPage}
                 onClick={() => navigate("/login")}
               >

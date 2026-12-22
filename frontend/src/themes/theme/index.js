@@ -1,7 +1,7 @@
 // ==============================|| PRESET THEME - THEME SELECTOR ||============================== //
 
 const Theme = (colors) => {
-    const { blue, red, gold, cyan, green, grey,orange } = colors;
+    const { primary, primaryMain, onPrimary, red, gold, cyan, green, grey } = colors;
     const greyColors = {
         0: grey[0],
         50: grey[1],
@@ -25,17 +25,17 @@ const Theme = (colors) => {
 
     return {
         primary: {
-            lighter: "#FFEEE2",
-            100: "#FEDFD3",
-            200: orange[2],
-            light: orange[3],
-            400: orange[4],
-            main: "#E27534",
-            dark: orange[6],
-            700: orange[7],
-            darker: orange[8],
-            900: orange[9],
-            contrastText
+            lighter: primary[0],
+            100: primary[1],
+            200: primary[2],
+            light: primary[3],
+            400: primary[4],
+            main: primaryMain,
+            dark: primary[6],
+            700: primary[7],
+            darker: primary[8],
+            900: primary[9],
+            contrastText: onPrimary
         },
         secondary: {
             lighter: greyColors[100],

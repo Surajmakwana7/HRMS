@@ -65,7 +65,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   hrDob: {
-    color: "gray",
+    color: theme.palette.text.secondary,
   },
   hrLeaveDate: {
     whiteSpace: "pre-line",
@@ -163,7 +163,7 @@ const useStyle = makeStyles((theme) => ({
     overflowWrap: "anywhere",
   },
   istoday: {
-    background: "rgba(226, 117, 52, 0.08)",
+    background: "rgb(var(--color-primary) / 0.08)",
   },
   hoverinterview: {
     cursor: "pointer",

@@ -77,7 +77,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   hrDob: {
-    color: "gray",
+    color: theme.palette.text.secondary,
   },
   hrLeaveDate: {
     whiteSpace: "pre-line",

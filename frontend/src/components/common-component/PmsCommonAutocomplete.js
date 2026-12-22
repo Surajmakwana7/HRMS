@@ -14,7 +14,7 @@ const useStyle = makeStyles((theme) => ({
       marginTop:"-27px",
       width: "100%",
       "&>label": {
-        color: "black",
+        color: "rgb(var(--color-text))",
         "&>p": {
           // marginBottom: -20,
           fontSize: 12,
@@ -88,10 +88,10 @@ export default function PmsCommonAutoComplete({
           onChange={onChange}
           sx={{
             '& .MuiInputBase-input': {
-              color: 'black', // Change input text color
+              color: 'rgb(var(--color-text))', // Change input text color
             },
             '& .MuiInputBase-input::placeholder': {
-              color: 'black',
+              color: 'rgb(var(--color-text))',
               opacity: 1,
             },
           }}

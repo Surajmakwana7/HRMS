@@ -291,7 +291,7 @@ const useStyle = makeStyles((theme) => ({
       backgroundSize: "cover",
     },
     // '& .MuiSwitch-thumb': {
-    //   backgroundColor:"#E27534"
+    //   backgroundColor:"rgb(var(--color-primary))"
     // },
     // '& .MuiSwitch-track': {
     //   backgroundColor: "#ff9200",

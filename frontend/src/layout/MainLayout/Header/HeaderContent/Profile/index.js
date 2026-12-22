@@ -1,3 +1,4 @@
+import { clearSession } from "utils/clearSession";
 import PropTypes from "prop-types";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import CommonToolTip from "components/common-component/Tooltip";
@@ -20,6 +21,7 @@ import {
 
 // project import
 import MainCard from "components/MainCard";
+import { ColorSwatches, ModeToggle } from "components/ThemeSwitcher";
 import Transitions from "components/@extended/Transitions";
 // assets
 
@@ -72,8 +74,9 @@ const BugOrSuggestionPopUp = Loadable(
 // tab panel wrapper
 const useStyle = makeStyles((theme) => ({
   hrSearch: {
-    flexShrink: 0,
-    ml: 0.75,
+    flex: "1 1 auto",
+    minWidth: 0,
+    justifyContent: "flex-end",
     display: "flex",
     "& > svg": {
       marginRight: "11px",
@@ -86,13 +89,18 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   hrSearchText: {
+    flex: "1 1 auto",
+    minWidth: 0,
     marginTop: "4px",
+    marginRight: "16px",
+    // The shared search box has a fixed width; here it fills the header.
+    "& .MuiTextField-root": { width: "100% !important", marginRight: 0 },
   },
   hrNoti: {
     margin: "10px",
   },
   hrNotiIcon: {
-    color: "#E27534",
+    color: "rgb(var(--color-link))",
     cursor: "pointer",
   },
   hrProfile: {
@@ -238,7 +246,7 @@ const Profile = () => {
     
       // localStorage.removeItem('currentTaskId')
     } else {
-      localStorage.clear();
+      clearSession();
       window.location.reload();
     }
   };
@@ -325,7 +333,7 @@ const Profile = () => {
   useAIEventHandler(AI_setWorkingProject, {
     onSuccess: () => {
       if (isLogOut) {
-        localStorage.clear();
+        clearSession();
         window.location.reload();
       }
     },
@@ -506,6 +514,9 @@ const Profile = () => {
           </Badge>
         </Tooltip>
       </Grid>
+      <Grid sx={{ mx: 1 }}>
+        <ModeToggle />
+      </Grid>
       <Grid>
         <ButtonBase
           sx={{
@@ -667,6 +678,15 @@ const Profile = () => {
                             />
                           </IconButton>
                         </Grid>
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          justifyContent="space-between"
+                          sx={{ mt: 1.5 }}
+                        >
+                          Theme colour
+                          <ColorSwatches ringOffset="ring-offset-surface" />
+                        </Stack>
                       </CardContent>
                       {open && (
                         <>

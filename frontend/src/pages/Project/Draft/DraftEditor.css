@@ -1,6 +1,6 @@
   .editor-wrapper {
     width: 650px;
-    background: #fff;
+    background: transparent;
     padding: 1rem;
     height: 100%;
     margin: auto;
@@ -8,7 +8,7 @@
   
   .editor-container {
     border: 1px solid black;
-    background-color: #fff;
+    background-color: transparent;
     border: 1px solid #ddd;
     width: 100% !important;
     padding: 1rem;
@@ -20,7 +20,7 @@
   .manageTextBox .editor-wrapper {
     /* width: 700px; */
     width: 100% !important;
-    background: #fff;
+    background: transparent;
     padding: 1rem;
     font-size: 16px;
     /* height: 100%; */
@@ -30,7 +30,7 @@
   
   .manageTextBox .editor-container {
     width: 100%;
-    border: 1px solid #E27534;
+    border: 1px solid rgb(var(--color-primary));
     padding: 1rem;
     min-height: 250px;
     /* height: 300px; */
@@ -91,9 +91,14 @@
     cursor: pointer;
   }
   
+  .toolbar-grid button {
+    color: inherit;
+    background: transparent;
+  }
+
   .superFancyBlockquote {
     color: #999;
-    background: #fff;
+    background: transparent;
     font-family: "Hoefler Text", Georgia, serif;
     font-style: italic;
     border-left: 2px solid #999;
@@ -103,6 +108,7 @@
   .codeBlock {
     font-family: fira-code, monospace;
     font-size: inherit;
+    color: #262626;
     background: #ffeff0;
     font-style: italic;
     word-wrap: normal;

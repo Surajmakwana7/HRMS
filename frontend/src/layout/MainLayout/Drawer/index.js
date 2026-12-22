@@ -15,7 +15,7 @@ import { AI_getUserData } from "APIs/user";
 import menuItem from "menu-items";
 import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
-import { ReactComponent as Logo } from "assets/surhrms-logo.svg";
+import { Initials } from "pages/dashboard/Panels";
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import ContentPasteGoOutlinedIcon from "@mui/icons-material/ContentPasteGoOutlined";
 import { AI_getEmployee } from "APIs/employee";
@@ -33,6 +33,22 @@ import moment from "../../../../node_modules/moment/moment";
 const MaxDrawerWidth = 250;
 const MinDrawerWidth = 60;
 
+const GROUPS = [
+  ["Overview", ["dashboard"]],
+  ["Work", ["project", "project-employee", "pms", "time_log_viewer", "interview"]],
+  ["People", ["emplyoee-details", "technical-employee-view", "roles", "departments", "notice"]],
+  ["Time and leave", ["attendance", "leave", "leave_request_details", "leave_calendar", "leave_balance", "excel_leave_balance"]],
+];
+
+// Anything not listed above still shows, under "More".
+const groupMenu = (items) => {
+  const listed = GROUPS.flatMap(([, ids]) => ids);
+  return [
+    ...GROUPS.map(([label, ids]) => [label, items.filter(({ id }) => ids.includes(id))]),
+    ["More", items.filter(({ id }) => !listed.includes(id))],
+  ].filter(([, group]) => group.length > 0);
+};
+
 const useStyles = makeStyles((theme) => ({
   drawer: {
     width: ({ open }) => (open ? MaxDrawerWidth : MinDrawerWidth),
@@ -44,7 +60,9 @@ const useStyles = makeStyles((theme) => ({
     overflow: "hidden",
   },
   drawerMainContainer: {
-    background: theme.palette.common.white,
+    display: "flex",
+    flexDirection: "column",
+    background: theme.palette.background.paper,
     height: "100vh",
   },
   drawerList: {
@@ -60,13 +78,9 @@ const useStyles = makeStyles((theme) => ({
       minWidth: "43px",
     },
   },
-  hrmsLogo: {
-    marginTop: "5px",
-    marginLeft: "7px",
-    cursor: "pointer",
-  },
   navBarDesign: {
-    height: "calc(100vh - 72px)",
+    flex: 1,
+    minHeight: 0,
     overflowY: "auto",
     "&::-webkit-scrollbar": {
       display: "none",
@@ -75,7 +89,9 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 function MainDrawer(props) {
-  const { open, handleMouseLeave, handleDrawerToggle } = props;
+  const { open: hoverOpen, handleMouseLeave, handleDrawerToggle } = props;
+  const isWide = useMediaQuery((theme) => theme.breakpoints.up("lg"));
+  const open = isWide || hoverOpen;
 
   const classes = useStyles({ open });
 
@@ -83,6 +99,10 @@ function MainDrawer(props) {
   const userData = useInstance(AI_getUserData);
   const [activeMenuItem, setActiveMenuItem] = useState("dashboard");
   const location = useLocation();
+
+  const user = userData?.data?.user;
+  const fullName =
+    [user?.employee?.first_name, user?.employee?.last_name].filter(Boolean).join(" ") || user?.username || "";
 
   const navigate = useNavigate();
   const [openSnackbar, setOpenSnackbar] = useState(false);
@@ -365,13 +385,32 @@ function MainDrawer(props) {
         >
           <div
             className={classes.drawerMainContainer}
-            onMouseLeave={!matchesXs ? handleMouseLeave : () => { }}
-            onMouseEnter={!matchesXs ? handleDrawerToggle : () => { }}
+            onMouseLeave={!matchesXs && !isWide ? handleMouseLeave : () => { }}
+            onMouseEnter={!matchesXs && !isWide ? handleDrawerToggle : () => { }}
           >
-            <Logo onClick={() => navigate("/")} className={classes.hrmsLogo} />
+            <div className="shrink-0 border-0 border-b border-solid border-border/60 pb-4 text-center">
+              <div className="h-14 bg-panel" />
+              <Initials
+                name={fullName}
+                className={`mx-auto rounded-full border-4 border-solid border-surface ${
+                  open ? "-mt-9 h-16 w-16 text-xl" : "-mt-5 h-9 w-9 text-xs"
+                }`}
+              />
+              {open && (
+                <>
+                  <p className="m-0 mt-2 truncate px-3 font-bold">{fullName}</p>
+                  <p className="m-0 truncate px-3 text-sm text-muted">{userData.data.user.email}</p>
+                </>
+              )}
+            </div>
             <List className={classes.navBarDesign} component="nav">
               <React.Fragment>
-                {menuItems.map((menu) => (
+                {groupMenu(menuItems).map(([label, group]) => (
+                  <React.Fragment key={label}>
+                    {open && (
+                      <p className="m-0 px-4 pb-1 pt-4 text-xs font-semibold text-muted">{label}</p>
+                    )}
+                    {group.map((menu) => (
                   <>
                     <ListItemButton
                       onClick={() => handleMenuItemClick(menu)}
@@ -393,16 +432,16 @@ function MainDrawer(props) {
                                   menu?.children
                                     ?.map((a) => a.id)
                                     .includes(activeMenuItem))
-                                ? "#d46b08"
-                                : "#000",
+                                ? "rgb(var(--color-link))"
+                                : "rgb(var(--color-text))",
                             fill:
                               menu.id === activeMenuItem ||
                                 (!open &&
                                   menu?.children
                                     ?.map((a) => a.id)
                                     .includes(activeMenuItem))
-                                ? "#d46b08"
-                                : "#000",
+                                ? "rgb(var(--color-link))"
+                                : "rgb(var(--color-text))",
                           }}
                           component={
                             menu.icon.type ? menu.icon.type : menu.icon
@@ -428,12 +467,12 @@ function MainDrawer(props) {
                                   style={{
                                     color:
                                       menu.id === activeMenuItem
-                                        ? "#d46b08"
-                                        : "#000",
+                                        ? "rgb(var(--color-link))"
+                                        : "rgb(var(--color-text))",
                                     fill:
                                       menu.id === activeMenuItem
-                                        ? "#d46b08"
-                                        : "#000",
+                                        ? "rgb(var(--color-link))"
+                                        : "rgb(var(--color-text))",
                                   }}
                                   component={
                                     menu.icon.type ? menu.icon.type : menu.icon
@@ -449,6 +488,8 @@ function MainDrawer(props) {
                       </List>
                     )}
                   </>
+                    ))}
+                  </React.Fragment>
                 ))}
               </React.Fragment>
             </List>
@@ -472,7 +513,7 @@ function MainDrawer(props) {
                 severity="warning"
                 sx={{
                   width: "100%",
-                  backgroundColor: "#E27534",
+                  backgroundColor: "rgb(var(--color-primary))",
                   color: "white",
                 }}
                 variant="filled"

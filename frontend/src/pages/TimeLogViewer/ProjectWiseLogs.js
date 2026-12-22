@@ -249,7 +249,7 @@ const useStyle = makeStyles((theme) => ({
   hrLeaveinfoIcon: {
     height:"30px",
     width:"30px",
-      fill: "#d46b08"
+      fill: "rgb(var(--color-primary-strong))"
     
   },
   hrLeaveinfoIconBtn:{
@@ -625,8 +625,8 @@ export default function ProjectWiseLogs() {
                 <Calendar
                   value={selectedDayRange}
                   onChange={setSelectedDayRange}
-                  colorPrimary="#E27534"
-                  colorPrimaryLight="#ffd3bd"
+                  colorPrimary="rgb(var(--color-primary))"
+                  colorPrimaryLight="rgb(var(--color-primary-soft))"
                   shouldHighlightWeekends
                 />
               </Popover>

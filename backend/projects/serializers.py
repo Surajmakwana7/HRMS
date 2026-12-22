@@ -1,6 +1,9 @@
 import json
+
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
+from accounts.models import Employee
 from accounts.serializers import EmployeeBriefSerializer
 
 from .models import (
@@ -133,6 +136,47 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     def get_employee_count(self, obj):
         return obj.members.filter(is_active=True).count()
+
+    def to_representation(self, obj):
+        """Add the names the All Projects table reads.
+
+        `components/common-component/Accordion.js` reads `projectemployees`
+        without a guard, prints `owner` and `created_by` as text, and compares
+        `employee_id` with the viewer to decide who may manage the project.
+        """
+        data = super().to_representation(obj)
+        data["projectemployees"] = data["project_employee"]
+        data["owner"] = obj.owner_name or (obj.owner.full_name if obj.owner else "")
+        data["created_by"] = obj.created_by.full_name if obj.created_by else ""
+        data["employee_id"] = obj.created_by_id
+        return data
+
+    def to_internal_value(self, data):
+        """Accept the project form's own names for things.
+
+        `employee_id` is whoever is picked under "Created By", `owner` is free
+        text, and `logo` is the name of a file already sent to `/upload-logo/`,
+        or null when the logo was not touched.
+        """
+        data = data.copy()
+        if data.get("employee_id"):
+            data["created_by_id"] = data["employee_id"]
+        if data.get("owner") is not None:
+            data["owner_name"] = data["owner"]
+        logo = data.get("logo")
+        if logo is None or isinstance(logo, str):
+            data.pop("logo", None)
+        values = super().to_internal_value(data)
+        if logo and isinstance(logo, str):
+            path = "projects/" + logo.replace("\\", "/").rsplit("/", 1)[-1]
+            if default_storage.exists(path):
+                values["logo"] = path
+        return values
+
+    def validate_created_by_id(self, value):
+        if value is not None and not Employee.objects.filter(pk=value).exists():
+            raise serializers.ValidationError("Employee not found.")
+        return value
 
 
 class BoardSerializer(serializers.ModelSerializer):

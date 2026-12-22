@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  /* Chrome paints saved logins pale blue; keep the field on the card colour. */
+  .field-input:-webkit-autofill {
+    -webkit-text-fill-color: rgb(var(--color-text));
+    box-shadow: 0 0 0 100px rgb(var(--color-surface)) inset;
+    caret-color: rgb(var(--color-text));
+  }
+}
+
+/* The leave date picker ships white; `div` outranks its own stylesheet. */
+div.Calendar {
+  --cl-color-black: rgb(var(--color-text));
+  --cl-color-disabled: rgb(var(--color-muted) / 0.6);
+  background: rgb(var(--color-surface));
+}
+div.Calendar__day,
+.Calendar .Calendar__day.-today:not(.-selectedStart):not(.-selectedEnd):not(.-selectedBetween) {
+  color: rgb(var(--color-text));
+}
+div.Calendar .Calendar__monthSelector,
+div.Calendar .Calendar__yearSelector {
+  background-color: rgb(var(--color-surface));
+}
+div.Calendar .Calendar__yearSelectorWrapper::before,
+div.Calendar .Calendar__yearSelectorWrapper::after {
+  background-image: none;
+}
+div.Calendar .Calendar__day:not(.-blank):not(.-selectedStart):not(.-selectedEnd):not(.-selectedBetween):not(.-selected):hover {
+  background: rgb(var(--color-border));
+}

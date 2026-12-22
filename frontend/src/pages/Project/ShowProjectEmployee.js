@@ -45,11 +45,11 @@ const useStyle = makeStyles((theme) => ({
     margin: "15px 0px",
   },
   hrmsProjectEmployeeContainer: {
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     minHeight: "150px",
   },
   hrmsProjectEmployeeTable: {
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     borderRadius: "10px",
   },
   hrNoFound: {
@@ -516,7 +516,7 @@ useEffect(()=>{
             className={classes.workingPgIcon}
             style={{
             
-            height:"100px",width:"100px",color:"white",border:"5px solid white",borderRadius:"50%",backgroundColor:"#E27534",padding:"5px"}} />}
+            height:"100px",width:"100px",color:"white",border:"5px solid white",borderRadius:"50%",backgroundColor:"rgb(var(--color-primary))",padding:"5px"}} />}
           btnLable="Submit"
           loading={setWorkingProject.loading}
           // onTimeChange={handleTimeChange}

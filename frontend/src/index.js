@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
+// tailwind
+import "./index.css";
+
 // scroll bar
 import "simplebar/src/simplebar.css";
 

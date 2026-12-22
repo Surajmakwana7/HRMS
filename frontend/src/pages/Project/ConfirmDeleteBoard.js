@@ -64,14 +64,14 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "center", // Center the content horizontally
     alignItems: "center",
     textAlign: "center",
-    color: "#e27534",
+    color: "rgb(var(--color-primary))",
     "& svg": {
       fontSize: "8rem",
       height: "6.5rem",
       // textAlign: "center",
     },
     "& path": {
-      // fill:" #e27534"
+      // fill:" rgb(var(--color-primary))"
     },
   },
   hrmsProjectEmployeeTable: {
@@ -132,7 +132,7 @@ export default function ConfirmDeleteBoard(props) {
         <Grid
           className={classes.hrIcon}
           style={{
-            color: iconColor ? iconColor : "#e27534",
+            color: iconColor ? iconColor : "rgb(var(--color-primary))",
           }}
         >
           {icon}
@@ -205,7 +205,7 @@ export default function ConfirmDeleteBoard(props) {
                           <Typography
                             component="span"
                             style={{
-                              //  color:"rgb(226, 117, 52)",
+                              //  color:"rgb(var(--color-primary))",
                               fontWeight: "600",
                             }}
                           >

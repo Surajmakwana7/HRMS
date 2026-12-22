@@ -176,7 +176,7 @@ const MissedPunchAlertModal = () => {
               These employees have no approved leave and have not punched in as of 12:00 PM today.
             </Typography>
             {alertData.employees.map((emp) => (
-              <div key={emp.id} style={{ borderBottom: "1px solid #eee", padding: "8px 0" }}>
+              <div key={emp.id} style={{ borderBottom: "1px solid rgb(var(--color-border))", padding: "8px 0" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <Typography style={{ fontWeight: 600 }}>{emp.name}</Typography>
                   <Button

@@ -23,6 +23,7 @@ import HourglassEmptyOutlinedIcon from "@mui/icons-material/HourglassEmptyOutlin
 import { useStorePageName } from "utils/CustomHook";
 import { AI_live_attendance } from "APIs/user";
 import { useInstance } from "easy-redux-http-call";
+import moment from "moment";
 
 const AUTO_REFRESH_SECONDS = 120;
 
@@ -53,7 +54,7 @@ const useStyles = makeStyles(() => ({
   tableWrap: {
     overflowX: "auto",
     borderRadius: "12px",
-    border: "1px solid #e0e0e0",
+    border: "1px solid rgb(var(--color-border))",
   },
   table: {
     width: "100%",
@@ -63,23 +64,23 @@ const useStyles = makeStyles(() => ({
   th: {
     textAlign: "left",
     padding: "10px 14px",
-    background: "#f5f5f5",
+    background: "rgb(var(--color-page))",
     fontWeight: 600,
     fontSize: "12px",
     textTransform: "uppercase",
     letterSpacing: "0.05em",
-    color: "#616161",
-    borderBottom: "1px solid #e0e0e0",
+    color: "rgb(var(--color-muted))",
+    borderBottom: "1px solid rgb(var(--color-border))",
     whiteSpace: "nowrap",
   },
   td: {
     padding: "10px 14px",
-    borderBottom: "1px solid #f0f0f0",
+    borderBottom: "1px solid rgb(var(--color-border))",
     verticalAlign: "middle",
   },
   row: {
     "&:last-child td": { borderBottom: "none" },
-    "&:hover": { background: "#fafafa" },
+    "&:hover": { background: "rgb(var(--color-page))" },
   },
   badge: {
     display: "inline-block",
@@ -89,6 +90,8 @@ const useStyles = makeStyles(() => ({
     fontWeight: 700,
   },
 }));
+
+const clock = (time) => (time ? moment(time).format("HH:mm") : "—");
 
 function formatDuration(minutes) {
   if (!minutes || minutes < 0) return "—";
@@ -109,7 +112,7 @@ function StatCard({ label, value, icon, color, bg }) {
         <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
           {value ?? "—"}
         </Typography>
-        <Typography variant="caption" sx={{ color: "#757575" }}>
+        <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
           {label}
         </Typography>
       </Box>
@@ -118,7 +121,7 @@ function StatCard({ label, value, icon, color, bg }) {
 }
 
 function OfficeChip({ office }) {
-  if (!office || office === "unknown") return <span style={{ color: "#9e9e9e" }}>—</span>;
+  if (!office || office === "unknown") return <span style={{ color: "rgb(var(--color-muted))" }}>—</span>;
   const c = OFFICE_COLORS[office] ?? { bg: "#f5f5f5", color: "#616161" };
   return (
     <span
@@ -237,13 +240,13 @@ export default function LiveAttendance() {
             Live Attendance
           </Typography>
           {data?.as_of && (
-            <Typography variant="caption" sx={{ color: "#9e9e9e" }}>
-              Last updated: {data.as_of}
+            <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
+              Last updated: {moment(data.as_of).format("D MMM, HH:mm")}
             </Typography>
           )}
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography variant="caption" sx={{ color: "#9e9e9e" }}>
+          <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
             Auto-refresh in {countdown}s
           </Typography>
           <Tooltip title="Refresh now">
@@ -295,7 +298,7 @@ export default function LiveAttendance() {
       </Grid>
 
       {/* Per-office in-office breakdown */}
-      {data?.total_in_office > 0 && (
+      {data?.in_office?.some((row) => row.last_office) && (
         <Box sx={{ display: "flex", gap: 1.5, mb: 2.5, flexWrap: "wrap" }}>
           {Object.entries(OFFICE_COLORS).map(([office, c]) => (
             <Box
@@ -321,7 +324,7 @@ export default function LiveAttendance() {
 
       {/* Controls */}
       <Box sx={{ display: "flex", gap: 1.5, mb: 2, flexWrap: "wrap", alignItems: "center" }}>
-        <Box sx={{ display: "flex", border: "1px solid #e0e0e0", borderRadius: "8px", overflow: "hidden" }}>
+        <Box sx={{ display: "flex", border: "1px solid rgb(var(--color-border))", borderRadius: "8px", overflow: "hidden" }}>
           {[
             { key: "in_office",   label: `In Office (${data?.total_in_office ?? 0})` },
             { key: "checked_out", label: `Checked Out (${data?.total_checked_out ?? 0})` },
@@ -331,8 +334,8 @@ export default function LiveAttendance() {
               onClick={() => { setView(key); setSearch(""); setDeptFilter("all"); setOfficeFilter("all"); }}
               sx={{
                 px: 2, py: 0.75, cursor: "pointer", fontSize: "13px", fontWeight: 600,
-                background: view === key ? "#1976d2" : "transparent",
-                color: view === key ? "#fff" : "#616161",
+                background: view === key ? "rgb(var(--color-primary))" : "transparent",
+                color: view === key ? "rgb(var(--color-on-primary))" : "rgb(var(--color-muted))",
                 transition: "all .2s",
               }}
             >
@@ -350,7 +353,7 @@ export default function LiveAttendance() {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" sx={{ color: "#9e9e9e" }} />
+                <SearchIcon fontSize="small" sx={{ color: "rgb(var(--color-muted))" }} />
               </InputAdornment>
             ),
           }}
@@ -429,7 +432,7 @@ export default function LiveAttendance() {
                   <td
                     className={classes.td}
                     colSpan={view === "in_office" ? 11 : 10}
-                    style={{ textAlign: "center", color: "#9e9e9e", padding: "32px" }}
+                    style={{ textAlign: "center", color: "rgb(var(--color-muted))", padding: "32px" }}
                   >
                     No records found
                   </td>
@@ -437,10 +440,10 @@ export default function LiveAttendance() {
               ) : (
                 sortedFiltered.map((emp, idx) => (
                   <tr key={emp.emp_code} className={classes.row}>
-                    <td className={classes.td} style={{ color: "#9e9e9e", width: 40 }}>{idx + 1}</td>
+                    <td className={classes.td} style={{ color: "rgb(var(--color-muted))", width: 40 }}>{idx + 1}</td>
                     <td className={classes.td} style={{ fontWeight: 600 }}>{emp.emp_code}</td>
                     <td className={classes.td}>{emp.full_name}</td>
-                    <td className={classes.td} style={{ color: "#616161" }}>{emp.dept_name || "—"}</td>
+                    <td className={classes.td} style={{ color: "rgb(var(--color-muted))" }}>{emp.dept_name || "—"}</td>
                     <td className={classes.td}><OfficeChip office={emp.last_office} /></td>
                     <td className={classes.td}>
                       <Chip
@@ -453,11 +456,11 @@ export default function LiveAttendance() {
                         }}
                       />
                     </td>
-                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{emp.first_punch || "—"}</td>
-                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{emp.last_entry || "—"}</td>
-                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{emp.last_punch || "—"}</td>
+                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{clock(emp.first_punch)}</td>
+                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{clock(emp.last_entry)}</td>
+                    <td className={classes.td} style={{ fontFamily: "monospace" }}>{clock(emp.last_punch)}</td>
                     {view === "in_office" && (
-                      <td className={classes.td} style={{ color: "#424242", fontWeight: 500 }}>
+                      <td className={classes.td} style={{ color: "rgb(var(--color-text))", fontWeight: 500 }}>
                         {formatDuration(emp.minutes_since_entry)}
                       </td>
                     )}
@@ -481,7 +484,7 @@ export default function LiveAttendance() {
       )}
 
       {sortedFiltered.length > 0 && (
-        <Typography variant="caption" sx={{ color: "#9e9e9e", mt: 1, display: "block" }}>
+        <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))", mt: 1, display: "block" }}>
           Showing {sortedFiltered.length} of {rows.length} employees
         </Typography>
       )}

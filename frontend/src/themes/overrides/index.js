@@ -13,9 +13,11 @@ import LinearProgress from './LinearProgress';
 import Link from './Link';
 import ListItemIcon from './ListItemIcon';
 import OutlinedInput from './OutlinedInput';
+import Paper from './Paper';
 import Tab from './Tab';
 import TableCell from './TableCell';
 import Tabs from './Tabs';
+import Tooltip from './Tooltip';
 import Typography from './Typography';
 import { Autocomplete } from './Autocomplete';
 
@@ -34,9 +36,11 @@ export default function ComponentsOverrides(theme) {
         Link(),
         ListItemIcon(),
         OutlinedInput(theme),
+        Paper(),
         Tab(theme),
         TableCell(theme),
         Tabs(),
+        Tooltip(theme),
         Typography(),
         Autocomplete()
     );

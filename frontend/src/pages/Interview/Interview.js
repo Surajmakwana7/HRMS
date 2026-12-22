@@ -1205,7 +1205,7 @@ const Interview = (props) => {
           </Button>
           <Button
             disabled={createData?.loading}
-            style={{ backgroundColor: "rgb(226, 117, 52)", color: "white" }}
+            style={{ backgroundColor: "rgb(var(--color-primary))", color: "white" }}
             onClick={handleSubmit}
             color="primary"
           >

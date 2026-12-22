@@ -26,7 +26,7 @@ import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
 import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { ReactComponent as DownloadIcon } from "assets/images/icons/Download.svg";
+import { ReactComponent as DownloadIcon } from "assets/images/icons/download-arrow.svg";
 import { exportToExcel } from "utils/HelperFuncation";
 
 const useStyle = makeStyles((theme) => ({

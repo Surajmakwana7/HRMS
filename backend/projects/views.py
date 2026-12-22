@@ -7,7 +7,8 @@ explicit `position` that the move endpoints rewrite. Every move is recorded in
 
 from datetime import datetime, timedelta
 
-from django.db.models import Count, Prefetch, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum, Value
+from django.db.models.functions import Concat
 from django.utils import timezone
 from rest_framework.decorators import api_view
 
@@ -15,7 +16,7 @@ from accounts.models import Employee
 from core.crud import collection_view, detail_view, list_view
 from core.envelope import fail, ok
 from core.permissions import may_see_project, may_see_task
-from core.views import SearchSortListView
+from core.views import SearchSortListView, filter_date_range
 
 from .models import (
     Board,
@@ -77,12 +78,34 @@ class ProjectListView(SearchSortListView):
             queryset = queryset.filter(is_archive=False)
         if params.get("status"):
             queryset = queryset.filter(status=params["status"])
+        # The All Projects dropdowns. An untouched one arrives as "null".
+        status = params.get("project_status")
+        if status and status != "null":
+            queryset = queryset.filter(status=status)
+        # `name` carries the manager's employee id, which the project form
+        # stores as "Created By".
+        manager = params.get("name", "")
+        if manager.isdigit():
+            queryset = queryset.filter(created_by_id=manager)
+        developer = params.get("employeeName", "").strip()
+        if developer:
+            people = Employee.objects.annotate(
+                label=Concat("first_name", Value(" "), "last_name")
+            ).filter(label__iexact=developer)
+            queryset = queryset.filter(members__in=ProjectEmployee.objects.filter(
+                is_active=True, employee__in=people))
         # "My projects" in the sidebar: only what this viewer is a member of.
         if params.get("only_mine") == "true":
             employee = me(self.request)
             queryset = queryset.filter(members__employee=employee) if employee \
                 else queryset.none()
         return queryset.distinct()
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        # The All Projects table reads `project_list`; other callers read `rows`.
+        response.data["project_list"] = response.data["rows"]
+        return response
 
 
 @api_view(["POST", "DELETE"])
@@ -97,7 +120,10 @@ def project_collection(request):
 
     serializer = ProjectSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    project = serializer.save(created_by=me(request))
+    project = serializer.save()
+    if project.created_by_id is None:
+        project.created_by = me(request)
+        project.save(update_fields=["created_by", "updatedAt"])
 
     for member in request.data.get("project_employee") or []:
         employee_id = member.get("employee_id") if isinstance(member, dict) else member
@@ -1072,7 +1098,13 @@ def _log_queryset(request):
                 date__day=int(params["day"]))
         except (TypeError, ValueError):
             pass
-    return queryset
+    term = (params.get("q") or "").strip()
+    if term:
+        queryset = queryset.filter(Q(employee__first_name__icontains=term)
+                                   | Q(employee__last_name__icontains=term)
+                                   | Q(employee__display_name__icontains=term)
+                                   | Q(project__title__icontains=term))
+    return filter_date_range(queryset, params, "date")
 
 
 @api_view(["GET"])
@@ -1141,13 +1173,6 @@ def project_time_logs(request):
     """
     queryset = _log_queryset(request)
 
-    start = _ddmmyy(request.query_params.get("startDate"))
-    end = _ddmmyy(request.query_params.get("endDate"))
-    if start:
-        queryset = queryset.filter(date__gte=start)
-    if end:
-        queryset = queryset.filter(date__lte=end)
-
     logs = []
     for row in queryset:
         seconds = int(row.minutes or 0) * 60
@@ -1175,19 +1200,6 @@ def project_time_logs(request):
 
     rows = TimeLogSerializer(queryset, many=True).data
     return ok({"logs": logs, "rows": rows, "count": len(logs)})
-
-
-def _ddmmyy(value):
-    """The dialog formats its range as `DD-MM-YY`."""
-    raw = (value or "").strip()
-    if not raw:
-        return None
-    for fmt in ("%d-%m-%y", "%d-%m-%Y", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(raw, fmt).date()
-        except ValueError:
-            continue
-    return None
 
 
 def _project_members(request):

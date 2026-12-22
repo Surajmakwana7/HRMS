@@ -48,7 +48,7 @@ const useStyle = makeStyles((theme) => ({
       display: "flex",
       justifyContent: "center",
       alignItems: "center",
-      background: "#EDEDED",
+      background: "rgb(var(--color-border))",
     },
   },
 }));
@@ -183,7 +183,7 @@ const HolidayRow = ({
         container
         className={classes.hoidayRowContainer}
         style={{
-          borderBottom: "1px solid #EEE",
+          borderBottom: "1px solid rgb(var(--color-border))",
           paddingBottom: 12,
         }}
       >

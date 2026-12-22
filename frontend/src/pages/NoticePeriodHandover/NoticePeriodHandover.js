@@ -52,7 +52,7 @@ const useStyle = makeStyles((theme) => ({
     width: "10px",
     height: "10px",
     borderRadius: "50%",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     margin: "0 4px",
     display: "inline-block",
     animation: "bounce 1.2s infinite ease-in-out",

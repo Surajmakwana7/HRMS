@@ -13,13 +13,13 @@ const useStyle = makeStyles(() => ({
     marginTop: "5px",
     padding: "11px 36px",
     borderRadius: "10px",
-    backgroundColor: "#E27534",
+    backgroundColor: "rgb(var(--color-primary))",
     color: "white",
     "& > span > svg": {
       fill: "white",
     },
     "&:hover": {
-      backgroundColor: "#E27534",
+      backgroundColor: "rgb(var(--color-primary))",
     }
   },
   imagePreview: {
