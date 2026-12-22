@@ -16,6 +16,8 @@ from rest_framework.decorators import api_view
 
 from accounts.models import Employee
 from core.envelope import fail, ok
+from core.permissions import may_see_employees
+from core.params import as_id
 from core.views import SearchSortListView
 
 from .models import (
@@ -426,7 +428,12 @@ class LeaveBalanceListView(SearchSortListView):
 
 @api_view(["PUT"])
 def update_leave_balance(request):
-    balance = LeaveBalance.objects.filter(pk=request.data.get("id")).first()
+    # A leave balance is the entitlement itself: anyone who can set it can
+    # award themselves leave. HR only.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change a leave balance.", 403)
+
+    balance = LeaveBalance.objects.filter(pk=as_id(request.data.get("id"))).first()
     if balance is None:
         employee_id = request.data.get("employee_id")
         year = request.data.get("year") or timezone.localdate().year

@@ -12,6 +12,7 @@ from rest_framework.decorators import api_view
 from accounts.models import Employee
 from core.crud import list_view
 from core.envelope import fail, ok
+from core.params import as_id
 from core.permissions import may_see_employees
 
 from .models import (
@@ -176,7 +177,7 @@ def update_credential(request, pk):
 
 @api_view(["DELETE"])
 def delete_credential(request):
-    credential = Credential.objects.filter(pk=request.data.get("id")).first()
+    credential = Credential.objects.filter(pk=as_id(request.data.get("id"))).first()
     if credential is None:
         return fail("Credential not found.", 404)
     if not _may_edit(credential, me(request)):
@@ -202,7 +203,7 @@ def share_credential(request):
     """The dialog sends `credential_id` and `share_credential_employee_id`,
     a list of the employees that should have access."""
     credential = Credential.objects.filter(
-        pk=request.data.get("credential_id"), is_deleted=False).first()
+        pk=as_id(request.data.get("credential_id")), is_deleted=False).first()
     if credential is None:
         return fail("Credential not found.", 404)
 
@@ -369,13 +370,18 @@ def popup_announcement_update(request):
 @api_view(["POST", "DELETE"])
 def announcement_collection(request):
     if request.method == "DELETE":
-        announcement = _announcements().filter(pk=request.data.get("id")).first()
+        announcement = _announcements().filter(pk=as_id(request.data.get("id"))).first()
         if announcement is None:
             return fail("Announcement not found.", 404)
+        # Announcements are company-wide, so only HR removes one.
+        if not may_see_employees(request):
+            return fail("You do not have permission to delete an announcement.", 403)
         announcement.is_deleted = True
         announcement.save(update_fields=["is_deleted", "updatedAt"])
         return ok(message="Announcement deleted successfully.")
 
+    if not may_see_employees(request):
+        return fail("You do not have permission to post an announcement.", 403)
     serializer = AnnouncementSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     announcement = serializer.save(created_by=me(request))
@@ -388,6 +394,8 @@ def announcement_detail(request, pk):
     announcement = _announcements().filter(pk=pk).first()
     if announcement is None:
         return fail("Announcement not found.", 404)
+    if not may_see_employees(request):
+        return fail("You do not have permission to edit an announcement.", 403)
     serializer = AnnouncementSerializer(announcement, data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
@@ -470,6 +478,9 @@ def delete_incident(request, pk):
     incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
     if incident is None:
         return fail("Incident not found.", 404)
+    # An incident is a record about a person; removing one is an HR action.
+    if not may_see_employees(request):
+        return fail("You do not have permission to delete an incident.", 403)
     incident.is_deleted = True
     incident.deleted_by = me(request)
     incident.save(update_fields=["is_deleted", "deleted_by", "updatedAt"])
