@@ -17,6 +17,7 @@ from employee_profile import views as profile
 from inventory import views as inv
 from leave import views as lv
 from projects import views as proj
+from assistant import views as assistant_views
 from recruitment import views as rec
 from core import uploads
 from workspace import views as ws
@@ -244,6 +245,9 @@ urlpatterns = [
     path("get-all-notification/", ws.notification_list),
     path("delete-notification/", ws.delete_notification),
     path("employee-push-notification/<int:employee_id>", ws.employee_push_subscription),
+
+    # ----------------------------------------------------------- assistant
+    path("assistant/chat", assistant_views.chat),
 
     # ------------------------------------------------------------ feedback
     path("create-feedback", ws.create_feedback),

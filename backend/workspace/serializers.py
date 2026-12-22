@@ -161,24 +161,48 @@ class HandoverSerializer(serializers.ModelSerializer):
 
 class NotificationSerializer(serializers.ModelSerializer):
     employee_id = serializers.IntegerField()
+    # The bell panel renders `notification.notification` as the message, and
+    # reads `type` to pick its icon.
+    notification = serializers.SerializerMethodField()
+    type = serializers.SerializerMethodField()
 
     class Meta:
         model = Notification
         exclude = ["employee"]
 
+    def get_notification(self, obj):
+        parts = [p for p in (obj.title, obj.body) if p]
+        return " — ".join(parts) if parts else ""
+
+    def get_type(self, obj):
+        return getattr(obj, "kind", "") or "general"
+
 
 class FeedbackSerializer(serializers.ModelSerializer):
     employee_id = serializers.IntegerField(required=False, allow_null=True)
     employee_name = serializers.SerializerMethodField()
+    employee = serializers.SerializerMethodField()
 
     class Meta:
         model = Feedback
-        exclude = ["employee"]
+        exclude = []
 
     def get_employee_name(self, obj):
         if obj.employee is None:
             return "Anonymous"
         return obj.employee.display_name or obj.employee.full_name
+
+    def get_employee(self, obj):
+        """Either a nested author or the literal string the screen tests for.
+
+        `ShowFeedbacks` does `data.employee === "Anonymous" ? ... : employee
+        .first_name`, so an unattributed entry has to be that exact string.
+        """
+        if obj.employee is None:
+            return "Anonymous"
+        return {"id": obj.employee_id,
+                "first_name": obj.employee.first_name or "",
+                "last_name": obj.employee.last_name or ""}
 
 
 class PartyItemSerializer(serializers.ModelSerializer):

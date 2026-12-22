@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "recruitment",
     "workspace",
     "inventory",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -117,3 +118,16 @@ VAPID_CLAIM_EMAIL = os.getenv("VAPID_CLAIM_EMAIL", "admin@example.com")
 LEAVE_ACCRUAL_PER_MONTH = float(os.environ.get("LEAVE_ACCRUAL_PER_MONTH", "1.5"))
 # The financial year opens in April.
 FINANCIAL_YEAR_START_MONTH = 4
+
+
+# --------------------------------------------------------------------------
+# AskHR assistant
+# --------------------------------------------------------------------------
+# The key is `OPENAIKEY` in .env and is commonly written there wrapped in
+# quotes; strip them, or requests fail with a confusing 401 while
+# `models.list()` still succeeds.
+OPENAI_API_KEY = (os.getenv("OPENAIKEY") or os.getenv("OPENAI_API_KEY") or "").strip().strip('"').strip("'")
+
+# Chosen by measurement over gpt-6.2-sol and gpt-5.6-terra: all three drive
+# tools correctly, this one was roughly twice as fast.
+ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "gpt-6.1-terra")

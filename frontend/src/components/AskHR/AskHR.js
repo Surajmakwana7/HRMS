@@ -1,0 +1,257 @@
+// The AskHR widget: a button bottom-right that opens a chat drawer.
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Avatar, Box, Chip, CircularProgress, Divider, Drawer, Fab, IconButton,
+  Stack, TextField, Tooltip, Typography,
+} from "@mui/material";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
+import CloseIcon from "@mui/icons-material/Close";
+import SendIcon from "@mui/icons-material/Send";
+import MicIcon from "@mui/icons-material/Mic";
+import MicOffIcon from "@mui/icons-material/MicOff";
+import VolumeUpIcon from "@mui/icons-material/VolumeUp";
+import VolumeOffIcon from "@mui/icons-material/VolumeOff";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+
+import { askHR } from "APIs/assistant";
+import { useVoice } from "./useVoice";
+
+const ORANGE = "#E27534";
+
+const STARTERS = [
+  "What's my leave balance?",
+  "Apply leave for 28–29 Dec",
+  "What's the WFH policy?",
+  "Punch me in",
+];
+
+const GREETING = {
+  role: "assistant",
+  content:
+    "Hello — I'm AskHR. Ask me about your leave, attendance or company policy, "
+    + "and I can apply for leave or punch you in. Anything personal I'll pass to a person.",
+};
+
+export default function AskHR() {
+  const navigate = useNavigate();
+  const [open, setOpen] = React.useState(false);
+  const [messages, setMessages] = React.useState([GREETING]);
+  const [draft, setDraft] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [speakReplies, setSpeakReplies] = React.useState(false);
+  const conversationId = React.useRef(null);
+  const endRef = React.useRef(null);
+  const speakRef = React.useRef(speakReplies);
+  speakRef.current = speakReplies;
+
+  const send = React.useCallback(async (text) => {
+    const question = (text || "").trim();
+    if (!question || busy) return;
+
+    setError("");
+    setDraft("");
+    const history = [...messages, { role: "user", content: question }];
+    setMessages(history);
+    setBusy(true);
+
+    try {
+      const result = await askHR({
+        // The greeting is ours, not the model's — don't send it back.
+        messages: history.filter((m) => m !== GREETING)
+          .map(({ role, content }) => ({ role, content })),
+        conversationId: conversationId.current,
+      });
+      conversationId.current = result.conversationId;
+      setMessages((prev) => [...prev, {
+        role: "assistant",
+        content: result.reply,
+        citations: result.citations,
+        actions: result.actions,
+      }]);
+      if (speakRef.current) voice.speak(result.reply);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, busy]);
+
+  // Dictation sends as soon as a phrase lands, so talking feels like talking.
+  const voice = useVoice({ onFinalTranscript: (text) => send(text) });
+
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, busy]);
+
+  const close = () => { voice.stop(); voice.hush(); setOpen(false); };
+
+  return (
+    <>
+      <Tooltip title="AskHR" placement="left">
+        <Fab
+          onClick={() => setOpen(true)}
+          sx={{
+            position: "fixed", bottom: 24, right: 24, zIndex: 1200,
+            bgcolor: ORANGE, color: "#fff", "&:hover": { bgcolor: "#c45f27" },
+          }}
+          aria-label="Open AskHR"
+        >
+          <SmartToyOutlinedIcon />
+        </Fab>
+      </Tooltip>
+
+      <Drawer anchor="right" open={open} onClose={close}
+              PaperProps={{ sx: { width: { xs: "100%", sm: 420 }, display: "flex" } }}>
+        <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1,
+                   borderBottom: "1px solid #eee" }}>
+          <Avatar sx={{ bgcolor: ORANGE, width: 32, height: 32 }}>
+            <SmartToyOutlinedIcon fontSize="small" />
+          </Avatar>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="subtitle1" fontWeight={600}>AskHR</Typography>
+            <Typography variant="caption" color="text.secondary">
+              Leave, attendance and policy
+            </Typography>
+          </Box>
+          {voice.canSpeak && (
+            <Tooltip title={speakReplies ? "Stop reading replies" : "Read replies aloud"}>
+              <IconButton onClick={() => {
+                if (speakReplies) voice.hush();
+                setSpeakReplies(!speakReplies);
+              }}>
+                {speakReplies ? <VolumeUpIcon color="primary" /> : <VolumeOffIcon />}
+              </IconButton>
+            </Tooltip>
+          )}
+          <IconButton onClick={close} aria-label="Close AskHR"><CloseIcon /></IconButton>
+        </Box>
+
+        <Box sx={{ flexGrow: 1, overflowY: "auto", p: 2, bgcolor: "#fafafa" }}>
+          <Stack spacing={1.5}>
+            {messages.map((message, index) => (
+              <Bubble key={index} message={message} navigate={navigate} />
+            ))}
+            {voice.interim && (
+              <Box sx={{ alignSelf: "flex-end", maxWidth: "85%" }}>
+                <Typography variant="body2" sx={{
+                  p: 1.25, borderRadius: 2, bgcolor: "#f1e3d8",
+                  color: "text.secondary", fontStyle: "italic" }}>
+                  {voice.interim}…
+                </Typography>
+              </Box>
+            )}
+            {busy && (
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ pl: 0.5 }}>
+                <CircularProgress size={14} sx={{ color: ORANGE }} />
+                <Typography variant="caption" color="text.secondary">thinking…</Typography>
+              </Stack>
+            )}
+            {error && <Typography variant="caption" color="error">{error}</Typography>}
+            <div ref={endRef} />
+          </Stack>
+        </Box>
+
+        {messages.length <= 1 && (
+          <Box sx={{ px: 2, pb: 1 }}>
+            <Stack direction="row" flexWrap="wrap" gap={0.75}>
+              {STARTERS.map((text) => (
+                <Chip key={text} label={text} size="small" variant="outlined"
+                      onClick={() => send(text)}
+                      sx={{ borderColor: ORANGE, color: ORANGE, cursor: "pointer" }} />
+              ))}
+            </Stack>
+          </Box>
+        )}
+
+        <Divider />
+        <Box sx={{ p: 1.5, display: "flex", gap: 1, alignItems: "flex-end" }}>
+          <TextField
+            fullWidth size="small" multiline maxRows={4}
+            placeholder={voice.listening ? "Listening…" : "Ask about leave, attendance or policy"}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); }
+            }}
+            disabled={busy}
+          />
+          {voice.supported && (
+            <Tooltip title={voice.listening ? "Stop listening" : "Speak"}>
+              <span>
+                <IconButton
+                  onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                  disabled={busy}
+                  sx={{ color: voice.listening ? ORANGE : "inherit" }}
+                >
+                  {voice.listening ? <MicIcon /> : <MicOffIcon />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          <IconButton onClick={() => send(draft)} disabled={busy || !draft.trim()}
+                      sx={{ color: ORANGE }} aria-label="Send">
+            <SendIcon />
+          </IconButton>
+        </Box>
+      </Drawer>
+    </>
+  );
+}
+
+function Bubble({ message, navigate }) {
+  const mine = message.role === "user";
+  return (
+    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "88%" }}>
+      <Typography
+        variant="body2"
+        sx={{
+          p: 1.25, borderRadius: 2, whiteSpace: "pre-wrap",
+          bgcolor: mine ? ORANGE : "#fff",
+          color: mine ? "#fff" : "text.primary",
+          border: mine ? "none" : "1px solid #eee",
+        }}
+      >
+        {strip(message.content)}
+      </Typography>
+
+      {!!message.citations?.length && (
+        <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ mt: 0.5 }}>
+          {message.citations.map((citation) => (
+            <Chip key={citation} label={citation} size="small"
+                  sx={{ height: 20, fontSize: 11, bgcolor: "#f1e3d8", color: "#8a4b1f" }} />
+          ))}
+        </Stack>
+      )}
+
+      {message.actions?.map((action, index) => (
+        <Box key={index} onClick={() => action.href && navigate(action.href)}
+             sx={{
+               mt: 0.75, p: 1, borderRadius: 1.5, border: `1px solid ${ORANGE}`,
+               bgcolor: "#fff8f3", cursor: action.href ? "pointer" : "default",
+               display: "flex", alignItems: "center", gap: 1,
+             }}>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="caption" fontWeight={700} display="block">
+              {action.label}
+            </Typography>
+            {action.detail && (
+              <Typography variant="caption" color="text.secondary">
+                {action.detail}
+              </Typography>
+            )}
+          </Box>
+          {action.href && <OpenInNewIcon sx={{ fontSize: 14, color: ORANGE }} />}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+// The model writes a little markdown; render it as plain text rather than
+// pulling in a markdown dependency for bold and bullets.
+function strip(text) {
+  return (text || "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/^[-*]\s+/gm, "• ");
+}

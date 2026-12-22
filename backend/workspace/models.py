@@ -217,6 +217,11 @@ class Feedback(TimeStamped):
     employee = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL,
                                  related_name="feedback")
     body = models.TextField(blank=True, default="")
+    # The dialog is four separate prompts, not one box.
+    general_feedback = models.TextField(blank=True, default="")
+    wild_zone_idea = models.TextField(blank=True, default="")
+    improvements_osis = models.TextField(blank=True, default="")
+    shoutout = models.TextField(blank=True, default="")
     rating = models.PositiveSmallIntegerField(null=True, blank=True)
     # "feedback" from the smiley dialog, "bug" or "suggestion" from the header.
     kind = models.CharField(max_length=20, default="feedback")
