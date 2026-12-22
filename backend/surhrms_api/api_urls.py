@@ -250,6 +250,7 @@ urlpatterns = [
     # ----------------------------------------------------------- assistant
     path("assistant/chat", assistant_views.chat),
     path("assistant/attachment", assistant_views.attachment),
+    path("assistant/chat/stream", assistant_views.chat_stream),
     # The policy library: uploading here is how AskHR learns a policy.
     path("policy-documents", assistant_policy_views.policy_document_list),
     path("policy-document/upload", assistant_policy_views.policy_document_upload),

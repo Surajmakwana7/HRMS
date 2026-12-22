@@ -22,6 +22,70 @@ export async function uploadAttachment(file) {
   return { attachmentId: body.attachment_id, filename: body.filename, size: body.size };
 }
 
+// Server-sent events, read off the body stream. `onEvent` is called with
+// each decoded event as it lands: plan, step, done.
+export async function streamAskHR({ messages, conversationId, attachmentId, onEvent, signal }) {
+  const res = await fetch(`${BASE}/assistant/chat/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      Authorization: localStorage.getItem("token"),
+    },
+    body: JSON.stringify({
+      messages,
+      ...(conversationId ? { conversation_id: conversationId } : {}),
+      ...(attachmentId ? { attachment_id: attachmentId } : {}),
+    }),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.error?.message || body?.message || "AskHR is unavailable.");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let done = null;
+
+  // Events are separated by a blank line, and an event can be split across
+  // two chunks, so the tail stays in the buffer until its separator arrives.
+  for (;;) {
+    const { value, done: finished } = await reader.read();
+    if (finished) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let split;
+    while ((split = buffer.indexOf("\n\n")) !== -1) {
+      const frame = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const line = frame.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+
+      let event;
+      try {
+        event = JSON.parse(line.slice(6));
+      } catch {
+        continue;                       // a half-written frame; skip it
+      }
+      if (event.type === "error") throw new Error(event.message);
+      if (event.type === "done") done = event;
+      onEvent?.(event);
+    }
+  }
+
+  if (!done) throw new Error("AskHR stopped before it finished answering.");
+  return {
+    reply: done.reply || "",
+    citations: done.citations || [],
+    actions: done.actions || [],
+    conversationId: done.conversation_id,
+    latencyMs: done.latency_ms,
+  };
+}
+
 export async function askHR({ messages, conversationId, attachmentId, signal }) {
   const res = await fetch(`${BASE}/assistant/chat`, {
     method: "POST",

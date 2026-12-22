@@ -30,7 +30,8 @@ def _summary(request, document):
         "section_count": document.sections.count(),
         "original_name": document.original_name,
         "file_url": request.build_absolute_uri(document.file.url) if document.file else None,
-        "uploaded_by": document.uploaded_by.name if document.uploaded_by else "",
+        "uploaded_by": (document.uploaded_by.display_name
+                        or document.uploaded_by.full_name) if document.uploaded_by else "",
         "createdAt": document.createdAt,
         "updatedAt": document.updatedAt,
     }

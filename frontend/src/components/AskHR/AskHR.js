@@ -2,7 +2,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Avatar, Box, Chip, CircularProgress, Divider, Drawer, Fab, IconButton,
+  Avatar, Box, Chip, Divider, Drawer, Fab, IconButton,
   Stack, TextField, Tooltip, Typography,
 } from "@mui/material";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
@@ -13,9 +13,10 @@ import MicIcon from "@mui/icons-material/Mic";
 import MicOffIcon from "@mui/icons-material/MicOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
-import { askHR, uploadAttachment } from "APIs/assistant";
+import { streamAskHR, uploadAttachment } from "APIs/assistant";
+import TaskSteps from "./TaskSteps";
+import DoneCard from "./DoneCard";
 import { useVoice } from "./useVoice";
 
 const ORANGE = "#E27534";
@@ -44,6 +45,8 @@ export default function AskHR() {
   const [speakReplies, setSpeakReplies] = React.useState(false);
   // A staged file waits here until the employee says what it is.
   const [attached, setAttached] = React.useState(null);
+  // The live plan for the turn in flight; null when nothing is running.
+  const [steps, setSteps] = React.useState(null);
   const fileRef = React.useRef(null);
   const conversationId = React.useRef(null);
   const endRef = React.useRef(null);
@@ -59,14 +62,26 @@ export default function AskHR() {
     const history = [...messages, { role: "user", content: question }];
     setMessages(history);
     setBusy(true);
+    setSteps([]);
 
     try {
-      const result = await askHR({
+      const result = await streamAskHR({
         // The greeting is ours, not the model's — don't send it back.
         messages: history.filter((m) => m !== GREETING)
           .map(({ role, content }) => ({ role, content })),
         conversationId: conversationId.current,
         attachmentId: attached?.attachmentId,
+        onEvent: (event) => {
+          if (event.type === "plan") {
+            // Later iterations add steps rather than replacing the list.
+            setSteps((prev) => [...(prev || []), ...event.steps]);
+          } else if (event.type === "step") {
+            setSteps((prev) => (prev || []).map((s) =>
+              s.index === event.index
+                ? { ...s, state: event.state, label: event.label }
+                : s));
+          }
+        },
       });
       conversationId.current = result.conversationId;
       setMessages((prev) => [...prev, {
@@ -81,6 +96,7 @@ export default function AskHR() {
       setError(err.message || "Something went wrong.");
     } finally {
       setBusy(false);
+      setSteps(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, busy, attached]);
@@ -161,12 +177,7 @@ export default function AskHR() {
                 </Typography>
               </Box>
             )}
-            {busy && (
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ pl: 0.5 }}>
-                <CircularProgress size={14} sx={{ color: ORANGE }} />
-                <Typography variant="caption" color="text.secondary">thinking…</Typography>
-              </Stack>
-            )}
+            {busy && <TaskSteps steps={steps} />}
             {error && <Typography variant="caption" color="error">{error}</Typography>}
             <div ref={endRef} />
           </Stack>
@@ -279,24 +290,7 @@ function Bubble({ message, navigate }) {
       )}
 
       {message.actions?.map((action, index) => (
-        <Box key={index} onClick={() => action.href && navigate(action.href)}
-             sx={{
-               mt: 0.75, p: 1, borderRadius: 1.5, border: `1px solid ${ORANGE}`,
-               bgcolor: "#fff8f3", cursor: action.href ? "pointer" : "default",
-               display: "flex", alignItems: "center", gap: 1,
-             }}>
-          <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="caption" fontWeight={700} display="block">
-              {action.label}
-            </Typography>
-            {action.detail && (
-              <Typography variant="caption" color="text.secondary">
-                {action.detail}
-              </Typography>
-            )}
-          </Box>
-          {action.href && <OpenInNewIcon sx={{ fontSize: 14, color: ORANGE }} />}
-        </Box>
+        <DoneCard key={index} action={action} navigate={navigate} />
       ))}
     </Box>
   );

@@ -50,6 +50,25 @@ the rule, so the assistant can never be the lenient way in.
 The eval costs money and the score can move; it passes at ≥18/20 and has been
 sitting at 20/20.
 
+## What a task looks like while it runs
+
+The chat endpoint streams. `POST /api/assistant/chat/stream` emits server-sent
+events: `plan` once the model has committed to a set of tool calls, `step` as
+each starts and finishes, `done` with the reply.
+
+The steps shown are the tool calls the model **actually asked for**, never a
+guess at what it might do. That ordering costs a few seconds of "Working out
+what to do" at the start and buys a list that is never wrong — a plan
+announced before the work and then abandoned reads as a bug.
+
+`POST /api/assistant/chat` still answers in one shot, and is what the tests
+and the eval drive.
+
+Finished writes return an action card: what happened, its status, and a
+button that names where it goes ("Open Documents", "Check it in My Leaves").
+Not "verify here" on every card — a button that always says the same thing
+stops being read, and a task with nowhere useful to go gets no button.
+
 ## Filing a document by chat
 
 Attach a file, say what it is, and it lands in the Documents screen. The

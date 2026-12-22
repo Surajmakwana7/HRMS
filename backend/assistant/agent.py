@@ -56,11 +56,54 @@ def _client():
     return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
+
+# What each tool is called while it runs, and once it has. Shown to the
+# employee, so they are verbs about their own work, not function names.
+TOOL_LABELS = {
+    "get_leave_balance":          ("Checking your leave balance", "Checked your leave balance"),
+    "get_holidays":               ("Checking the holiday calendar", "Checked the holiday calendar"),
+    "count_working_days":         ("Counting the working days", "Counted the working days"),
+    "get_my_attendance":          ("Looking up your attendance", "Looked up your attendance"),
+    "get_my_profile":             ("Reading your profile", "Read your profile"),
+    "get_my_projects":            ("Looking up your projects", "Looked up your projects"),
+    "apply_leave":                ("Submitting your leave request", "Submitted your leave request"),
+    "punch":                      ("Checking your punch status", "Checked your punch status"),
+    "create_handoff":             ("Passing this to a person in HR", "Passed this to a person in HR"),
+    "log_policy_gap":             ("Noting this for HR", "Noted this for HR"),
+    "list_my_documents":          ("Checking what's already on file", "Checked what's already on file"),
+    "file_document":              ("Filing your document", "Filed your document"),
+    "list_pending_leave_requests": ("Finding pending requests", "Found the pending requests"),
+    "query_leave_requests":       ("Searching leave requests", "Searched leave requests"),
+}
+
+
+def _label(name, done=False):
+    running, finished = TOOL_LABELS.get(
+        name, (f"Running {name}", f"Ran {name}"))
+    return finished if done else running
+
+
 def run(messages, tools, today, employee_name=None):
     """Drive the conversation to a final answer.
 
     `tools` is the dict from `build_tools(request)` — already bound to one
     employee. Returns (reply, citations, actions, tool_log).
+    """
+    final = {}
+    for event in run_events(messages, tools, today, employee_name):
+        if event["type"] == "done":
+            final = event
+    return (final.get("reply", ""), final.get("citations", []),
+            final.get("actions", []), final.get("tool_log", []))
+
+
+def run_events(messages, tools, today, employee_name=None):
+    """The same loop, yielding what it is doing as it does it.
+
+    The steps shown to the employee are the tool calls the model actually
+    asked for, never a guess at what it might do. That ordering matters: a
+    plan announced before the work and then abandoned reads as a bug, so
+    nothing appears until the model has committed to it.
     """
     client = _client()
     schemas = [_schema_for(fn) for fn in tools.values()]
@@ -92,7 +135,16 @@ def run(messages, tools, today, employee_name=None):
         calls = [item for item in response.output
                  if getattr(item, "type", "") == "function_call"]
         if not calls:
-            return response.output_text, _citations(response.output_text), actions, tool_log
+            yield {"type": "done", "reply": response.output_text,
+                   "citations": _citations(response.output_text),
+                   "actions": actions, "tool_log": tool_log}
+            return
+
+        # The model has committed to these, so they can be shown as a plan.
+        yield {"type": "plan", "steps": [
+            {"index": offset + len(tool_log), "name": call.name,
+             "label": _label(call.name), "state": "pending"}
+            for offset, call in enumerate(calls)]}
 
         # Every item the model produced has to go back, not just the calls:
         # a `function_call` is rejected on the next turn unless the
@@ -101,6 +153,9 @@ def run(messages, tools, today, employee_name=None):
         outputs = []
 
         for call in calls:
+            step = len(tool_log)
+            yield {"type": "step", "index": step, "state": "running",
+                   "label": _label(call.name)}
             fn = tools.get(call.name)
             started = time.time()
             if fn is None:
@@ -113,12 +168,16 @@ def run(messages, tools, today, employee_name=None):
                 except Exception as exc:                      # noqa: BLE001
                     result = {"error": f"{type(exc).__name__}: {exc}"}
 
+            ok = "error" not in (result if isinstance(result, dict) else {})
             tool_log.append({
                 "name": call.name,
                 "arguments": call.arguments,
                 "ms": int((time.time() - started) * 1000),
-                "ok": "error" not in (result if isinstance(result, dict) else {}),
+                "ok": ok,
             })
+            yield {"type": "step", "index": step,
+                   "state": "done" if ok else "failed",
+                   "label": _label(call.name, done=ok)}
             if isinstance(result, dict) and result.get("action"):
                 actions.append(result["action"])
 
@@ -130,8 +189,10 @@ def run(messages, tools, today, employee_name=None):
 
         conversation.extend(outputs)
 
-    return ("I could not finish that — it took too many steps. "
-            "Try asking for one thing at a time."), [], actions, tool_log
+    yield {"type": "done",
+           "reply": ("I could not finish that — it took too many steps. "
+                     "Try asking for one thing at a time."),
+           "citations": [], "actions": actions, "tool_log": tool_log}
 
 
 def _citations(text):

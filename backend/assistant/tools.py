@@ -104,6 +104,20 @@ def _is_affirmative(text):
         "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "confirm", "haan"}
 
 
+def _span_label(dates):
+    """"28-29 Dec" for a range, "28 Dec" for one day."""
+    from datetime import date as _date
+
+    if not dates:
+        return ""
+    first, last = _date.fromisoformat(dates[0]), _date.fromisoformat(dates[-1])
+    if first == last:
+        return first.strftime("%-d %b")
+    if (first.month, first.year) == (last.month, last.year):
+        return f"{first.day}-{last.strftime('%-d %b')}"
+    return f"{first.strftime('%-d %b')} - {last.strftime('%-d %b')}"
+
+
 def build_tools(request, last_user_message="", attachment_id=None):
     """Resolve the caller once and hand back the tools bound to them.
 
@@ -357,6 +371,14 @@ def build_tools(request, last_user_message="", attachment_id=None):
                 0.5 if kind in HALF_DAY_VALUES else 1),
             "excluded": span["excluded"],
             "message": "Leave requested. It is pending HR approval.",
+            "action": {
+                "kind": "leave",
+                "label": "Leave requested",
+                "detail": _span_label(span["working_dates"]),
+                "status": "Awaiting HR",
+                "href": "/leave",
+                "cta": "Check it in My Leaves",
+            },
         }
 
     def create_handoff(reason, summary="", category="other"):
@@ -440,7 +462,9 @@ def build_tools(request, last_user_message="", attachment_id=None):
             "action": {"kind": "punch", "direction": direction,
                        "label": f"Punched {direction}",
                        "detail": timezone.localtime().strftime("%H:%M"),
-                       "href": "/attendance"},
+                       "status": "Recorded",
+                       "href": "/attendance",
+                       "cta": "See today's attendance"},
         }
 
     tools = {
@@ -522,8 +546,18 @@ def build_tools(request, last_user_message="", attachment_id=None):
         staged.filed_as = slot
         staged.filed_at = timezone.now()
         staged.save(update_fields=["filed_as", "filed_at", "updatedAt"])
-        return {"filed": True, "slot": slot, "document_id": document.id,
-                "filename": document.original_name}
+        return {
+            "filed": True, "slot": slot, "document_id": document.id,
+            "filename": document.original_name,
+            "action": {
+                "kind": "document",
+                "label": f"{slot.replace('_', ' ').title()} filed",
+                "detail": document.original_name,
+                "status": "On file",
+                "href": "/personal?tab=documents",
+                "cta": "Open Documents",
+            },
+        }
 
     tools["list_my_documents"] = list_my_documents
     tools["file_document"] = file_document
