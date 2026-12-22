@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Build output
+frontend/build/
+*.egg-info/
+
+# Local environment — copy the .example files and fill them in
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Uploaded files and local database
+backend/media/
+*.sqlite3
+postgres-data/
+
+# Editor / tooling scratch
+.playwright-mcp/
+.idea/
+.vscode/
+*.log

@@ -1,0 +1,61 @@
+# Limitations
+
+## Backend
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | **Server source** | Not recoverable from the client bundle, so `backend/` is a reconstruction in Django 5 + DRF, not a port. Paths, payload keys and response keys are taken from the recovered `APIs/*.js` and the components that read them. |
+| 2 | **DB schema** | Inferred from the fields the frontend reads and writes. Column names match; **types, nullability, defaults, indexes and every relationship are my inference**, not the original schema. Migrating real data into it would need a mapping pass. |
+| 3 | **Email delivery** | No SMTP configuration was recoverable. Password resets, invitations and interview invites record their state and log the token or link to the console instead of sending. `email_sent_at` still drives the UI's "sent / resend" distinction. |
+| 4 | **BioTime device** | The original posts to `http://122.170.107.160/biotime/employeeattendance`, an on-premise punch device on a private address. Not reachable and not reimplemented; punches come from the web endpoint or from manual entry. `Employee.easy_time_id` is kept so device rows could be matched later. |
+| 5 | **Web push** | Implemented with `pywebpush`, but needs its own VAPID keypair — the original's private key is not in the client. Set `VAPID_PRIVATE_KEY` / `VAPID_PUBLIC_KEY` and update the key in `frontend/.env`. Until then push is skipped and in-app notifications still work. |
+| 6 | **Credential vault** | Secrets are stored as written, because the client displays and copies them back, so they cannot be hashed. Encrypting at rest is a deployment decision and is **not** done here. |
+| 7 | **socket.io** | Not reimplemented. Every `socket.on(...)` in `App.js` is commented out, so the deployed app does not use it either — Kanban updates there are refetch-on-action, not pushed. |
+| 8 | **Business rules** | Sandwich-leave handling, probation and notice-period policy, and leave accrual are modelled from what the UI exposes (`is_sandwich`, `is_sandwich_blacklisted`, the half-day split). The original's exact policy is not knowable from the client and may differ. |
+
+## Frontend
+
+| # | Item | Status |
+|---|------|--------|
+| 9 | `components/common-component/WorldColck` | The only module absent from the shipped source maps. Its single usage is commented out, so webpack tree-shook it — the deployed app does not contain it either. The dead import was removed. **No fidelity loss.** |
+| 10 | Dead imports removed (7) | `yup/lib/locale`, `AI_getEmployeeWiseLogs`, `AI_finishParty` and four unused icon imports. All referenced non-existent exports and were tree-shaken out of the deployed bundle too. **No fidelity loss.** |
+| 11 | Dependency versions | Not published anywhere, so inferred: React pinned to the 18.3.1 found in the bundle; the rest resolved to the newest version compatible with the recovered source (redux 4 / react-redux 8 are required by `easy-redux-http-call`). Builds clean. |
+| 12 | `assets/celebration.jpg` | Referenced only from a commented-out import; not present in the deployed build. |
+| 13 | `dummyFile.png` | Recovered by decoding the inlined base64 data URI from the bundle (CRA inlines assets under 10 KB), not from `/static/media`. Pixel-identical. |
+| 14 | Branding | The recovered UI still carries the original IIH Global logo and wordmark on the login screen. Only the project, package, document title and database were renamed to SURHRMS. Say the word and the in-app branding goes too. |
+
+## Not verified
+
+- No data was ever read from the live `hrmsapi.iihglobal.net`, so response
+  shapes come from reading the client, not from observed payloads. Endpoints
+  whose exact shape the client does not pin down (notably the aggregate and
+  report payloads) are my best reading. One captured real response per domain
+  would settle them.
+- Load, concurrency and permission behaviour under multiple real users is
+  untested; the smoke suites exercise correctness, not scale.
+
+
+## Leave accrual rate is inferred
+
+The original server computes the monthly leave credit and never sends the
+rule to the browser, so there was nothing to recover it from. The ledger
+credits **1.5 days a month (18 a year)**, the usual Indian earned-leave
+figure, and nothing before the month an employee joined.
+
+It is a setting, not a constant — `LEAVE_ACCRUAL_PER_MONTH`, overridable by
+environment variable — so correcting it is a config change and a recompute,
+not a code change. `paid_days` is left at zero: it is a payroll figure, and
+nothing in the recovered client writes or derives it.
+
+
+## The comment dropzone logs MIME warnings
+
+`CardDetails.jsx` renders `<Dropzone accept={"image/*"} />`, passing a string
+where react-dropzone v14 wants an object. The library iterates the string's
+character indices and logs "Skipped 0 because it is not a valid MIME type"
+once per character.
+
+This is the original application's own bug, reproduced faithfully from the
+recovered source. Uploads still work, because the broken filter is ignored.
+Fixing it would mean diverging from the original, so it is recorded here
+instead.

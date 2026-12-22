@@ -1,0 +1,770 @@
+"""Leave, balances, holidays and the Excel balance importer.
+
+Response keys follow the recovered client:
+  `/leave/{id}/`            listPath "data.rows"  -> {rows, count}
+  `/leave-dates/{id}`       -> {leavedates: [...]}
+  `/get-holidays`           onSuccess data.data   -> {data: [...]}
+  `/missed-punch-alert/...` lives in the attendance app
+"""
+
+from datetime import date as date_cls
+from datetime import datetime
+
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework.decorators import api_view
+
+from accounts.models import Employee
+from core.envelope import fail, ok
+from core.views import SearchSortListView
+
+from .models import (
+    STATUS_APPROVED,
+    STATUS_REJECT,
+    STATUS_REQUEST,
+    TYPE_FULLDAY,
+    TYPE_LEAVE,
+    ExcelLeaveDiscrepancy,
+    ExcelLeaveRow,
+    ExcelLeaveUpload,
+    Holiday,
+    Leave,
+    LeaveBalance,
+    LeaveMonthBalance,
+    LeaveDate,
+)
+from .serializers import (
+    ExcelLeaveDiscrepancySerializer,
+    ExcelLeaveRowSerializer,
+    ExcelLeaveUploadSerializer,
+    HolidaySerializer,
+    LeaveBalanceSerializer,
+    LeaveMonthBalanceSerializer,
+    LeaveDateSerializer,
+    LeaveSerializer,
+)
+
+
+def leaves():
+    return Leave.objects.filter(is_deleted=False).select_related("employee").prefetch_related(
+        "leavedates")
+
+
+def current_employee(request):
+    return getattr(request.user, "employee", None)
+
+
+def parse_date(value):
+    """Accept the several shapes the client sends.
+
+    The add dialog formats days with moment's `LL` ("January 5, 2026") while
+    the header dates use ISO, so both have to parse.
+    """
+    if value in (None, ""):
+        return None
+    if isinstance(value, date_cls):
+        return value
+    text = str(value).strip()
+    for fmt in ("%Y-%m-%d", "%B %d, %Y", "%d %B %Y", "%Y-%m-%dT%H:%M:%S",
+                "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ"):
+        try:
+            return datetime.strptime(text[:len(fmt) + 8], fmt).date()
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
+
+
+# --------------------------------------------------------------------------
+# leave requests
+# --------------------------------------------------------------------------
+
+class LeaveListView(SearchSortListView):
+    """`/leave/{id}/` — id is the employee, or 0/absent for everyone."""
+
+    serializer_class = LeaveSerializer
+    search_fields = ["reason", "description", "employee__first_name", "employee__last_name"]
+    sort_fields = ["leave_date", "leave_status", "createdAt"]
+    default_ordering = "-leave_date"
+
+    def get_queryset(self):
+        from core.permissions import may_see_employees
+
+        queryset = leaves()
+        raw_id = str(self.kwargs.get("pk", "")).strip()
+
+        # The page fires once before `getUserData` resolves, so the id arrives
+        # as the literal "undefined". That is "nobody yet", not an error.
+        if not raw_id.isdigit():
+            return queryset.none()
+
+        employee_id = int(raw_id)
+        viewer = current_employee(self.request)
+        if not may_see_employees(self.request):
+            # Without people access an employee sees only their own leave,
+            # whatever id the URL asks for.
+            if viewer is None or viewer.id != employee_id:
+                return queryset.none()
+        queryset = queryset.filter(employee_id=employee_id)
+
+        params = self.request.query_params
+        if params.get("leave_status"):
+            queryset = queryset.filter(leave_status=params["leave_status"])
+        if params.get("year"):
+            queryset = queryset.filter(leave_date__year=params["year"])
+        if params.get("month"):
+            queryset = queryset.filter(leave_date__month=params["month"])
+        if params.get("from"):
+            start = parse_date(params["from"])
+            if start:
+                queryset = queryset.filter(leave_date__gte=start)
+        if params.get("to"):
+            end = parse_date(params["to"])
+            if end:
+                queryset = queryset.filter(leave_date__lte=end)
+        return queryset
+
+
+class PendingLeaveListView(LeaveListView):
+    def get_queryset(self):
+        return super().get_queryset().filter(leave_status=STATUS_REQUEST)
+
+
+class LeaveRequestDetailsView(LeaveListView):
+    """Same list, used by the approver screen; acknowledgement state matters
+    there so unacknowledged requests come first."""
+
+    def get_queryset(self):
+        return super().get_queryset().order_by("acknowledged_at", "-leave_date")
+
+
+def _write_leave_dates(leave, raw_dates):
+    """Replace the per-day rows from the client's `leave_dates` payload.
+
+    Elements look like {date, leaveValue, id?, leave_id?}; `leaveValue` is the
+    requested type.
+    """
+    leave.leavedates.all().delete()
+    rows = []
+    for entry in raw_dates or []:
+        if isinstance(entry, str):
+            day, kind = parse_date(entry), TYPE_FULLDAY
+        else:
+            day = parse_date(entry.get("date"))
+            kind = entry.get("leaveValue") or entry.get("requested_leave_type") or TYPE_FULLDAY
+        if day is None:
+            continue
+        rows.append(LeaveDate(leave=leave, date=day,
+                              requested_leave_type=kind,
+                              approved_leave_type=entry.get("approved_leave_type")
+                              if isinstance(entry, dict) else None))
+    if rows:
+        LeaveDate.objects.bulk_create(rows, ignore_conflicts=True)
+
+
+@api_view(["POST", "PUT", "DELETE"])
+def leave_collection(request):
+    """`/leave` carries create, update and delete; the id travels in the body."""
+    if request.method == "DELETE":
+        # The table is multi-select, so `id` is always a list — even for a
+        # single row, where it arrives as `[id]`.
+        raw = request.data.get("id")
+        ids = raw if isinstance(raw, (list, tuple)) else [raw]
+        ids = [int(i) for i in ids if str(i).isdigit()]
+        if not ids:
+            return fail("No leave was selected.")
+
+        from core.permissions import may_see_employees
+
+        queryset = leaves().filter(pk__in=ids)
+        viewer = current_employee(request)
+        if not may_see_employees(request):
+            # An employee may only withdraw their own leave, and only while
+            # it is still pending — an approved day has already been counted.
+            if viewer is None:
+                return fail("Only an employee can withdraw leave.", 403)
+            queryset = queryset.filter(employee=viewer, leave_status=STATUS_REQUEST)
+
+        found = list(queryset)
+        if not found:
+            return fail("Leave not found, or it can no longer be withdrawn.", 404)
+
+        for leave in found:
+            leave.is_deleted = True
+            leave.save(update_fields=["is_deleted", "updatedAt"])
+            _sync_balance(leave)
+        return ok({"deleted": len(found), "is_last_leave": True},
+                  message="Leave deleted successfully.")
+
+    data = request.data
+    start = parse_date(data.get("leave_date"))
+    if start is None:
+        return fail("A valid leave date is required.")
+
+    if request.method == "PUT":
+        leave = leaves().filter(pk=data.get("id") or data.get("leave_id")).first()
+        if leave is None:
+            return fail("Leave not found.", 404)
+    else:
+        employee_id = data.get("employee_id") or getattr(current_employee(request), "id", None)
+        if not employee_id:
+            return fail("An employee is required.")
+        if not Employee.objects.filter(pk=employee_id, is_deleted=False).exists():
+            return fail("Employee not found.", 404)
+        leave = Leave(employee_id=employee_id)
+
+    leave.leave_date = start
+    leave.to_date = parse_date(data.get("to_date")) or start
+    leave.reason = data.get("reason") or ""
+    leave.reason_type = data.get("reason_type") or "leave"
+    leave.type = data.get("type") or TYPE_LEAVE
+    leave.description = data.get("description") or ""
+    leave.is_sandwich = bool(data.get("is_sandwich"))
+    leave.save()
+
+    _write_leave_dates(leave, data.get("leave_dates"))
+    leave.refresh_from_db()
+
+    message = "Leave updated successfully." if request.method == "PUT" \
+        else "Leave applied successfully."
+    return ok({"leave": LeaveSerializer(leave).data}, message=message)
+
+
+@api_view(["PUT"])
+def update_leave_status(request, pk):
+    """Approve or reject a request, and stamp each day's approved type.
+
+    The client sends the whole `leave` array back with `approved_leave_type`
+    already decided per day, so those values are trusted and written through.
+    """
+    leave = leaves().filter(pk=pk).first()
+    if leave is None:
+        return fail("Leave not found.", 404)
+
+    status = (request.data.get("leave_status") or "").strip()
+    if status not in (STATUS_APPROVED, STATUS_REJECT, STATUS_REQUEST):
+        return fail("Unknown leave status.")
+
+    for entry in request.data.get("leave") or []:
+        if not isinstance(entry, dict) or not entry.get("id"):
+            continue
+        LeaveDate.objects.filter(pk=entry["id"], leave=leave).update(
+            approved_leave_type=entry.get("approved_leave_type"))
+
+    if not (request.data.get("leave") or []):
+        # No per-day detail: approving keeps what was asked for, rejecting
+        # marks every day rejected.
+        for day in leave.leavedates.all():
+            day.approved_leave_type = (day.requested_leave_type
+                                       if status == STATUS_APPROVED else "Reject")
+            day.save(update_fields=["approved_leave_type", "updatedAt"])
+
+    leave.leave_status = status
+    leave.actioned_by = current_employee(request)
+    leave.save(update_fields=["leave_status", "actioned_by", "updatedAt"])
+
+    _sync_balance(leave)
+    leave.refresh_from_db()
+    verb = "approved" if status == STATUS_APPROVED else "rejected"
+    return ok({"leave": LeaveSerializer(leave).data},
+              message=f"Leave {verb} successfully.")
+
+
+@api_view(["PUT"])
+def acknowledge_leave(request, pk):
+    leave = leaves().filter(pk=pk).first()
+    if leave is None:
+        return fail("Leave not found.", 404)
+    leave.acknowledged_at = timezone.now()
+    leave.acknowledged_by = current_employee(request)
+    leave.save(update_fields=["acknowledged_at", "acknowledged_by", "updatedAt"])
+    return ok({"leave": LeaveSerializer(leave).data}, message="Leave acknowledged.")
+
+
+@api_view(["GET"])
+def leave_dates(_request, pk):
+    leave = leaves().filter(pk=pk).first()
+    if leave is None:
+        return fail("Leave not found.", 404)
+    rows = LeaveDateSerializer(leave.leavedates.all(), many=True).data
+    # `onSuccess` reads `data.leave_dates` here, while a leave row nests the
+    # same list as `leavedates`. The client is inconsistent, so both are sent.
+    return ok({"leave_dates": rows, "leavedates": rows,
+               "rows": rows, "count": len(rows)})
+
+
+@api_view(["PUT"])
+def update_leave_date(request):
+    """Rewrite the per-day types of one request.
+
+    The editor posts three buckets rather than one date:
+
+        {leave_id, fullDayLeaves: [id, ...],
+         firstHalf:  [{id, requested_leave_type}, ...],
+         secondHalf: [{id, requested_leave_type}, ...], is_admin}
+
+    The bucket decides the value, so the `requested_leave_type` inside each
+    entry is redundant and is not trusted. An approver's edit also settles
+    `approved_leave_type`; an employee editing their own pending request only
+    changes what they are asking for.
+    """
+    leave = leaves().filter(pk=request.data.get("leave_id")).first()
+    if leave is None:
+        return fail("Leave not found.", 404)
+
+    viewer = current_employee(request)
+    from core.permissions import may_see_employees
+
+    is_approver = bool(request.data.get("is_admin")) or may_see_employees(request)
+    if not is_approver:
+        if viewer is None or leave.employee_id != viewer.id:
+            return fail("You can only change your own leave.", 403)
+        if leave.leave_status != STATUS_REQUEST:
+            return fail("This leave has already been actioned.")
+
+    def ids_of(bucket):
+        out = []
+        for entry in request.data.get(bucket) or []:
+            raw = entry.get("id") if isinstance(entry, dict) else entry
+            if str(raw).isdigit():
+                out.append(int(raw))
+        return out
+
+    updates = {
+        TYPE_FULLDAY: ids_of("fullDayLeaves"),
+        "firstHalf": ids_of("firstHalf"),
+        "secondHalf": ids_of("secondHalf"),
+    }
+    if not any(updates.values()):
+        return fail("No leave dates were provided.")
+
+    changed = 0
+    for kind, date_ids in updates.items():
+        if not date_ids:
+            continue
+        fields = {"requested_leave_type": kind}
+        if is_approver:
+            fields["approved_leave_type"] = kind
+        changed += LeaveDate.objects.filter(
+            pk__in=date_ids, leave=leave).update(**fields)
+
+    _sync_balance(leave)
+    leave.refresh_from_db()
+    return ok({"leave": LeaveSerializer(leave).data, "updated": changed},
+              message="Leave dates updated successfully.")
+
+
+@api_view(["DELETE"])
+def delete_leave_date(request):
+    day = LeaveDate.objects.filter(pk=request.data.get("id")).first()
+    if day is None:
+        return fail("Leave date not found.", 404)
+    leave = day.leave
+    day.delete()
+    if not leave.leavedates.exists():
+        # A request with no days left is meaningless; drop it with the day.
+        leave.is_deleted = True
+        leave.save(update_fields=["is_deleted", "updatedAt"])
+    _sync_balance(leave)
+    return ok(message="Leave date deleted successfully.")
+
+
+# --------------------------------------------------------------------------
+# balances
+# --------------------------------------------------------------------------
+
+def _sync_balance(leave):
+    """Recompute the employee's `used` figure for the leave's year.
+
+    Derived from approved requests rather than incremented, so repeated
+    approve/reject cycles cannot drift.
+    """
+    employee_id, year = leave.employee_id, leave.leave_date.year
+    used = 0.0
+    for other in Leave.objects.filter(employee_id=employee_id, is_deleted=False,
+                                      leave_status=STATUS_APPROVED, type=TYPE_LEAVE,
+                                      leave_date__year=year).prefetch_related("leavedates"):
+        used += other.total_days
+
+    balance, _ = LeaveBalance.objects.get_or_create(employee_id=employee_id, year=year)
+    balance.used = used
+    balance.save(update_fields=["used", "updatedAt"])
+
+
+class LeaveBalanceListView(SearchSortListView):
+    serializer_class = LeaveBalanceSerializer
+    search_fields = ["employee__first_name", "employee__last_name", "employee__employee_code"]
+    sort_fields = ["year", "allotted", "used", "createdAt"]
+    default_ordering = "-year"
+
+    def get_queryset(self):
+        queryset = LeaveBalance.objects.select_related("employee").filter(
+            employee__is_deleted=False)
+        params = self.request.query_params
+        if params.get("year"):
+            queryset = queryset.filter(year=params["year"])
+        if params.get("employee_id"):
+            queryset = queryset.filter(employee_id=params["employee_id"])
+        return queryset
+
+
+@api_view(["PUT"])
+def update_leave_balance(request):
+    balance = LeaveBalance.objects.filter(pk=request.data.get("id")).first()
+    if balance is None:
+        employee_id = request.data.get("employee_id")
+        year = request.data.get("year") or timezone.localdate().year
+        if not employee_id:
+            return fail("An employee is required.")
+        balance, _ = LeaveBalance.objects.get_or_create(employee_id=employee_id, year=year)
+
+    for field in ("allotted", "used", "carried_forward"):
+        if field in request.data and request.data[field] not in (None, ""):
+            setattr(balance, field, request.data[field])
+    balance.save()
+    return ok({"leaveBalance": LeaveBalanceSerializer(balance).data},
+              message="Leave balance updated successfully.")
+
+
+@api_view(["PUT"])
+def recompute_leave_balance(request):
+    """Rebuild `used` for everyone in a year from approved requests."""
+    year = int(request.data.get("year") or timezone.localdate().year)
+    touched = 0
+    for employee in Employee.objects.filter(is_deleted=False):
+        used = 0.0
+        for leave in Leave.objects.filter(employee=employee, is_deleted=False,
+                                          leave_status=STATUS_APPROVED, type=TYPE_LEAVE,
+                                          leave_date__year=year).prefetch_related("leavedates"):
+            used += leave.total_days
+        balance, _ = LeaveBalance.objects.get_or_create(employee=employee, year=year)
+        balance.used = used
+        balance.save(update_fields=["used", "updatedAt"])
+        touched += 1
+    return ok({"updated": touched}, message=f"Recomputed {touched} balances for {year}.")
+
+
+class LeaveBalanceSheetView(LeaveBalanceListView):
+    """Same data, one row per employee for the year, including employees who
+    have no balance row yet."""
+
+    pagination_class = None
+
+    def list(self, request, *args, **kwargs):
+        year = int(request.query_params.get("year") or timezone.localdate().year)
+        rows = []
+        for employee in Employee.objects.filter(is_deleted=False, is_active=True):
+            balance, _ = LeaveBalance.objects.get_or_create(employee=employee, year=year)
+            rows.append(LeaveBalanceSerializer(balance).data)
+        return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["GET"])
+def excel_leave_employee(request, pk):
+    """`/excel-leave-employee/{employee}?year=` — the Balance screen's ledger.
+
+    `year` names the financial year by the April it opened, and the rows come
+    back under `leaveBalance`, which is what the screen reads.
+    """
+    from core.permissions import employee_of, may_see_employees
+
+    from .balance import financial_year_months, financial_year_of, recompute
+
+    raw = str(pk).strip()
+    if not raw.isdigit():
+        return fail("No employee was given.", 400)
+
+    employee = Employee.objects.filter(pk=int(raw)).first()
+    if employee is None:
+        return fail("Employee not found.", 404)
+
+    viewer = employee_of(request)
+    # A leave ledger is personal. Without people access you only see your own.
+    if not may_see_employees(request) and (viewer is None or viewer.id != employee.id):
+        return fail("You may only view your own leave balance.", 403)
+
+    year_raw = str(request.query_params.get("year") or "").strip()
+    start_year = int(year_raw) if year_raw.isdigit() else financial_year_of(date_cls.today())
+
+    recompute(employee, start_year)
+    months = financial_year_months(start_year)
+    rows = LeaveMonthBalanceSerializer(
+        LeaveMonthBalance.objects.filter(
+            employee=employee,
+            year__in={y for y, _ in months},
+        ).order_by("year", "month"),
+        many=True).data
+    # Keep only the financial year asked for: a calendar year filter would
+    # pull in January-March of the wrong one.
+    wanted = set(months)
+    rows = [r for r in rows if (r["year"], r["month"]) in wanted]
+
+    return ok({"leaveBalance": rows, "rows": rows, "count": len(rows)})
+
+
+# --------------------------------------------------------------------------
+# holidays
+# --------------------------------------------------------------------------
+
+@api_view(["GET"])
+def get_holidays(request):
+    queryset = Holiday.objects.filter(is_active=True)
+    if request.query_params.get("year"):
+        queryset = queryset.filter(date__year=request.query_params["year"])
+    rows = HolidaySerializer(queryset, many=True).data
+    # Two readers, two shapes: `AI_getHolidays` takes `data.data`, while the
+    # calendar screen fetches raw and reads `data.holidays`.
+    return ok({"data": {"holidays": rows, "rows": rows}, "holidays": rows,
+               "rows": rows, "count": len(rows)})
+
+
+@api_view(["POST"])
+def create_holiday(request):
+    serializer = HolidaySerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return ok({"data": serializer.data}, message="Holiday added successfully.")
+
+
+@api_view(["PUT", "DELETE"])
+def holiday_detail(request, pk):
+    holiday = Holiday.objects.filter(pk=pk).first()
+    if holiday is None:
+        return fail("Holiday not found.", 404)
+    if request.method == "DELETE":
+        holiday.is_active = False
+        holiday.save(update_fields=["is_active", "updatedAt"])
+        return ok(message="Holiday deleted successfully.")
+
+    serializer = HolidaySerializer(holiday, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return ok({"data": serializer.data}, message="Holiday updated successfully.")
+
+
+# --------------------------------------------------------------------------
+# Excel balance import
+# --------------------------------------------------------------------------
+
+@api_view(["GET", "POST"])
+def excel_leave(request):
+    """GET lists parsed rows; POST accepts a workbook and parses it.
+
+    Parsing is tolerant: a sheet with unexpected columns produces
+    discrepancies rather than a 500, because these files are maintained by
+    hand.
+    """
+    if request.method == "GET":
+        queryset = ExcelLeaveRow.objects.select_related("employee")
+        if request.query_params.get("upload_id"):
+            queryset = queryset.filter(upload_id=request.query_params["upload_id"])
+        rows = ExcelLeaveRowSerializer(queryset, many=True).data
+        return ok({"data": rows, "rows": rows, "count": len(rows)})
+
+    uploaded = request.FILES.get("file") or request.FILES.get("excel")
+    if uploaded is None:
+        return fail("No file was uploaded.")
+
+    upload = ExcelLeaveUpload.objects.create(
+        file=uploaded,
+        original_name=getattr(uploaded, "name", ""),
+        year=request.data.get("year") or timezone.localdate().year,
+        uploaded_by=current_employee(request),
+    )
+    parsed, discrepancies = _parse_workbook(upload)
+    upload.row_count = parsed
+    upload.discrepancy_count = discrepancies
+    upload.save(update_fields=["row_count", "discrepancy_count", "updatedAt"])
+
+    return ok({"data": ExcelLeaveUploadSerializer(upload).data},
+              message=f"Imported {parsed} rows with {discrepancies} discrepancies.")
+
+
+def _parse_workbook(upload):
+    from openpyxl import load_workbook
+
+    try:
+        workbook = load_workbook(upload.file.path, data_only=True)
+    except Exception as exc:
+        ExcelLeaveDiscrepancy.objects.create(
+            upload=upload, field="file", note=f"Could not read the workbook: {exc}")
+        return 0, 1
+
+    sheet = workbook.active
+    rows = list(sheet.iter_rows(values_only=True))
+    if not rows:
+        return 0, 0
+
+    headers = [str(h or "").strip().lower().replace(" ", "_") for h in rows[0]]
+    parsed = discrepancies = 0
+
+    for raw in rows[1:]:
+        record = dict(zip(headers, raw))
+        code = str(record.get("employee_code") or "").strip()
+        name = str(record.get("employee_name") or "").strip()
+        if not code and not name:
+            continue
+
+        employee = Employee.objects.filter(employee_code=code).first() if code else None
+        if employee is None and name:
+            employee = Employee.objects.filter(
+                Q(display_name__iexact=name)
+                | Q(first_name__iexact=name.split(" ")[0])).first()
+
+        year = record.get("year") or upload.year
+        allotted = _to_number(record.get("allotted"))
+        used = _to_number(record.get("used"))
+
+        ExcelLeaveRow.objects.create(
+            upload=upload, employee=employee, employee_code=code, employee_name=name,
+            year=year, allotted=allotted, used=used)
+        parsed += 1
+
+        if employee is None:
+            ExcelLeaveDiscrepancy.objects.create(
+                upload=upload, field="employee",
+                sheet_value=code or name,
+                note="No employee matches this row.")
+            discrepancies += 1
+            continue
+
+        balance = LeaveBalance.objects.filter(employee=employee, year=year).first()
+        if balance and float(balance.used) != used:
+            ExcelLeaveDiscrepancy.objects.create(
+                upload=upload, employee=employee, field="used",
+                sheet_value=str(used), system_value=str(balance.used),
+                note="The sheet disagrees with the computed usage.")
+            discrepancies += 1
+
+    return parsed, discrepancies
+
+
+def _to_number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+@api_view(["PUT"])
+def excel_leave_row_update(request, pk):
+    row = ExcelLeaveRow.objects.filter(pk=pk).first()
+    if row is None:
+        return fail("Row not found.", 404)
+    for field in ("allotted", "used", "year", "employee_code", "employee_name"):
+        if field in request.data:
+            setattr(row, field, request.data[field])
+    row.save()
+    return ok({"row": ExcelLeaveRowSerializer(row).data}, message="Row updated successfully.")
+
+
+@api_view(["GET"])
+def excel_leave_uploads(_request):
+    rows = ExcelLeaveUploadSerializer(ExcelLeaveUpload.objects.all(), many=True).data
+    return ok({"data": rows, "rows": rows, "count": len(rows)})
+
+
+@api_view(["GET"])
+def excel_leave_discrepancies(request):
+    queryset = ExcelLeaveDiscrepancy.objects.select_related("employee")
+    if request.query_params.get("upload_id"):
+        queryset = queryset.filter(upload_id=request.query_params["upload_id"])
+    if request.query_params.get("resolved") in ("true", "false"):
+        queryset = queryset.filter(resolved=request.query_params["resolved"] == "true")
+    rows = ExcelLeaveDiscrepancySerializer(queryset, many=True).data
+    return ok({"data": rows, "rows": rows, "count": len(rows)})
+
+
+@api_view(["PUT"])
+def resolve_discrepancy(request, pk):
+    """Resolve by taking the sheet's figure, unless the caller says otherwise."""
+    discrepancy = ExcelLeaveDiscrepancy.objects.filter(pk=pk).first()
+    if discrepancy is None:
+        return fail("Discrepancy not found.", 404)
+
+    if request.data.get("accept_sheet_value", True) and discrepancy.employee_id:
+        balance = LeaveBalance.objects.filter(
+            employee_id=discrepancy.employee_id).order_by("-year").first()
+        if balance and discrepancy.field == "used":
+            balance.used = _to_number(discrepancy.sheet_value)
+            balance.save(update_fields=["used", "updatedAt"])
+
+    discrepancy.resolved = True
+    discrepancy.resolved_at = timezone.now()
+    discrepancy.save(update_fields=["resolved", "resolved_at", "updatedAt"])
+    return ok({"discrepancy": ExcelLeaveDiscrepancySerializer(discrepancy).data},
+              message="Discrepancy resolved.")
+
+
+@api_view(["GET", "PUT"])
+def leave_balance(request):
+    """`/leave-balance` serves both the list and the update."""
+    if request.method == "PUT":
+        return update_leave_balance(request._request)
+    return LeaveBalanceListView.as_view()(request._request)
+
+
+@api_view(["GET"])
+def leave_calendar(request):
+    """Month view: approved leave per day, who is on notice, whose birthday.
+
+    `LeaveCalendar.js` indexes `data.leavesByDate[dateStr]` and iterates
+    `data.noticePeriod` without guarding either, so both keys are always
+    present.
+    """
+    from calendar import monthrange
+
+    from accounts.models import Employee
+
+    try:
+        year = int(request.query_params.get("year") or timezone.localdate().year)
+        month = int(request.query_params.get("month") or timezone.localdate().month)
+    except (TypeError, ValueError):
+        return fail("A valid month and year are required.")
+    if not 1 <= month <= 12:
+        return fail("A valid month is required.")
+
+    days_in_month = monthrange(year, month)[1]
+    first = date_cls(year, month, 1)
+    last = date_cls(year, month, days_in_month)
+
+    leaves_by_date = {}
+    day_rows = LeaveDate.objects.filter(
+        date__gte=first, date__lte=last, leave__is_deleted=False
+    ).select_related("leave__employee")
+
+    for day in day_rows:
+        employee = day.leave.employee
+        kind = day.approved_leave_type or day.requested_leave_type
+        status = "sandwich" if day.leave.is_sandwich else day.leave.leave_status
+        leaves_by_date.setdefault(day.date.isoformat(), []).append({
+            "id": day.id,
+            "name": employee.display_name or employee.full_name,
+            "leave": kind,
+            "status": status,
+        })
+
+    notice = [
+        {"id": e.id, "name": e.display_name or e.full_name,
+         "start": e.notice_period_start_date.isoformat(),
+         "end": e.notice_period_end_date.isoformat() if e.notice_period_end_date else None}
+        for e in Employee.objects.filter(is_deleted=False,
+                                         notice_period_start_date__isnull=False)
+    ]
+
+    birthdays = {}
+    for employee in Employee.objects.filter(is_deleted=False, is_active=True,
+                                            date_of_birth__month=month):
+        born = employee.date_of_birth
+        if born.day > days_in_month:
+            continue
+        key = date_cls(year, month, born.day).isoformat()
+        birthdays.setdefault(key, []).append({
+            "id": employee.id,
+            "name": employee.display_name or employee.full_name,
+        })
+
+    return ok({"data": {"leavesByDate": leaves_by_date, "noticePeriod": notice,
+                        "birthdays": birthdays}})

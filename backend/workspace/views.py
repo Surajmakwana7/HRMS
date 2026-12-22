@@ -1,0 +1,890 @@
+"""Credentials, announcements, incidents, handover, notifications, feedback,
+party menu and the action log.
+
+Paths here are the least conventional in the whole API (`/create-credential/`,
+`/get_handover_emp_list/{id}`, `/publicPopupAnnouncementUpdate/`), so each one
+is written out rather than routed generically.
+"""
+
+from django.db.models import Q
+from rest_framework.decorators import api_view
+
+from accounts.models import Employee
+from core.crud import list_view
+from core.envelope import fail, ok
+from core.permissions import may_see_employees
+
+from .models import (
+    CredentialFile,
+    ActionLog,
+    Announcement,
+    AnnouncementRead,
+    Credential,
+    CredentialPin,
+    CredentialShare,
+    Feedback,
+    Handover,
+    HandoverFile,
+    Incident,
+    Notification,
+    Party,
+    PartyItem,
+    PartyOrder,
+    PushSubscription,
+)
+from .serializers import (
+    CredentialShareRowSerializer,
+    ActionLogSerializer,
+    AnnouncementSerializer,
+    CredentialSerializer,
+    FeedbackSerializer,
+    HandoverFileSerializer,
+    HandoverSerializer,
+    IncidentSerializer,
+    NotificationSerializer,
+    PartyOrderSerializer,
+    PartySerializer,
+)
+
+
+def me(request):
+    return getattr(request.user, "employee", None)
+
+
+# --------------------------------------------------------------------------
+# credentials
+# --------------------------------------------------------------------------
+
+@api_view(["GET"])
+def get_credentials(request):
+    """"Your Credentials": the ones this employee owns.
+
+    The screen sends `id` as the employee whose vault it is showing and
+    renders the rows straight into that tab, so this must not return anyone
+    else's. Credentials shared *with* you come from
+    `/shared-credential-list` instead.
+    """
+    viewer = me(request)
+    if viewer is None:
+        return ok({"rows": [], "count": 0})
+
+    raw = str(request.query_params.get("id") or "").strip()
+    owner_id = int(raw) if raw.isdigit() else viewer.id
+    # Asking for someone else's vault is only ever the admin screen picking
+    # an employee; without people access you get your own, never theirs.
+    if owner_id != viewer.id and not may_see_employees(request):
+        owner_id = viewer.id
+
+    queryset = (Credential.objects
+                .filter(is_deleted=False, owner_id=owner_id)
+                .select_related("owner", "project")
+                .prefetch_related("shares__employee", "pins", "files"))
+
+    if request.query_params.get("project_id"):
+        queryset = queryset.filter(project_id=request.query_params["project_id"])
+    term = (request.query_params.get("q") or "").strip()
+    if term:
+        queryset = queryset.filter(Q(title__icontains=term) | Q(url__icontains=term)
+                                   | Q(host__icontains=term))
+
+    rows = CredentialSerializer(queryset, many=True,
+                                context={"employee": viewer, "request": request}).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["POST"])
+def create_credential(request):
+    """The modal posts multipart: every form field JSON-encoded in `text`,
+    plus `credential_file` attachments."""
+    viewer = me(request)
+    credential = Credential.objects.create(
+        title=(request.data.get("title") or "").strip() or "Untitled",
+        type=(request.data.get("type") or "other").strip() or "other",
+        text=request.data.get("text") or "{}",
+        url=request.data.get("url") or "",
+        host=request.data.get("host") or "",
+        owner=_owner_for(request, viewer),
+        project=_project_for(request),
+    )
+    _save_files(request, credential)
+    _log(request, "create", "credential", credential.id)
+    return ok({"credential": CredentialSerializer(
+        credential, context={"employee": viewer, "request": request}).data},
+        message="Credential added successfully.")
+
+
+def _owner_for(request, viewer):
+    """Only the admin screen names an employee; everyone else owns their own."""
+    raw = str(request.data.get("employee_id") or "").strip()
+    if raw.isdigit() and may_see_employees(request):
+        return Employee.objects.filter(pk=int(raw)).first() or viewer
+    return viewer
+
+
+def _project_for(request):
+    raw = str(request.data.get("project_id") or "").strip()
+    if not raw.isdigit():
+        return None
+    from projects.models import Project
+    return Project.objects.filter(pk=int(raw)).first()
+
+
+def _save_files(request, credential):
+    for uploaded in request.FILES.getlist("credential_file"):
+        CredentialFile.objects.create(credential=credential, file=uploaded)
+
+    # The edit form sends back the attachments it kept; anything it dropped
+    # arrives in `deletedFiles`.
+    dropped = request.data.get("deletedFiles")
+    if not dropped:
+        return
+    if isinstance(dropped, str):
+        names = [n.strip() for n in dropped.split(",") if n.strip()]
+    else:
+        names = [str(n).strip() for n in dropped]
+    for row in credential.files.filter(is_deleted=False):
+        if any(row.file.name.endswith(n.split("/")[-1]) for n in names):
+            row.is_deleted = True
+            row.save(update_fields=["is_deleted", "updatedAt"])
+
+
+@api_view(["PUT"])
+def update_credential(request, pk):
+    credential = Credential.objects.filter(pk=pk, is_deleted=False).first()
+    if credential is None:
+        return fail("Credential not found.", 404)
+    viewer = me(request)
+    if not _may_edit(credential, viewer):
+        return fail("You do not have permission to edit this credential.", 403)
+
+    for field, value in (("title", request.data.get("title")),
+                         ("type", request.data.get("type")),
+                         ("text", request.data.get("text")),
+                         ("url", request.data.get("url")),
+                         ("host", request.data.get("host"))):
+        if value is not None:
+            setattr(credential, field, value)
+    if request.data.get("project_id") is not None:
+        credential.project = _project_for(request)
+    credential.save()
+    _save_files(request, credential)
+    _log(request, "update", "credential", credential.id)
+    return ok({"credential": CredentialSerializer(
+        credential, context={"employee": viewer, "request": request}).data},
+        message="Credential updated successfully.")
+
+
+@api_view(["DELETE"])
+def delete_credential(request):
+    credential = Credential.objects.filter(pk=request.data.get("id")).first()
+    if credential is None:
+        return fail("Credential not found.", 404)
+    if not _may_edit(credential, me(request)):
+        return fail("You do not have permission to delete this credential.", 403)
+    credential.is_deleted = True
+    credential.save(update_fields=["is_deleted", "updatedAt"])
+    _log(request, "delete", "credential", credential.id)
+    # `deleteAction` matches rows by id, so this has to be the id itself,
+    # not the record — the list splices the row out with it.
+    return ok({"credential": credential.id}, message="Credential deleted successfully.")
+
+
+def _may_edit(credential, employee):
+    if employee is None:
+        return False
+    if credential.owner_id == employee.id:
+        return True
+    return credential.shares.filter(employee=employee, can_edit=True).exists()
+
+
+@api_view(["POST"])
+def share_credential(request):
+    """The dialog sends `credential_id` and `share_credential_employee_id`,
+    a list of the employees that should have access."""
+    credential = Credential.objects.filter(
+        pk=request.data.get("credential_id"), is_deleted=False).first()
+    if credential is None:
+        return fail("Credential not found.", 404)
+
+    viewer = me(request)
+    if not _may_edit(credential, viewer):
+        return fail("You do not have permission to share this credential.", 403)
+
+    raw = request.data.get("share_credential_employee_id") or request.data.get("employee_ids") or []
+    if not isinstance(raw, (list, tuple)):
+        raw = [raw]
+    can_edit = bool(request.data.get("can_edit"))
+
+    for employee_id in [i for i in raw if str(i).strip().isdigit()]:
+        # Sharing a credential with its own owner would show it in both tabs.
+        if int(employee_id) == (credential.owner_id or -1):
+            continue
+        CredentialShare.objects.update_or_create(
+            credential=credential, employee_id=int(employee_id),
+            defaults={"can_edit": can_edit})
+
+    return ok({"credential": CredentialSerializer(
+        credential, context={"employee": viewer, "request": request}).data},
+        message="Credential shared successfully.")
+
+
+@api_view(["POST"])
+def remove_credential_access(request, pk):
+    """`pk` is the share row's own id — that is what the chip deletes with."""
+    share = CredentialShare.objects.filter(pk=pk).select_related("credential").first()
+    if share is None:
+        return fail("That employee does not have access.", 404)
+    if not _may_edit(share.credential, me(request)):
+        return fail("You do not have permission to change this credential.", 403)
+    credential = share.credential
+    share.delete()
+    # The dialog refreshes the row from this, so it needs the record back.
+    return ok({"credential": CredentialSerializer(
+        credential, context={"employee": me(request), "request": request}).data},
+        message="Access removed successfully.")
+
+
+@api_view(["GET"])
+def shared_credential_list(request):
+    """"Shared Credentials": what other people have shared with this viewer.
+
+    Rows are the share records, each wrapping its credential — the tab reads
+    `row.credential.title` and tells the shape apart by `row.shared`.
+    """
+    employee = me(request)
+    if employee is None:
+        return ok({"rows": [], "count": 0})
+
+    queryset = (CredentialShare.objects
+                .filter(employee=employee, credential__is_deleted=False)
+                .select_related("credential__owner", "credential__project", "employee")
+                .prefetch_related("credential__shares__employee", "credential__pins",
+                                  "credential__files"))
+
+    term = (request.query_params.get("q") or "").strip()
+    if term:
+        queryset = queryset.filter(Q(credential__title__icontains=term)
+                                   | Q(credential__url__icontains=term)
+                                   | Q(credential__host__icontains=term))
+
+    rows = CredentialShareRowSerializer(
+        queryset, many=True, context={"employee": employee, "request": request}).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["PUT"])
+def pin_credential(request):
+    """Toggle this viewer's pin. Pins are per employee, so two people can pin
+    different credentials without affecting each other."""
+    employee = me(request)
+    if employee is None:
+        return fail("Only an employee can pin a credential.", 403)
+
+    credential = Credential.objects.filter(pk=request.data.get("id"), is_deleted=False).first()
+    if credential is None:
+        return fail("Credential not found.", 404)
+
+    # The client sends the state it wants, not a toggle, so honour it — a
+    # stale view of the pin would otherwise flip the wrong way.
+    wanted = request.data.get("pinned")
+    pin = CredentialPin.objects.filter(credential=credential, employee=employee).first()
+    if wanted is None:
+        wanted = pin is None
+    wanted = wanted in (True, "true", "True", 1, "1")
+
+    if wanted and pin is None:
+        CredentialPin.objects.create(credential=credential, employee=employee)
+    elif not wanted and pin is not None:
+        pin.delete()
+    return ok({"is_pinned": wanted, "pinned": wanted},
+              message="Credential pinned." if wanted else "Credential unpinned.")
+
+
+@api_view(["PUT"])
+def pin_credential_sharing(request):
+    """The shared tab pins by the **share's** id, not the credential's."""
+    employee = me(request)
+    if employee is None:
+        return fail("Only an employee can pin a credential.", 403)
+
+    share = CredentialShare.objects.filter(
+        pk=request.data.get("id"), employee=employee).select_related("credential").first()
+    if share is None:
+        return fail("Credential not found.", 404)
+
+    wanted = request.data.get("pinned")
+    pin = CredentialPin.objects.filter(credential=share.credential, employee=employee).first()
+    if wanted is None:
+        wanted = pin is None
+    wanted = wanted in (True, "true", "True", 1, "1")
+
+    if wanted and pin is None:
+        CredentialPin.objects.create(credential=share.credential, employee=employee)
+    elif not wanted and pin is not None:
+        pin.delete()
+    return ok({"is_pinned": wanted, "pinned": wanted},
+              message="Credential pinned." if wanted else "Credential unpinned.")
+
+
+# --------------------------------------------------------------------------
+# announcements
+# --------------------------------------------------------------------------
+
+def _announcements(**extra):
+    return Announcement.objects.filter(is_deleted=False, **extra)
+
+
+@api_view(["GET"])
+def public_announcement_list(request):
+    queryset = _announcements(is_public=True)
+    if request.query_params.get("active") == "true":
+        queryset = queryset.filter(active=True)
+    rows = AnnouncementSerializer(queryset, many=True).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["GET"])
+def popup_announcement_list(request):
+    """Popups this viewer has not dismissed yet."""
+    employee = me(request)
+    queryset = _announcements(is_public=True, is_popup=True, active=True)
+    if employee is not None:
+        queryset = queryset.exclude(reads__employee=employee)
+    rows = AnnouncementSerializer(queryset, many=True).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["PUT"])
+def popup_announcement_update(request):
+    """Mark a popup as seen, so it stops interrupting."""
+    employee = me(request)
+    announcement = _announcements().filter(pk=request.data.get("id")).first()
+    if announcement is None:
+        return fail("Announcement not found.", 404)
+    if employee is not None:
+        AnnouncementRead.objects.get_or_create(announcement=announcement, employee=employee)
+    return ok(message="Announcement acknowledged.")
+
+
+@api_view(["POST", "DELETE"])
+def announcement_collection(request):
+    if request.method == "DELETE":
+        announcement = _announcements().filter(pk=request.data.get("id")).first()
+        if announcement is None:
+            return fail("Announcement not found.", 404)
+        announcement.is_deleted = True
+        announcement.save(update_fields=["is_deleted", "updatedAt"])
+        return ok(message="Announcement deleted successfully.")
+
+    serializer = AnnouncementSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    announcement = serializer.save(created_by=me(request))
+    return ok({"announcement": AnnouncementSerializer(announcement).data},
+              message="Announcement added successfully.")
+
+
+@api_view(["PUT"])
+def announcement_detail(request, pk):
+    announcement = _announcements().filter(pk=pk).first()
+    if announcement is None:
+        return fail("Announcement not found.", 404)
+    serializer = AnnouncementSerializer(announcement, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return ok({"announcement": serializer.data}, message="Announcement updated successfully.")
+
+
+@api_view(["PUT"])
+def read_announcement(request):
+    employee = me(request)
+    announcement = _announcements().filter(pk=request.data.get("id")).first()
+    if announcement is None:
+        return fail("Announcement not found.", 404)
+    if employee is not None:
+        AnnouncementRead.objects.get_or_create(announcement=announcement, employee=employee)
+    return ok(message="Marked as read.")
+
+
+@api_view(["GET"])
+def all_announcements(request):
+    """The header's notification dialog.
+
+    It reads `data.announcement.length` without guarding the key, so the
+    array must always be present even when empty.
+    """
+    employee = me(request)
+    queryset = _announcements()
+    read_ids = set()
+    if employee is not None:
+        read_ids = set(AnnouncementRead.objects.filter(employee=employee).values_list(
+            "announcement_id", flat=True))
+
+    rows = []
+    for row, obj in zip(AnnouncementSerializer(queryset, many=True).data, queryset):
+        rows.append({**row, "is_read": obj.id in read_ids})
+    return ok({"announcement": rows, "rows": rows, "count": len(rows)})
+
+
+# --------------------------------------------------------------------------
+# incidents
+# --------------------------------------------------------------------------
+
+incident_list = list_view(Incident, IncidentSerializer,
+                          search=["details", "category", "action_taken"],
+                          sort=["date_of_incident", "severity", "status", "createdAt"],
+                          base_filter={"is_deleted": False},
+                          filters=["employee_id", "status", "severity", "category"])
+
+
+@api_view(["POST"])
+def create_incident(request):
+    serializer = IncidentSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    incident = serializer.save(added_by=me(request))
+    return ok({"incident": IncidentSerializer(incident).data},
+              message="Incident added successfully.")
+
+
+@api_view(["GET"])
+def incident_detail(_request, pk):
+    incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
+    if incident is None:
+        return fail("Incident not found.", 404)
+    return ok({"incident": IncidentSerializer(incident).data})
+
+
+@api_view(["PUT"])
+def update_incident(request, pk):
+    incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
+    if incident is None:
+        return fail("Incident not found.", 404)
+    serializer = IncidentSerializer(incident, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save(edited_by=me(request))
+    return ok({"incident": serializer.data}, message="Incident updated successfully.")
+
+
+@api_view(["PUT"])
+def delete_incident(request, pk):
+    """A PUT, not a DELETE: the client soft-deletes and records who did it."""
+    incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
+    if incident is None:
+        return fail("Incident not found.", 404)
+    incident.is_deleted = True
+    incident.deleted_by = me(request)
+    incident.save(update_fields=["is_deleted", "deleted_by", "updatedAt"])
+    return ok(message="Incident deleted successfully.")
+
+
+@api_view(["GET"])
+def incident_employees(_request):
+    """Employees who have at least one incident, for the filter dropdown."""
+    rows = [
+        {"id": e.id, "name": e.display_name or e.full_name}
+        for e in Employee.objects.filter(incidents__is_deleted=False).distinct()
+    ]
+    return ok({"rows": rows, "count": len(rows)})
+
+
+# --------------------------------------------------------------------------
+# notice-period handover
+# --------------------------------------------------------------------------
+
+@api_view(["GET"])
+def handover_list(_request):
+    queryset = Handover.objects.filter(is_deleted=False).select_related(
+        "employee", "handover_to").prefetch_related("files")
+    rows = HandoverSerializer(queryset, many=True).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["GET"])
+def handover_for_employee(_request, pk):
+    queryset = Handover.objects.filter(is_deleted=False, employee_id=pk).prefetch_related(
+        "files")
+    rows = HandoverSerializer(queryset, many=True).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["POST"])
+def create_handover_notes(request, pk):
+    """`pk` is the employee handing over."""
+    handover = Handover.objects.create(
+        employee_id=pk,
+        handover_to_id=request.data.get("handover_to_id") or None,
+        title=request.data.get("title") or "",
+        notes=request.data.get("notes") or "",
+    )
+    return ok({"handover": HandoverSerializer(handover).data},
+              message="Handover note added successfully.")
+
+
+@api_view(["PUT"])
+def update_handover_notes(request, pk):
+    handover = Handover.objects.filter(pk=pk, is_deleted=False).first()
+    if handover is None:
+        return fail("Handover not found.", 404)
+
+    for field in ("title", "notes", "pending", "accepted", "rejected",
+                  "ack_by_handover_emp", "is_submit"):
+        if field in request.data:
+            setattr(handover, field, request.data[field])
+    if request.data.get("handover_to_id"):
+        handover.handover_to_id = request.data["handover_to_id"]
+    # Accepting or rejecting ends the pending state; they are mutually exclusive.
+    if handover.accepted or handover.rejected:
+        handover.pending = False
+    handover.save()
+    return ok({"handover": HandoverSerializer(handover).data},
+              message="Handover updated successfully.")
+
+
+@api_view(["PUT"])
+def upload_handover_file(request, pk):
+    handover = Handover.objects.filter(pk=pk, is_deleted=False).first()
+    if handover is None:
+        return fail("Handover not found.", 404)
+    uploaded = request.FILES.get("file")
+    if uploaded is None:
+        return fail("No file was uploaded.")
+    record = HandoverFile.objects.create(handover=handover, file=uploaded,
+                                         original_name=uploaded.name)
+    return ok({"file": HandoverFileSerializer(record).data},
+              message="File uploaded successfully.")
+
+
+@api_view(["PUT"])
+def delete_handover_file(_request, pk):
+    record = HandoverFile.objects.filter(pk=pk).first()
+    if record is None:
+        return fail("File not found.", 404)
+    record.delete()
+    return ok(message="File deleted successfully.")
+
+
+# --------------------------------------------------------------------------
+# notifications
+# --------------------------------------------------------------------------
+
+@api_view(["GET", "DELETE"])
+def notification_list(request):
+    employee = me(request)
+    if employee is None:
+        return ok({"rows": [], "count": 0, "unread": 0})
+
+    if request.method == "DELETE":
+        Notification.objects.filter(employee=employee).update(is_deleted=True)
+        return ok(message="Notifications cleared.")
+
+    queryset = Notification.objects.filter(employee=employee, is_deleted=False)
+    rows = NotificationSerializer(queryset, many=True).data
+    unread = queryset.filter(is_read=False).count()
+    return ok({"rows": rows, "count": len(rows), "unread": unread})
+
+
+@api_view(["DELETE"])
+def delete_notification(request):
+    notification = Notification.objects.filter(pk=request.data.get("id")).first()
+    if notification is None:
+        return fail("Notification not found.", 404)
+    notification.is_deleted = True
+    notification.save(update_fields=["is_deleted", "updatedAt"])
+    return ok(message="Notification deleted successfully.")
+
+
+@api_view(["POST"])
+def employee_push_subscription(request, employee_id):
+    """Store a browser push endpoint.
+
+    The client posts the whole `PushSubscription` object from the Push API, so
+    the keys arrive nested under `keys`.
+    """
+    subscription = request.data.get("subscription") or request.data
+    endpoint = subscription.get("endpoint")
+    if not endpoint:
+        return fail("A push endpoint is required.")
+
+    keys = subscription.get("keys") or {}
+    PushSubscription.objects.update_or_create(
+        endpoint=endpoint,
+        defaults={"employee_id": employee_id,
+                  "p256dh": keys.get("p256dh", ""),
+                  "auth": keys.get("auth", "")},
+    )
+    return ok(message="Push notifications enabled.")
+
+
+@api_view(["POST"])
+def send_notification_to_employee(request):
+    """Create in-app notifications, and push them where a subscription exists.
+
+    Push delivery is best-effort: a dead endpoint is removed rather than
+    failing the request, because the in-app notification has already landed.
+    """
+    employee_ids = request.data.get("employee_ids") or []
+    if request.data.get("employee_id"):
+        employee_ids = [*employee_ids, request.data["employee_id"]]
+    title = request.data.get("title") or ""
+    body = request.data.get("body") or request.data.get("message") or ""
+    link = request.data.get("link") or ""
+
+    created = [
+        Notification.objects.create(employee_id=employee_id, title=title, body=body, link=link)
+        for employee_id in employee_ids
+    ]
+    _push(employee_ids, title, body, link)
+    return ok({"count": len(created)}, message="Notification sent.")
+
+
+def _push(employee_ids, title, body, link):
+    from django.conf import settings
+
+    if not settings.VAPID_PRIVATE_KEY:
+        return
+    try:
+        from pywebpush import WebPushException, webpush
+    except ImportError:
+        return
+
+    import json
+
+    payload = json.dumps({"title": title, "body": body, "link": link})
+    for subscription in PushSubscription.objects.filter(employee_id__in=employee_ids):
+        try:
+            webpush(
+                subscription_info={
+                    "endpoint": subscription.endpoint,
+                    "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                },
+                data=payload,
+                vapid_private_key=settings.VAPID_PRIVATE_KEY,
+                vapid_claims={"sub": f"mailto:{settings.VAPID_CLAIM_EMAIL}"},
+            )
+        except WebPushException:
+            # 404/410 means the browser dropped it; stop trying that endpoint.
+            subscription.delete()
+
+
+# --------------------------------------------------------------------------
+# feedback and bug reports
+# --------------------------------------------------------------------------
+
+@api_view(["POST"])
+def create_feedback(request):
+    feedback = Feedback.objects.create(
+        employee=me(request),
+        body=request.data.get("body") or request.data.get("feedback") or "",
+        rating=request.data.get("rating") or None,
+        kind=request.data.get("kind") or "feedback",
+    )
+    return ok({"feedback": FeedbackSerializer(feedback).data},
+              message="Thanks for the feedback.")
+
+
+@api_view(["POST"])
+def send_bug_or_suggestion(request):
+    feedback = Feedback.objects.create(
+        employee=me(request),
+        body=request.data.get("description") or request.data.get("body") or "",
+        kind=request.data.get("type") or "bug",
+    )
+    return ok({"feedback": FeedbackSerializer(feedback).data},
+              message="Thanks — this has been logged.")
+
+
+@api_view(["GET"])
+def get_feedback(_request):
+    rows = FeedbackSerializer(Feedback.objects.select_related("employee"), many=True).data
+    # The screen reads `data.feedback.rows` and then `data.feedback.count`
+    # with no guard on the second, so the nested object must always be there.
+    return ok({"feedback": {"rows": rows, "count": len(rows)},
+               "rows": rows, "count": len(rows)})
+
+
+@api_view(["GET"])
+def get_feedback_count(_request):
+    return ok({"count": Feedback.objects.filter(is_read=False).count()})
+
+
+@api_view(["POST"])
+def read_feedback(request):
+    Feedback.objects.filter(pk=request.data.get("id")).update(is_read=True)
+    return ok(message="Marked as read.")
+
+
+# --------------------------------------------------------------------------
+# party menu
+# --------------------------------------------------------------------------
+
+@api_view(["GET"])
+def find_party(_request):
+    """The party currently taking orders, if any."""
+    party = Party.objects.filter(is_open=True).prefetch_related("items", "orders").first()
+    if party is None:
+        return ok({"party": None, "rows": [], "count": 0})
+    return ok({"party": PartySerializer(party).data})
+
+
+@api_view(["GET"])
+def get_party(_request):
+    rows = PartySerializer(
+        Party.objects.prefetch_related("items", "orders"), many=True).data
+    return ok({"rows": rows, "count": len(rows)})
+
+
+@api_view(["POST"])
+def create_party(request):
+    party = Party.objects.create(
+        title=request.data.get("title") or "",
+        held_on=request.data.get("held_on") or None,
+        created_by=me(request),
+    )
+    for name in request.data.get("items") or []:
+        label = name.get("name") if isinstance(name, dict) else name
+        if label:
+            PartyItem.objects.create(party=party, name=label)
+    return ok({"party": PartySerializer(party).data}, message="Party created successfully.")
+
+
+@api_view(["POST"])
+def response_party(request):
+    employee = me(request)
+    if employee is None:
+        return fail("Only an employee can respond.", 403)
+
+    party = Party.objects.filter(pk=request.data.get("party_id"), is_open=True).first()
+    if party is None:
+        return fail("That party is not taking responses.", 404)
+
+    order, _ = PartyOrder.objects.update_or_create(
+        party=party, employee=employee,
+        defaults={"item_id": request.data.get("item_id") or None,
+                  "note": request.data.get("note") or "",
+                  "attending": bool(request.data.get("attending", True))},
+    )
+    return ok({"order": PartyOrderSerializer(order).data}, message="Response saved.")
+
+
+@api_view(["POST"])
+def close_party(request):
+    party = Party.objects.filter(pk=request.data.get("party_id") or request.data.get("id")).first()
+    if party is None:
+        return fail("Party not found.", 404)
+    party.is_open = False
+    party.save(update_fields=["is_open", "updatedAt"])
+    return ok(message="Party closed.")
+
+
+@api_view(["GET"])
+def party_employee_list(_request):
+    rows = [
+        {"id": e.id, "name": e.display_name or e.full_name, "email": e.email}
+        for e in Employee.objects.filter(is_deleted=False, is_active=True)
+    ]
+    return ok({"rows": rows, "count": len(rows)})
+
+
+# --------------------------------------------------------------------------
+# action log
+# --------------------------------------------------------------------------
+
+@api_view(["GET", "DELETE"])
+def user_logs(request):
+    if request.method == "DELETE":
+        before = request.data.get("before")
+        queryset = ActionLog.objects.all()
+        if before:
+            queryset = queryset.filter(createdAt__lt=before)
+        deleted, _ = queryset.delete()
+        return ok({"deleted": deleted}, message="Logs cleared.")
+
+    queryset = ActionLog.objects.select_related("employee")
+    if request.query_params.get("employee_id"):
+        queryset = queryset.filter(employee_id=request.query_params["employee_id"])
+    if request.query_params.get("entity"):
+        queryset = queryset.filter(entity=request.query_params["entity"])
+
+    try:
+        page = max(int(request.query_params.get("page", 0)), 0)
+        limit = min(max(int(request.query_params.get("limit", 20)), 1), 1000)
+    except (TypeError, ValueError):
+        page, limit = 0, 20
+
+    total = queryset.count()
+    rows = ActionLogSerializer(queryset[page * limit:(page + 1) * limit], many=True).data
+    # `UserLogs.js` maps over `data.all_activities` without guarding it.
+    return ok({"all_activities": rows, "rows": rows, "count": total})
+
+
+def _log(request, action, entity, entity_id, detail=""):
+    ActionLog.objects.create(
+        employee=me(request), action=action, entity=entity,
+        entity_id=str(entity_id), detail=detail,
+        ip_address=request.META.get("REMOTE_ADDR"),
+    )
+
+
+@api_view(["GET"])
+def global_search(request):
+    """The header search: employees, projects and credentials in one payload."""
+    term = (request.query_params.get("q") or "").strip()
+    if len(term) < 2:
+        return ok({"employees": [], "projects": [], "credentials": [], "count": 0})
+
+    from projects.models import Project
+
+    employees = [
+        {"id": e.id, "name": e.display_name or e.full_name, "email": e.email,
+         "image": e.image.url if e.image else None}
+        for e in Employee.objects.filter(is_deleted=False).filter(
+            Q(first_name__icontains=term) | Q(last_name__icontains=term)
+            | Q(display_name__icontains=term) | Q(email__icontains=term)
+            | Q(employee_code__icontains=term))[:10]
+    ]
+    projects = [
+        {"id": p.id, "title": p.title}
+        for p in Project.objects.filter(is_active=True, title__icontains=term)[:10]
+    ]
+    credentials = [
+        {"id": c.id, "title": c.title}
+        for c in Credential.objects.filter(is_deleted=False, is_personal=False,
+                                           title__icontains=term)[:10]
+    ]
+    return ok({"employees": employees, "projects": projects, "credentials": credentials,
+               "count": len(employees) + len(projects) + len(credentials)})
+
+
+@api_view(["GET"])
+def latest_release(request):
+    """The newest release this viewer has not dismissed.
+
+    `App.js` only opens the modal when both `status` and `release` are
+    truthy, so returning no release simply keeps it closed.
+    """
+    from .models import Release, ReleaseSeen
+    from .serializers import ReleaseSerializer
+
+    employee = me(request)
+    queryset = Release.objects.filter(is_active=True)
+    if employee is not None:
+        seen = ReleaseSeen.objects.filter(employee=employee).values_list(
+            "release_id", flat=True)
+        queryset = queryset.exclude(pk__in=seen)
+
+    release = queryset.first()
+    if release is None:
+        return ok({"release": None})
+    return ok({"release": ReleaseSerializer(release).data})
+
+
+@api_view(["POST"])
+def mark_release_seen(request, pk):
+    from .models import Release, ReleaseSeen
+
+    employee = me(request)
+    release = Release.objects.filter(pk=pk).first()
+    if release is None:
+        return fail("Release not found.", 404)
+    if employee is not None:
+        ReleaseSeen.objects.get_or_create(release=release, employee=employee)
+    return ok(message="Dismissed.")

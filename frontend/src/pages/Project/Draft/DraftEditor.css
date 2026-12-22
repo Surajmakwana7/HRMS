@@ -1,0 +1,127 @@
+  .editor-wrapper {
+    width: 650px;
+    background: #fff;
+    padding: 1rem;
+    height: 100%;
+    margin: auto;
+  }
+  
+  .editor-container {
+    border: 1px solid black;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    width: 100% !important;
+    padding: 1rem;
+    height: 90%;
+    overflow-y: auto;
+    font-size: 16px;
+  }
+
+  .manageTextBox .editor-wrapper {
+    /* width: 700px; */
+    width: 100% !important;
+    background: #fff;
+    padding: 1rem;
+    font-size: 16px;
+    /* height: 100%; */
+    height: auto;
+    margin: auto;
+  }
+  
+  .manageTextBox .editor-container {
+    width: 100%;
+    border: 1px solid #E27534;
+    padding: 1rem;
+    min-height: 250px;
+    /* height: 300px; */
+    /* height: calc(100% - 50px); */
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .manageEditor .editor-wrapper{
+    width: fit-content !important;
+    word-break: break-word !important;
+    margin: 0px;
+  }
+
+  .manageEditor .editor-container{
+    font-size: 14px;
+  }
+
+  .manageReadOnlyEditor .editor-wrapper > div > div > span{
+    display: none;
+  }
+
+  .manageReadOnlyEditor .editor-container, .manageReadOnlyEditor .editor-wrapper{
+    border: none;
+    padding: 0px;
+    max-height: max-content;
+    min-height: max-content;
+    width: 90%;
+    font-size: 14px;
+  }
+
+  /* Task detail drawer — edit mode: fill available width instead of capping at 650px */
+  .taskDetailEditor .editor-wrapper {
+    width: 100% !important;
+    padding: 0 0 0 20px !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .taskDetailEditor .editor-container {
+    width: 100% !important;
+    min-height: 200px;
+    box-sizing: border-box;
+  }
+  
+  .toolbar-grid {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 1fr 1fr;
+  }
+  
+  button {
+    margin-right: 8px;
+    font-size: 1rem;
+    padding: 10px;
+    border: none;
+    background: #fff;
+    cursor: pointer;
+  }
+  
+  .superFancyBlockquote {
+    color: #999;
+    background: #fff;
+    font-family: "Hoefler Text", Georgia, serif;
+    font-style: italic;
+    border-left: 2px solid #999;
+    padding-left: 10px;
+  }
+  
+  .codeBlock {
+    font-family: fira-code, monospace;
+    font-size: inherit;
+    background: #ffeff0;
+    font-style: italic;
+    word-wrap: normal;
+    word-wrap: break-word;
+    box-decoration-break: slice;
+    padding: 0.3rem 2rem;
+    border-radius: 0.2rem;
+  }
+  
+  .leftAlign {
+    text-align: left;
+  }
+  .rightAlign {
+    text-align: right;
+  }
+  .centerAlign {
+    text-align: center;
+  }
+  .justifyAlign {
+    text-align: justify;
+  }
+  
