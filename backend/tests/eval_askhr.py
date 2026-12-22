@@ -65,7 +65,7 @@ CASES = [
      {"must": [r"neither|not be granted|cannot both"], "cites": True}),
 
     # --- the holiday calendar -------------------------------------------
-    ("how many holidays are there in January?",
+    ("how many holidays are there in January 2026?",
      {"must": [r"\b2\b|two"]}),
     ("when is Diwali this year?",
      {"must": [r"9 November|November 9|Nov 9|09 Nov"]}),

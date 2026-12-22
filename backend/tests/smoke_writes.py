@@ -122,6 +122,9 @@ if pid: t("project cleanup","DELETE","project",{"id":pid})
 if iv.get("id"): t("interview cleanup","DELETE","delete-interview",{"id":[iv["id"]]})
 if an.get("id"): t("ann cleanup","DELETE","publicAnnouncement",{"id":an["id"]})
 if pt.get("id"): t("party cleanup","POST","close-party",{"party_id":pt["id"]})
+# The holiday calendar is read by AskHR and shown on the Leave screen, so a
+# fixture left here does not just clutter a list: it changes answers.
+if hol.get("id"): t("holiday cleanup","DELETE",f"holidays/{hol['id']}")
 
 print(f"\n=== writes: {ok} ok, {bad} failed ===")
 sys.exit(1 if bad else 0)
