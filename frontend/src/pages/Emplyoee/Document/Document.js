@@ -599,10 +599,7 @@ export default function Document({
             </Grid>
             <Grid>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.aadhar_card}
                 onClick={() => document.getElementById("aadhar_card").click()}
               >
@@ -716,10 +713,7 @@ export default function Document({
             </Grid>
             <Grid sx={{ display: "flex", justifyContent: "center" }}>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.passport_photo}
                 onClick={() =>
                   document.getElementById("passport_photo").click()
@@ -829,10 +823,7 @@ export default function Document({
             </Grid>
             <Grid sx={{ display: "flex", justifyContent: "center" }}>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.cheque_photo}
                 onClick={() => document.getElementById("cheque_photo").click()}
               >
@@ -948,10 +939,7 @@ export default function Document({
             </Grid>
             <Grid>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.latest_graduation_certificate}
                 onClick={() =>
                   document
@@ -1063,10 +1051,7 @@ export default function Document({
             </Grid>
             <Grid sx={{ display: "flex", justifyContent: "center" }}>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.pan_card}
                 onClick={() => document.getElementById("pan_card").click()}
               >
@@ -1171,10 +1156,7 @@ export default function Document({
             </Grid>
             <Grid>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.driving_licence_card}
                 onClick={() =>
                   document.getElementById("driving_license_card").click()
@@ -1270,10 +1252,7 @@ export default function Document({
             </Grid>
             <Grid>
               <CommonButton
-                disabled={
-                  window.location.pathname === "/document" ? true : false
-                }
-                variant="outlined"
+                                variant="outlined"
                 loading={documentLoading.esic_number}
                 onClick={() => document.getElementById("esic_number").click()}
               >

@@ -39,11 +39,12 @@ function Dot({ state }) {
   );
 }
 
-export default function TaskSteps({ steps }) {
+export default function TaskSteps({ steps, finished = false }) {
   const working = !steps?.length;
 
   return (
-    <Box sx={{ alignSelf: "flex-start", width: "88%", bgcolor: "#fff",
+    <Box sx={{ alignSelf: "flex-start", width: "88%",
+               bgcolor: finished ? "#FAF7F4" : "#fff",
                border: "1px solid #E8E0D9", borderRadius: "14px 14px 14px 4px",
                p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
       {working ? (
@@ -58,7 +59,7 @@ export default function TaskSteps({ steps }) {
           <Typography variant="caption"
                       sx={{ fontWeight: 700, letterSpacing: ".06em", color: "#8A7E76",
                             textTransform: "uppercase", fontSize: 10 }}>
-            Performing your task
+            {finished ? "What I did" : "Performing your task"}
           </Typography>
           {steps.map((step) => (
             <Box key={step.index}

@@ -99,3 +99,15 @@ trust, and set a real `SECRET_KEY`.
   in your appointment letter" and logs a gap, which is correct, but means
   those questions still reach a person.
 
+## Deliberate divergences from the original (22 Dec 2026)
+
+- **Documents can be uploaded from `/document`.** The original disables every
+  upload button on that screen (`window.location.pathname === "/document"`),
+  and the detail screen that would allow it is HR-only — so an ordinary
+  employee could never file their own documents at all. Uploading is enabled
+  here; deleting stays disabled, which matches the write-once lock.
+- **The dashboard drops "Pending Leave requests"**, and orders the employee
+  view My Projects, This Month's Leaves, Today's Absentees.
+- **Technology proficiency is 0-5**, matching the slider. Fixture data had
+  used a 0-100 scale, which pinned every slider at maximum.
+

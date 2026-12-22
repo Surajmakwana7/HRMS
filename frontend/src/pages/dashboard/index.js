@@ -234,30 +234,6 @@ const DashboardDefault = () => {
             </Grid>
           )}
 
-        {/* Today's Absentees Widget */}
-        {AbsenteeReduxState?.data?.totalcount > 0 && (
-          <Grid
-            onClick={() =>
-              !dashBoardData.loading &&
-              setOpenDialog({ absentees: true, type: "absentees" })
-            }
-            item
-            xs={12}
-            sm={6}
-            md={4}
-            lg={3}
-          >
-            <AppWidgetSummary
-              title="Today's Absentees"
-              total={AbsenteeReduxState?.data?.AbsenteeNames?.count}
-              subData={`${getnextDayName()} Absentees (${AbsenteeReduxState?.data?.AbsenteeNames?.tomorrow?.count})`}
-              backgroundColor="#adffdc"
-              color="#4db386"
-              icon={<BsPersonXFill style={{ color: "#4db386" }} />}
-              loading={dashBoardData.loading}
-            />
-          </Grid>
-        )}
 
         {/* Today's BirthDays Widget */}
         {/* {CelebrationReduxState?.data?.count > 0 && (
@@ -304,30 +280,6 @@ const DashboardDefault = () => {
             </Grid>
           )}
           
-        {dashBoardData?.data?.count?.leaveCount !== 0 && (
-          <Grid
-            onClick={() =>
-              !dashBoardData.loading &&
-              setOpenDialog({ leave: true, type: "leave" })
-            }
-            item
-            xs={12}
-            sm={6}
-            md={4}
-            lg={3}
-          >
-            <AppWidgetSummary
-              title="Pending Leave requests"
-              total={dashBoardData?.data?.count?.leaveCount}
-              backgroundColor="#ffccbc"
-              color="#ff8a65"
-              icon={
-                <ContentPasteGoContainedIcon style={{ color: "#ff8a65" }} />
-              }
-              loading={dashBoardData.loading}
-            />
-          </Grid>
-        )}
 
         {/* Interview Modal */}
         {afterTodayDay() > 0 && (
@@ -453,6 +405,31 @@ const DashboardDefault = () => {
               </Grid>
             )}
           </>
+        )}
+
+        {/* Today's Absentees Widget */}
+        {AbsenteeReduxState?.data?.totalcount > 0 && (
+          <Grid
+            onClick={() =>
+              !dashBoardData.loading &&
+              setOpenDialog({ absentees: true, type: "absentees" })
+            }
+            item
+            xs={12}
+            sm={6}
+            md={4}
+            lg={3}
+          >
+            <AppWidgetSummary
+              title="Today's Absentees"
+              total={AbsenteeReduxState?.data?.AbsenteeNames?.count}
+              subData={`${getnextDayName()} Absentees (${AbsenteeReduxState?.data?.AbsenteeNames?.tomorrow?.count})`}
+              backgroundColor="#adffdc"
+              color="#4db386"
+              icon={<BsPersonXFill style={{ color: "#4db386" }} />}
+              loading={dashBoardData.loading}
+            />
+          </Grid>
         )}
                 {
           data && data?.error?.length > 0 && (

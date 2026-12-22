@@ -47,6 +47,8 @@ export default function AskHR() {
   const [attached, setAttached] = React.useState(null);
   // The live plan for the turn in flight; null when nothing is running.
   const [steps, setSteps] = React.useState(null);
+  const stepsRef = React.useRef(null);
+  stepsRef.current = steps;
   const fileRef = React.useRef(null);
   const conversationId = React.useRef(null);
   const endRef = React.useRef(null);
@@ -89,6 +91,7 @@ export default function AskHR() {
         content: result.reply,
         citations: result.citations,
         actions: result.actions,
+        steps: stepsRef.current,
       }]);
       if (speakRef.current) voice.speak(result.reply);
       setAttached(null);
@@ -166,7 +169,13 @@ export default function AskHR() {
         <Box sx={{ flexGrow: 1, overflowY: "auto", p: 2, bgcolor: "#fafafa" }}>
           <Stack spacing={1.5}>
             {messages.map((message, index) => (
-              <Bubble key={index} message={message} navigate={navigate} />
+              <React.Fragment key={index}>
+                {/* The plan stays above the answer it produced. */}
+                {message.steps?.length > 0 && (
+                  <TaskSteps steps={message.steps} finished />
+                )}
+                <Bubble message={message} navigate={navigate} />
+              </React.Fragment>
             ))}
             {voice.interim && (
               <Box sx={{ alignSelf: "flex-end", maxWidth: "85%" }}>

@@ -554,7 +554,7 @@ def build_tools(request, last_user_message="", attachment_id=None):
                 "label": f"{slot.replace('_', ' ').title()} filed",
                 "detail": document.original_name,
                 "status": "On file",
-                "href": "/personal?tab=documents",
+                "href": "/document",
                 "cta": "Open Documents",
             },
         }
