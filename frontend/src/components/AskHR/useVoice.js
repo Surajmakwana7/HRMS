@@ -15,7 +15,15 @@ export function useVoice({ onFinalTranscript }) {
   const finalRef = useRef(onFinalTranscript);
   finalRef.current = onFinalTranscript;
 
-  const supported = Boolean(Recognition);
+  // Two different reasons dictation can be unavailable, and they need
+  // different advice. On a plain-HTTP page served from anything but
+  // localhost, Chrome removes the microphone APIs altogether -- there is no
+  // permission to grant, so telling someone to "allow the mic" is useless.
+  const secure = typeof window !== "undefined" && window.isSecureContext;
+  const supported = Boolean(Recognition) && secure;
+  const unavailableBecause = Recognition
+    ? (secure ? "" : "insecure")
+    : "browser";
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
@@ -82,5 +90,5 @@ export function useVoice({ onFinalTranscript }) {
     setSpeaking(false);
   }, [canSpeak]);
 
-  return { supported, canSpeak, listening, interim, speaking, start, stop, speak, hush };
+  return { supported, unavailableBecause, canSpeak, listening, interim, speaking, start, stop, speak, hush };
 }

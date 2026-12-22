@@ -50,10 +50,16 @@ if other:
     check("other row keys", all(k in other[0] for k in ("id", "document_name", "url", "document_url")),
           other[0].get("document_name"))
 
-# deleting a fixed slot: PUT with the slot name and no id
-code, _ = call("PUT", f"document/{EID}", tok, {"document_type": "pan_card", "id": None})
+# Deleting a fixed slot is a PUT naming the slot. The employee may no longer
+# do it: identity documents are write-once for them, and removing one is an
+# HR action. This used to succeed, and the change is deliberate.
+code, body = call("PUT", f"document/{EID}", tok, {"document_type": "pan_card", "id": None})
 after = call("GET", f"document/{EID}", tok)[1]["document"]
-check("fixed-slot delete", code == 200 and after.get("pan_card_url") is None)
+check("the employee cannot delete a filed identity slot",
+      body.get("status") is False and after.get("pan_card_url") is not None,
+      body.get("message"))
+check("and the refusal points at HR", "HR" in (body.get("message") or ""),
+      body.get("message"))
 
 # deleting an "other": PUT with its id
 if other:
@@ -64,12 +70,15 @@ if other:
 
 # Clean up: this suite uploads into every slot, and leaving those behind
 # would both clutter the real screen and stack duplicates on the next run.
-res = call("GET", f"document/{EID}", tok)[1]
-for slot in SLOTS:
-    if res["document"].get(f"{slot}_url"):
-        call("PUT", f"document/{EID}", tok, {"document_type": slot, "id": None})
-for row in res.get("otherDocument", []):
-    call("PUT", f"document/{EID}", tok, {"document_type": "other", "id": row["id"]})
+# Teardown goes through the ORM, not the API: identity slots are write-once
+# for the employee now, so the owner's token can no longer clear them. That
+# is the rule working, not an obstacle to route around in production code.
+import subprocess                                                 # noqa: E402
+
+subprocess.run(["../.venv/bin/python", "manage.py", "shell", "-c",
+                "from employee_profile.models import Document;"
+                f"Document.objects.filter(employee_id={EID}).delete()"],
+               capture_output=True, cwd=".")
 left = call("GET", f"document/{EID}", tok)[1]
 check("cleaned up after itself",
       not any(left["document"].get(f"{s}_url") for s in SLOTS) and not left.get("otherDocument"))

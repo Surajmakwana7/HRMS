@@ -46,3 +46,21 @@ payroll sheet, and it is the largest admin surface found so far.
 Salary data is more sensitive than anything handled so far: scope every one
 of these to people access, the same way the credential vault and the profile
 tabs now are.
+
+## Policy library screen (API is done, UI is not)
+
+The ingestion engine is built and the endpoints are live and gated; what is
+missing is the screen. It needs:
+
+- a list of documents with version, status, page and section counts
+- upload, with title / version / effective-from, and "replace" on an existing
+  row so the old version is retired rather than overwritten
+- a section viewer, showing exactly what the model is given — this is the
+  first thing to open when an answer is wrong
+- activate / retire toggles, and delete
+- the `PolicyGap` queue: questions the handbook could not answer, which is
+  the backlog of what to write next
+- the `AssistantHandoff` queue: who is waiting on a person, and how long
+
+See POLICY_LIBRARY.md for the endpoints.
+

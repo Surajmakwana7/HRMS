@@ -5,7 +5,24 @@
 
 const BASE = process.env.REACT_APP_API;
 
-export async function askHR({ messages, conversationId, signal }) {
+export async function uploadAttachment(file) {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${BASE}/assistant/attachment`, {
+    method: "POST",
+    // No Content-Type: the browser has to set the multipart boundary itself.
+    headers: { Authorization: localStorage.getItem("token") },
+    body: form,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (body?.status === false) {
+    throw new Error(body?.error?.message || body?.message || "That file could not be attached.");
+  }
+  if (!res.ok) throw new Error("That file could not be attached.");
+  return { attachmentId: body.attachment_id, filename: body.filename, size: body.size };
+}
+
+export async function askHR({ messages, conversationId, attachmentId, signal }) {
   const res = await fetch(`${BASE}/assistant/chat`, {
     method: "POST",
     headers: {
@@ -15,6 +32,7 @@ export async function askHR({ messages, conversationId, signal }) {
     body: JSON.stringify({
       messages,
       ...(conversationId ? { conversation_id: conversationId } : {}),
+      ...(attachmentId ? { attachment_id: attachmentId } : {}),
     }),
     signal,
   });

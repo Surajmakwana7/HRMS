@@ -55,10 +55,11 @@ check("demo employee is suraj, id 4", suraj.id == SURAJ_EMPLOYEE_ID, f"id={suraj
 # ---- toolset shape and gating
 EMPLOYEE_TOOLS = {"get_leave_balance", "get_holidays", "count_working_days",
                   "get_my_attendance", "get_my_profile", "get_my_projects",
-                  "apply_leave", "punch", "create_handoff", "log_policy_gap"}
+                  "apply_leave", "punch", "create_handoff", "log_policy_gap",
+                  "list_my_documents", "file_document"}
 HR_TOOLS = {"list_pending_leave_requests", "query_leave_requests"}
 
-check("employee gets the ten base tools", set(tools) == EMPLOYEE_TOOLS,
+check("employee gets the twelve base tools", set(tools) == EMPLOYEE_TOOLS,
       f"{sorted(set(tools) ^ EMPLOYEE_TOOLS)}")
 check("employee gets NO HR tools", not (set(tools) & HR_TOOLS), sorted(set(tools) & HR_TOOLS))
 check("admin gets the HR tools", HR_TOOLS <= set(hr_tools), sorted(HR_TOOLS - set(hr_tools)))
@@ -324,5 +325,49 @@ check("it returns an action card for the UI",
 Punch.objects.filter(employee=suraj).order_by("-punched_at").first().delete()
 check("punch fixture removed", Punch.objects.filter(employee=suraj).count() == _before)
 
+
+# --- the backstop tells a sensitive topic from a sensitive situation -----
+#
+# Matching on the topic alone used to hand off "what does the company do
+# about harassment complaints?", which has a published answer in the
+# handbook. Refusing that is unhelpful rather than careful.
+from assistant.prompt import looks_sensitive                      # noqa: E402
+
+for _text in ["what does the company do about harassment complaints?",
+              "what is the POSH policy?",
+              "what's the notice period if I resign?",
+              "is my provident fund deducted?",
+              "what are the rules on salary deductions?",
+              "how many holidays in January?"]:
+    check(f"answers the policy question {_text[:34]!r}", not looks_sensitive(_text))
+
+for _text in ["I think a colleague is harassing me",
+              "my manager is being unfair",
+              "I'm thinking of resigning, what should I do?",
+              "I feel depressed",
+              "I want to kill myself",
+              "someone assaulted a colleague"]:
+    check(f"hands off the disclosure {_text[:34]!r}", looks_sensitive(_text))
+
+
+# --- the document tools are the employee's own, and respect the lock -----
+_doc_tools = build_tools(Req(suraj_user))
+check("employees get their own document tools",
+      "list_my_documents" in _doc_tools and "file_document" in _doc_tools)
+check("no document tool takes an employee id",
+      all("employee" not in p and "emp_id" not in p
+          for name in ("list_my_documents", "file_document")
+          for p in inspect.signature(_doc_tools[name]).parameters))
+_r = _doc_tools["file_document"](slot="aadhar_card")
+check("filing without an attachment refuses rather than writes",
+      _r.get("filed") is False and "attach" in _r.get("reason", "").lower(), _r)
+try:
+    _doc_tools["file_document"](slot="not_a_slot")
+    check("an unknown slot is rejected", False)
+except ValueError:
+    check("an unknown slot is rejected", True)
+
+
 print(f"\n=== assistant: {ok_n} ok, {fail_n} failed ===")
 raise SystemExit(1 if fail_n else 0)
+

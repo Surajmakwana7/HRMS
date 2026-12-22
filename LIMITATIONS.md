@@ -71,3 +71,31 @@ The routes that used to do this are fixed and covered by
 `tests/smoke_authz.py`, but the setting is still the wrong one for anything
 but a laptop: turn `DEBUG=0` before this is reachable by anyone you do not
 trust, and set a real `SECRET_KEY`.
+
+## AskHR and the policy library (22 Dec 2026)
+
+- **Voice needs a secure page.** On plain HTTP served from anything but
+  localhost, Chrome removes `navigator.mediaDevices` altogether: there is no
+  permission to grant and no prompt to accept. Dictation therefore works at
+  `http://localhost:3100` on the server itself, or over TLS via
+  `./run-https.sh`, and the mic button explains this rather than vanishing.
+  The LAN certificate is self-signed, so each person clicks through a warning
+  once per browser — on the API origin as well as the app's, or requests fail
+  with nothing in the console.
+- **Identity documents are write-once for the employee.** Filing an Aadhaar
+  or PAN through the chat or the Documents screen now locks that slot;
+  replacing it needs people access. Free-form "other" attachments are
+  unchanged. This is a deliberate departure from the original app, which let
+  employees overwrite their own identity documents freely.
+- **Section numbering is the document's own.** A policy with no numbered
+  headings still ingests, but can only be cited by name, so answers from it
+  are weaker. Scanned PDFs are rejected rather than silently ingested empty.
+- **The holiday calendar was corrected** to the ten dates published in Leave
+  Policy 2026. It previously held 34 seeded rows that disagreed with the real
+  list — AskHR surfaced the discrepancy itself when asked about January.
+- **The real handbook is silent on several common questions** — working
+  hours, notice period and probation length all defer to the appointment
+  letter or to project requirements. AskHR answers "the handbook says it is
+  in your appointment letter" and logs a gap, which is correct, but means
+  those questions still reach a person.
+

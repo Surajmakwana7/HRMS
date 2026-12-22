@@ -7,12 +7,13 @@ import time
 import uuid
 from datetime import date
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 
 from core.envelope import fail, ok
 from core.permissions import employee_of
 
-from .models import AssistantMessage
+from .models import AssistantMessage, ChatAttachment
 from .agent import run
 from .tools import build_tools
 
@@ -52,7 +53,8 @@ def chat(request):
             messages=messages,
             # The punch tool checks this to be sure the employee, not the
             # model, is the one confirming.
-            tools=build_tools(request, last_user_message=question),
+            tools=build_tools(request, last_user_message=question,
+                            attachment_id=request.data.get("attachment_id")),
             today=date.today(),
             employee_name=employee.display_name or employee.full_name,
         )
@@ -81,3 +83,35 @@ def chat(request):
         "conversation_id": conversation_id,
         "latency_ms": latency,
     })
+
+
+ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+ATTACHMENT_TYPES = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".heic")
+
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser])
+def attachment(request):
+    """Stage a file the employee dropped into the chat.
+
+    Nothing is filed here. The employee still has to say what the file is,
+    and the assistant still has to check whether that slot is already taken,
+    so this only parks the bytes against its owner.
+    """
+    employee = employee_of(request)
+    if employee is None:
+        return fail("We could not tell which employee you are.", 403)
+
+    upload = request.FILES.get("file")
+    if upload is None:
+        return fail("Attach a file.")
+    if upload.size > ATTACHMENT_MAX_BYTES:
+        return fail("That file is larger than 10 MB.")
+    if not upload.name.lower().endswith(ATTACHMENT_TYPES):
+        return fail("Attach a PDF or an image.")
+
+    row = ChatAttachment.objects.create(
+        employee=employee, file=upload, original_name=upload.name,
+        content_type=getattr(upload, "content_type", "") or "", size=upload.size)
+    return ok({"attachment_id": row.id, "filename": row.original_name,
+               "size": row.size})

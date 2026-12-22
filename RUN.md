@@ -60,3 +60,26 @@ This is a development setup and is **not** hardened:
 
 Fine for showing colleagues on a trusted LAN. Not fine for the public
 internet, or for real employee data.
+
+## Voice: use HTTPS, or localhost
+
+The microphone is not a permission you can grant on `http://192.168.1.179`.
+Chrome treats a plain-HTTP page from anything but localhost as an insecure
+context and removes `navigator.mediaDevices` entirely, so no prompt ever
+appears. Two ways round it:
+
+**On the server machine** — open `http://localhost:3100`. localhost counts as
+secure, so dictation works with no certificate at all.
+
+**For everyone else** — `./run-https.sh`, then
+
+    app  https://192.168.1.179:3443
+    api  https://192.168.1.179:8443/api
+
+The certificate is self-signed, so the first time each person must open
+**both** links and click through the warning. The API one matters as much as
+the app's: miss it and every request fails with nothing in the console.
+
+The plain HTTP setup on :3100 keeps running; use it when you do not need
+voice.
+

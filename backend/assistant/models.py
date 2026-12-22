@@ -101,3 +101,89 @@ class AssistantHandoff(TimeStamped):
 
     def __str__(self):
         return f"{self.category} {self.status}"
+
+
+class PolicyDocument(TimeStamped):
+    """A policy file HR uploaded, and the source of everything AskHR knows.
+
+    Replacing a policy is an upload, not a deploy. Superseded versions are
+    kept but deactivated, because an answer given last month should still be
+    explainable against the document that was live at the time.
+    """
+
+    STATUS_READY = "ready"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = [(STATUS_READY, "Ready"), (STATUS_FAILED, "Failed")]
+
+    title = models.CharField(max_length=160)
+    file = models.FileField(upload_to="policies/")
+    original_name = models.CharField(max_length=255, blank=True, default="")
+    version = models.CharField(max_length=40, blank=True, default="")
+    effective_from = models.DateField(null=True, blank=True)
+    # Only active documents are given to the model. Deactivating is how a
+    # policy is withdrawn without losing the record of it.
+    is_active = models.BooleanField(default=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_READY)
+    error = models.CharField(max_length=500, blank=True, default="")
+    page_count = models.PositiveIntegerField(default=0)
+    text = models.TextField(blank=True, default="")
+    uploaded_by = models.ForeignKey("accounts.Employee", null=True, blank=True,
+                                    on_delete=models.SET_NULL,
+                                    related_name="uploaded_policies")
+    is_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["title", "-createdAt"]
+
+    def __str__(self):
+        return f"{self.title} {self.version}".strip()
+
+
+class PolicySection(TimeStamped):
+    """One citable passage: the unit an answer points at.
+
+    `number` is the document's own numbering ("4.2"), kept verbatim so a
+    citation an employee reads matches the heading they will find in the PDF.
+    """
+
+    document = models.ForeignKey(PolicyDocument, on_delete=models.CASCADE,
+                                 related_name="sections")
+    position = models.PositiveIntegerField(default=0)
+    number = models.CharField(max_length=20, blank=True, default="")
+    heading = models.CharField(max_length=300, blank=True, default="")
+    body = models.TextField(blank=True, default="")
+    page = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["document_id", "position"]
+
+    def __str__(self):
+        return f"{self.document.title} §{self.number}".rstrip(" §")
+
+    @property
+    def citation(self):
+        return f"{self.document.title} §{self.number}" if self.number else self.document.title
+
+
+class ChatAttachment(TimeStamped):
+    """A file an employee dropped into the chat, held until it is filed.
+
+    Staged rather than filed straight away because the employee says what it
+    is in words ("this is my Aadhaar"), and that has to be checked against
+    what is already on file before anything is written.
+    """
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE,
+                                 related_name="chat_attachments")
+    file = models.FileField(upload_to="chat/")
+    original_name = models.CharField(max_length=255, blank=True, default="")
+    content_type = models.CharField(max_length=120, blank=True, default="")
+    size = models.PositiveIntegerField(default=0)
+    filed_as = models.CharField(max_length=60, blank=True, default="")
+    filed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-createdAt"]
+
+    def __str__(self):
+        return self.original_name or f"attachment {self.pk}"

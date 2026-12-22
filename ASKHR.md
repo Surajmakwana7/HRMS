@@ -18,10 +18,11 @@ the screens use.
 
 ## The three design decisions
 
-**Knowledge lives in the system prompt, not a vector store.** Five policy
-files in `backend/assistant/policies/`, concatenated. The corpus is ~19k
-characters; embedding it would add a dependency and a failure mode to solve a
-problem we do not have. Revisit past ~50 pages, not before.
+**Knowledge is uploaded, not coded.** Policies live as PolicyDocument rows;
+HR uploads a PDF and the assistant knows it. The corpus is passed whole in
+the system prompt rather than retrieved — at this size embedding would add a
+dependency and a failure mode to solve a problem we do not have. Revisit past
+~50 pages, not before. See POLICY_LIBRARY.md.
 
 **Identity is server-side and non-negotiable.** `build_tools(request)`
 resolves the employee once and closes over it. **No tool takes an employee
@@ -33,6 +34,8 @@ rather than present-and-refusing.
 creates in `request` status, so HR approval *is* the confirmation. `punch`
 has no approval behind it, so it takes two turns — and the second is checked
 against the employee's own words, because the model is the untrusted part.
+`file_document` calls the same guard the REST API uses rather than restating
+the rule, so the assistant can never be the lenient way in.
 
 ## Running it
 
@@ -47,12 +50,24 @@ against the employee's own words, because the model is the untrusted part.
 The eval costs money and the score can move; it passes at ≥18/20 and has been
 sitting at 20/20.
 
+## Filing a document by chat
+
+Attach a file, say what it is, and it lands in the Documents screen. The
+assistant checks `list_my_documents` first: a filled identity slot is frozen
+to the employee and only HR can replace it, so it says what is already there
+instead of overwriting. The lock lives in the REST API, not the agent —
+otherwise the employee would simply use the Documents screen instead.
+
 ## Voice
 
 Browser Web Speech API, no backend involvement and no audio leaving the
 machine. Mic button dictates, speaker toggle reads replies aloud. Chrome and
-Edge only — Firefox has no `SpeechRecognition`, and the widget hides the mic
-rather than offering a button that cannot work.
+Edge only; Firefox has no `SpeechRecognition`.
+
+Dictation needs a secure page. On plain HTTP from a LAN IP the microphone
+APIs are absent — not blocked, absent — so use `http://localhost:3100` on the
+server or `./run-https.sh` for everyone else. The button says so rather than
+disappearing.
 
 ## What is deliberately not here
 
@@ -62,9 +77,9 @@ No payroll, no multilingual, no Slack. English only.
 
 ## Known limits
 
-- Answers depend on the policy files being true. They were written against
-  the code (accrual, financial year, half-day values, sandwich rule) so they
-  do not contradict it, but they are invented content for a demo.
+- Answers are only as good as what HR uploaded. The real handbook is silent
+  on working hours, notice period and probation length — all deferred to the
+  appointment letter — so those questions correctly reach a person.
 - `get_leave_balance` calls `recompute`, which writes `LeaveMonthBalance`
   rows — the same thing the Balance screen does. Idempotent, but it is a
   write behind a read tool.

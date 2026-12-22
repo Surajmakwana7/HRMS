@@ -7,6 +7,7 @@ import {
 } from "@mui/material";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
 import SendIcon from "@mui/icons-material/Send";
 import MicIcon from "@mui/icons-material/Mic";
 import MicOffIcon from "@mui/icons-material/MicOff";
@@ -14,7 +15,7 @@ import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
-import { askHR } from "APIs/assistant";
+import { askHR, uploadAttachment } from "APIs/assistant";
 import { useVoice } from "./useVoice";
 
 const ORANGE = "#E27534";
@@ -41,6 +42,9 @@ export default function AskHR() {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [speakReplies, setSpeakReplies] = React.useState(false);
+  // A staged file waits here until the employee says what it is.
+  const [attached, setAttached] = React.useState(null);
+  const fileRef = React.useRef(null);
   const conversationId = React.useRef(null);
   const endRef = React.useRef(null);
   const speakRef = React.useRef(speakReplies);
@@ -62,6 +66,7 @@ export default function AskHR() {
         messages: history.filter((m) => m !== GREETING)
           .map(({ role, content }) => ({ role, content })),
         conversationId: conversationId.current,
+        attachmentId: attached?.attachmentId,
       });
       conversationId.current = result.conversationId;
       setMessages((prev) => [...prev, {
@@ -71,13 +76,26 @@ export default function AskHR() {
         actions: result.actions,
       }]);
       if (speakRef.current) voice.speak(result.reply);
+      setAttached(null);
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
       setBusy(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, busy]);
+  }, [messages, busy, attached]);
+
+  const pickFile = React.useCallback(async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";          // so the same file can be picked twice
+    if (!file) return;
+    setError("");
+    try {
+      setAttached(await uploadAttachment(file));
+    } catch (err) {
+      setError(err.message || "That file could not be attached.");
+    }
+  }, []);
 
   // Dictation sends as soon as a phrase lands, so talking feels like talking.
   const voice = useVoice({ onFinalTranscript: (text) => send(text) });
@@ -167,7 +185,30 @@ export default function AskHR() {
         )}
 
         <Divider />
+        {attached && (
+          <Box sx={{ px: 1.5, pt: 1.5 }}>
+            <Chip
+              size="small"
+              icon={<AttachFileIcon sx={{ fontSize: 16 }} />}
+              label={`${attached.filename} — say what this is`}
+              onDelete={() => setAttached(null)}
+              sx={{ maxWidth: "100%", bgcolor: "#fff3e8", color: "#8a4b12" }}
+            />
+          </Box>
+        )}
         <Box sx={{ p: 1.5, display: "flex", gap: 1, alignItems: "flex-end" }}>
+          <input
+            ref={fileRef} type="file" hidden onChange={pickFile}
+            accept=".pdf,image/png,image/jpeg,image/webp"
+          />
+          <Tooltip title="Attach a document">
+            <span>
+              <IconButton onClick={() => fileRef.current?.click()} disabled={busy}
+                          aria-label="Attach a document">
+                <AttachFileIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
           <TextField
             fullWidth size="small" multiline maxRows={4}
             placeholder={voice.listening ? "Listening…" : "Ask about leave, attendance or policy"}
@@ -178,6 +219,17 @@ export default function AskHR() {
             }}
             disabled={busy}
           />
+          {!voice.supported && voice.unavailableBecause === "insecure" && (
+            <Tooltip title={"Voice needs a secure page. Open this app at "
+                            + "https://" + window.location.hostname + ":3443 "
+                            + "or at http://localhost:3100 on the server."}>
+              <span>
+                <IconButton disabled aria-label="Voice unavailable on this address">
+                  <MicOffIcon />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
           {voice.supported && (
             <Tooltip title={voice.listening ? "Stop listening" : "Speak"}>
               <span>

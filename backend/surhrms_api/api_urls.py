@@ -17,6 +17,7 @@ from employee_profile import views as profile
 from inventory import views as inv
 from leave import views as lv
 from projects import views as proj
+from assistant import policy_views as assistant_policy_views
 from assistant import views as assistant_views
 from recruitment import views as rec
 from core import uploads
@@ -248,6 +249,14 @@ urlpatterns = [
 
     # ----------------------------------------------------------- assistant
     path("assistant/chat", assistant_views.chat),
+    path("assistant/attachment", assistant_views.attachment),
+    # The policy library: uploading here is how AskHR learns a policy.
+    path("policy-documents", assistant_policy_views.policy_document_list),
+    path("policy-document/upload", assistant_policy_views.policy_document_upload),
+    path("policy-document/reingest", assistant_policy_views.policy_document_reingest),
+    path("policy-document/set-active", assistant_policy_views.policy_document_set_active),
+    path("policy-document/delete", assistant_policy_views.policy_document_delete),
+    path("policy-document/sections", assistant_policy_views.policy_sections),
 
     # ------------------------------------------------------------ feedback
     path("create-feedback", ws.create_feedback),

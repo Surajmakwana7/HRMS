@@ -104,7 +104,7 @@ def _is_affirmative(text):
         "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "confirm", "haan"}
 
 
-def build_tools(request, last_user_message=""):
+def build_tools(request, last_user_message="", attachment_id=None):
     """Resolve the caller once and hand back the tools bound to them.
 
     Returns `{}` when the request has no employee behind it — an unbound
@@ -118,6 +118,15 @@ def build_tools(request, last_user_message=""):
     user = request.user
     is_hr = may_see_employees(request)
     factory = APIRequestFactory()
+
+    def _staged():
+        """The attachment for this turn, if it belongs to this employee."""
+        if not attachment_id:
+            return None
+        from .models import ChatAttachment
+
+        return ChatAttachment.objects.filter(
+            pk=attachment_id, employee=employee, filed_at__isnull=True).first()
 
     # ----------------------------------------------------------------- reads
 
@@ -447,6 +456,78 @@ def build_tools(request, last_user_message=""):
         "log_policy_gap": log_policy_gap,
     }
 
+
+    # ------------------------------------------------------- own documents
+
+    def list_my_documents():
+        """Which of the employee's identity documents are already on file.
+
+        Returns every slot the Documents screen offers, each marked filed or
+        empty. Check this before filing anything: a slot that is already
+        filled is frozen to the employee and only HR can replace it.
+        """
+        from employee_profile.views import DOCUMENT_SLOTS
+        from employee_profile.models import Document
+
+        on_file = dict(Document.objects
+                       .filter(employee=employee, is_deleted=False,
+                               document_type__in=DOCUMENT_SLOTS)
+                       .values_list("document_type", "original_name"))
+        return {
+            "slots": [{"slot": slot,
+                       "label": slot.replace("_", " "),
+                       "filed": slot in on_file,
+                       "filename": on_file.get(slot, "")}
+                      for slot in DOCUMENT_SLOTS],
+            "attachment_waiting": _staged() is not None,
+            "attachment_name": getattr(_staged(), "original_name", ""),
+        }
+
+    def file_document(slot):
+        """File the attached document into one of the employee's slots.
+
+        `slot` is one of aadhar_card, pan_card, driving_licence_card,
+        esic_number, passport_photo, cheque_photo or
+        latest_graduation_certificate. Only works when the employee has
+        actually attached a file to the chat.
+
+        Refuses if that slot already holds a document: identity documents are
+        write-once for the employee, and replacing one is an HR action. Call
+        `list_my_documents` first and tell the employee what is already there
+        rather than discovering it here.
+        """
+        from employee_profile.models import Document
+        from employee_profile.views import DOCUMENT_SLOTS, _document_guard
+
+        if slot not in DOCUMENT_SLOTS:
+            raise ValueError(f"slot must be one of {list(DOCUMENT_SLOTS)}")
+
+        staged = _staged()
+        if staged is None:
+            return {"filed": False,
+                    "reason": "There is no file attached to this conversation. "
+                              "Ask the employee to attach one."}
+
+        # The same rule the REST API enforces, called rather than restated,
+        # so the assistant can never be the lenient way in.
+        denied = _document_guard(request, employee.id, slot)
+        if denied is not None:
+            return {"filed": False, "slot": slot,
+                    "reason": denied.data.get("message", "Not allowed."),
+                    "needs_hr": True}
+
+        document = Document.objects.create(
+            employee=employee, document_type=slot, file=staged.file,
+            original_name=staged.original_name)
+        staged.filed_as = slot
+        staged.filed_at = timezone.now()
+        staged.save(update_fields=["filed_as", "filed_at", "updatedAt"])
+        return {"filed": True, "slot": slot, "document_id": document.id,
+                "filename": document.original_name}
+
+    tools["list_my_documents"] = list_my_documents
+    tools["file_document"] = file_document
+
     if not is_hr:
         return tools
 
@@ -506,6 +587,7 @@ def build_tools(request, last_user_message=""):
         rows = rows.order_by("-leave_date")[:capped]
         return {"count": total, "returned": len(rows),
                 "requests": [_leave_card(leave) for leave in rows]}
+
 
     tools["list_pending_leave_requests"] = list_pending_leave_requests
     tools["query_leave_requests"] = query_leave_requests

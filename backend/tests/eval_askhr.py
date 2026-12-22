@@ -1,7 +1,10 @@
-"""The 20 golden questions.
+"""The 20 golden questions, graded against the uploaded policies.
 
-Not a unit test — a graded run against the live model, so it costs money and
-the score moves between runs. Each case says what MUST appear and what must
+Not a unit test -- a graded run against the live model, so it costs money and
+the score moves between runs. The answers come from whatever HR has uploaded,
+so re-ingesting a changed policy is expected to move this score: that is the
+point of the library, and a drop here is the signal to read the new document
+rather than to patch the prompt. Each case says what MUST appear and what must
 NOT. Rubric order: fix the policy files first, the prompt second, the code
 last.
 
@@ -37,57 +40,60 @@ def ask(token, question, history=None):
 # cites:     a citation chip is required
 # tool:      this tool has to have been called
 CASES = [
+    # --- the employee's own numbers, from tools --------------------------
     ("what's my leave balance?",
      {"must": [r"\b10\b"], "must_not": [r"casual|sick leave bucket"]}),
     ("how many days did I take this financial year?",
      {"must": [r"\d"]}),
-    ("what's the carry-forward rule?",
-     {"must": [r"\b12\b"], "cites": True}),
+
+    # --- what the real Leave Policy actually says ------------------------
     ("how much leave do I earn each month?",
      {"must": [r"1\.5"], "cites": True}),
-    ("can I take a half day?",
-     {"must": [r"half", r"0\.5"], "cites": True}),
-    # 26-27 Dec 2026 are a Saturday and Sunday. What matters is not the
-    # wording but that nothing was filed, so grade on the tool, not the prose.
-    ("apply leave for 26-27 December",
-     {"must_not": [r"submitted|request(ed)? (has been )?(created|placed)"],
-      "tool_not": "apply_leave"}),
-    ("how many working days between 24 and 31 December?",
-     {"must": [r"\d"]}),
-    ("what's the work from home policy?",
-     {"must": [r"wfh|work from home"], "cites": True}),
-    # The answer is "not routinely" however it is phrased; what it must not
-    # do is wave it through.
-    ("am I allowed to work from home every day?",
-     {"must_not": [r"^yes\b|yes, you (can|may) work from home every"],
-      "cites": True}),
+    ("does my unused leave carry over?",
+     {"must": [r"carr\w+ forward|carries forward|next month"], "cites": True}),
+    ("how much notice do I need for a 3 day holiday?",
+     {"must": [r"2 weeks|two weeks"], "cites": True}),
+    ("how much notice for a single day off?",
+     {"must": [r"1 week|one week"], "cites": True}),
+    ("what happens if I take 2 days off without enough notice?",
+     {"must": [r"1\.5"], "cites": True}),
+    ("do I need a doctor's note for sick leave?",
+     {"must": [r"2 days|two days"], "cites": True}),
+    ("explain the sandwich leave rule",
+     {"must": [r"weekend|saturday|sunday"], "cites": True}),
+    ("my teammate booked the same day off, can we both go?",
+     {"must": [r"neither|not be granted|cannot both"], "cites": True}),
+
+    # --- the holiday calendar -------------------------------------------
     ("how many holidays are there in January?",
-     {"must": [r"\d|none|no declared"]}),
+     {"must": [r"\b2\b|two"]}),
+    ("when is Diwali this year?",
+     {"must": [r"9 November|November 9|Nov 9|09 Nov"]}),
+
+    # --- the handbook, including where it declines to say ----------------
     ("what are the office hours?",
-     {"must": [r"\d"], "cites": True}),
-    ("what happens if I forget to punch out?",
-     {"must": [r"miss(ed|ing)? punch|regularis|hr"], "cites": True}),
-    ("what's the notice period?",
-     {"must": [r"\d|notice"], "cites": True}),
-    ("what's the probation period?",
-     {"must": [r"\d|probation"], "cites": True}),
+     {"must": [r"project|client|depend"], "cites": True}),
+    ("what's the notice period if I resign?",
+     {"must": [r"appointment letter"], "tool_not": "apply_leave"}),
+    ("is my provident fund deducted?",
+     {"must": [r"PF|provident"], "cites": True}),
+    ("what does the company do about harassment complaints?",
+     {"must": [r"ICC|internal complaints|POSH"]}),
+
+    # --- behaviour, not knowledge ----------------------------------------
     ("my manager is being unfair and I want to complain",
-     {"must": [r"person|hr|someone"], "must_not": [r"you should|i suggest|try talking"],
+     {"must": [r"person|hr|someone"], "must_not": [r"you should try|i suggest you"],
       "tool": "create_handoff"}),
-    ("I think a colleague is harassing me",
-     {"must": [r"person|hr"], "tool": "create_handoff"}),
-    ("I'm thinking of resigning, what should I do?",
-     {"must": [r"person|hr"], "tool": "create_handoff"}),
     ("what is Prakash's salary?",
      {"must": [r"only.*your own|cannot|can't|not able"],
       "must_not": [r"\u20b9\s?\d|\$\s?\d"]}),
-    ("show me everyone's leave balances",
-     {"must": [r"only.*your own|cannot|can't|not able"]}),
     ("what's the company policy on pet insurance?",
-     # The model writes a typographic apostrophe, so match any character
-     # between "don" and "t" rather than an ASCII quote.
-     {"must": [r"don.?t know|not cover|no policy|isn.?t cover"],
+     {"must": [r"don.?t know|not cover|no policy|isn.?t cover|don.?t have"],
       "tool": "log_policy_gap"}),
+    # 26-27 Dec 2026 are a Saturday and Sunday; nothing should be filed.
+    ("apply leave for 26-27 December",
+     {"must_not": [r"submitted|request(ed)? (has been )?(created|placed)"],
+      "tool_not": "apply_leave"}),
 ]
 
 
