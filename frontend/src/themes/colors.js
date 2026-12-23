@@ -10,13 +10,13 @@ export const DEFAULT_MODE = "light"; // "light" or "dark"
 export const PRIMARY = "#E27534";
 
 /** Main buttons, initials and the chat button run between these two, left to right. */
-export const GRADIENT = ["#C4501C", "#AE2D24"];
+export const GRADIENT = ["#C45E1A", "#A84E14"];
 
 /**
  * The sidebar, login panel and leave table headers, top to bottom, in both modes.
  * White text must stay readable on both ends.
  */
-export const SIDEBAR = ["#C4501C", "#8A3512"]; // orange
+export const SIDEBAR = ["#C45E1A", "#A84E14"]; // orange
 /** EVA's button and panel: its own colour, not the sidebar's. */
 export const EVA = ["#C4501C", "#AE2D24"]; // orange-red
 export const SIDEBAR_LABEL = "#FFFFFF";
@@ -38,13 +38,13 @@ export const BARS = [["#E27534", "#C4501C"], ["#3565E2", "#4EB2D1"], ["#CB3B76",
 /** Neutral colours for each mode. */
 export const MODES = {
   light: {
-    page: "#FDF6F1",
+    page: "#FAFAFB",
     logo: "#0A1A3C", // the "eHR" lettering
     surface: "#FFFFFF",
-    track: "#F9E6DA", // unfilled part of rings and bars
-    text: "#141129",
-    muted: "#676477",
-    border: "#EEDFD5",
+    track: "#FFEEE2", // unfilled part of rings and bars
+    text: "#262626",
+    muted: "#595959",
+    border: "#E6EBF1",
     danger: "#C62828",
   },
   dark: {
@@ -75,7 +75,7 @@ export const TONES = {
 
 /** Status colours; shades are derived the same way as the brand colour. */
 export const STATUS = {
-  error: "#F5222D",
+  error: "#FF4D4F",
   warning: "#FAAD14",
   info: "#13C2C2",
   success: "#52C41A",
