@@ -1,58 +1,33 @@
 import * as React from "react";
-import { IconButton, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { IconButton } from "@mui/material";
 import CommonToolTip from "components/common-component/Tooltip";
 
 /**
- * The 3-dots menu at the end of a table row.
+ * The action icons at the end of a table row, all visible; the label is the tooltip.
  * `actions`: [{ label, icon, onClick, danger }]. Falsy entries are skipped, so
  * callers can write `canEdit && { ... }`.
  */
 export default function RowActions({ actions, name }) {
-  const [anchor, setAnchor] = React.useState(null);
   const items = actions.filter(Boolean);
   if (!items.length) return null;
 
-  // Rows can be clickable, and React bubbles menu clicks to the row even
-  // though the menu is rendered outside it.
-  const stop = (e) => e.stopPropagation();
-
   return (
-    <>
-      <CommonToolTip title="Actions">
-        <IconButton
-          aria-label={name ? `Actions for ${name}` : "Actions"}
-          aria-haspopup="menu"
-          onClick={(e) => {
-            stop(e);
-            setAnchor(e.currentTarget);
-          }}
-        >
-          <MoreVertIcon />
-        </IconButton>
-      </CommonToolTip>
-      <Menu
-        anchorEl={anchor}
-        open={Boolean(anchor)}
-        onClick={stop}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        {items.map(({ label, icon, onClick, danger }) => (
-          <MenuItem
-            key={label}
-            onClick={() => {
-              setAnchor(null);
+    <div className="inline-flex flex-nowrap align-middle items-center">
+      {items.map(({ label, icon, onClick, danger }) => (
+        <CommonToolTip key={label} title={label}>
+          <IconButton
+            size="small"
+            aria-label={name ? `${label}: ${name}` : label}
+            onClick={(e) => {
+              e.stopPropagation(); // rows can be clickable
               onClick();
             }}
-            sx={danger ? { color: "rgb(var(--color-tone-red))" } : undefined}
+            sx={{ color: danger ? "rgb(var(--color-tone-red))" : "rgb(var(--color-muted))" }}
           >
-            <ListItemIcon sx={danger ? { color: "inherit" } : undefined}>{icon}</ListItemIcon>
-            <ListItemText>{label}</ListItemText>
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
+            {icon}
+          </IconButton>
+        </CommonToolTip>
+      ))}
+    </div>
   );
 }

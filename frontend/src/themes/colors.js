@@ -7,16 +7,16 @@
 export const DEFAULT_MODE = "light"; // "light" or "dark"
 
 /** The one brand colour, for light and dark mode. Other shades are derived. */
-export const PRIMARY = "#6531D1";
+export const PRIMARY = "#E27534";
 
 /** Main buttons, initials and the chat button run between these two, left to right. */
-export const GRADIENT = ["#7442E3", "#CB3B76"];
+export const GRADIENT = ["#C4501C", "#AE2D24"];
 
 /**
  * The sidebar, login panel and leave table headers, top to bottom, in both modes.
  * White text must stay readable on both ends.
  */
-export const SIDEBAR = ["#7442E3", "#472390"]; // purple
+export const SIDEBAR = ["#C4501C", "#8A3512"]; // orange
 /** EVA's button and panel: its own colour, not the sidebar's. */
 export const EVA = ["#C4501C", "#AE2D24"]; // orange-red
 export const SIDEBAR_LABEL = "#FFFFFF";
@@ -33,26 +33,28 @@ export const TILES = {
 };
 
 /** Progress bars take these in turn. */
-export const BARS = [["#7442E3", "#472390"], ["#3565E2", "#4EB2D1"], ["#CB3B76", "#EC7B34"]];
+export const BARS = [["#E27534", "#C4501C"], ["#3565E2", "#4EB2D1"], ["#CB3B76", "#EC7B34"]];
 
 /** Neutral colours for each mode. */
 export const MODES = {
   light: {
-    page: "#F2EFFE",
+    page: "#FDF6F1",
+    logo: "#0A1A3C", // the "eHR" lettering
     surface: "#FFFFFF",
-    track: "#ECE7FD", // unfilled part of rings and bars
+    track: "#F9E6DA", // unfilled part of rings and bars
     text: "#141129",
     muted: "#676477",
-    border: "#E1DCF0",
+    border: "#EEDFD5",
     danger: "#C62828",
   },
   dark: {
-    page: "#110F1C",
-    surface: "#1C192B",
-    track: "#312D45",
+    page: "#14110F",
+    logo: "#F0EEF7",
+    surface: "#211C19",
+    track: "#3A322D",
     text: "#F0EEF7",
     muted: "#ACA7BF",
-    border: "#403B56",
+    border: "#4A403A",
     danger: "#FF8A80",
   },
 };

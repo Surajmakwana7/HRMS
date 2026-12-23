@@ -22,7 +22,7 @@ const WorkClock = ({ since, project }) => {
 
   return (
     <Link
-      to="/projects"
+      to="/timesheet"
       title={`${project || "No project selected"}, punched in at ${moment(since).format("h:mm A")}`}
       className="mr-2 mt-[5px] flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-link no-underline"
     >

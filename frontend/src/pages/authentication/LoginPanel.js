@@ -18,11 +18,11 @@ export default function LoginPanel() {
     <aside className="relative hidden overflow-hidden rounded-r-[32px] bg-sidebar text-white lg:block">
       <Circles />
       <div className="relative flex min-h-full items-center justify-center p-12">
-        <div className="w-full max-w-lg">
+        <div className="w-full max-w-3xl">
           <div className="inline-flex rounded-xl bg-surface px-3">
             <Logo role="img" aria-label={BRAND.name} />
           </div>
-          <h1 className="m-0 mt-7 text-balance text-[2.75rem] font-bold leading-[1.12] tracking-tight">
+          <h1 className="m-0 mt-7 whitespace-nowrap text-[clamp(1.15rem,2.05vw,2.75rem)] font-bold leading-tight tracking-tight">
             {BRAND.headline}
           </h1>
           <p className="m-0 mt-5 text-lg">{BRAND.tagline}</p>

@@ -52,11 +52,14 @@ const employeeType = {
       type: "item",
       url: "/projects",
       icon: icons.FactCheckOutlinedIcon,
+      locked: true,
     },
     {
       id: "pms",
       title: "PMS ",
       type: "item",
+      url: "/projects",
+      locked: true,
       icon: icons.ViewKanbanOutlinedIcon,
     },
     {

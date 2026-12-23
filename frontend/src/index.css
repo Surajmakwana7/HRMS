@@ -58,7 +58,8 @@
   box-shadow: 0 10px 24px rgb(var(--tile-color) / 0.35);
   color: rgb(var(--color-white));
 }
-.card-brand { --tile-fill: var(--tile-purple); --tile-color: var(--color-tile-purple); }
+.card-brand { --tile-fill: var(--tile-orange); --tile-color: var(--color-tile-orange); }
+.card-purple { --tile-fill: var(--tile-purple); --tile-color: var(--color-tile-purple); }
 .card-blue { --tile-fill: var(--tile-blue); --tile-color: var(--color-tile-blue); }
 .card-pink { --tile-fill: var(--tile-pink); --tile-color: var(--color-tile-pink); }
 .card-orange { --tile-fill: var(--tile-orange); --tile-color: var(--color-tile-orange); }
@@ -92,3 +93,8 @@ div.Calendar .Calendar__yearSelectorWrapper::after {
 div.Calendar .Calendar__day:not(.-blank):not(.-selectedStart):not(.-selectedEnd):not(.-selectedBetween):not(.-selected):hover {
   background: rgb(var(--color-border));
 }
+
+/* Bars grow from the left when they first show. */
+@keyframes grow-bar { from { transform: scaleX(0); } }
+.grow-bar { transform-origin: left; animation: grow-bar 0.7s ease-out; }
+@media (prefers-reduced-motion: reduce) { .grow-bar { animation: none; transition: none; } }

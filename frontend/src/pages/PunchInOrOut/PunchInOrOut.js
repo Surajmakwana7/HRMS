@@ -16,13 +16,9 @@ import {
   Typography,
 } from "@mui/material";
 import { makeStyles } from "@mui/styles";
-import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 import * as React from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import { IconButton } from "@mui/material";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { StaticTimePicker } from "@mui/x-date-pickers/StaticTimePicker";
-import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
 import {
   AI_setWorkingProject,
   AI_showProjectEmployeeList,
@@ -114,29 +110,21 @@ const PunchInOrOut = (props) => {
   const projectDetails = useInstance(AI_showProjectEmployeeList);
   const setWorkingPorject = useInstance(AI_setWorkingProject);
 
-  const [selectedTime, setSelectedTime] = React.useState(moment().format("HH:mm:ss"));
-  // const [placeholder, setPlaceholder] = React.useState();
-  const [openClock, setOpenClock] = React.useState(false);
+  // The clock runs until the person picks the time they arrived.
+  const [now, setNow] = React.useState(moment());
+  const [pickedTime, setPickedTime] = React.useState("");
+  const punchTime = pickedTime || now.format("HH:mm");
+  const isFuture = moment(punchTime, "HH:mm").isAfter(now);
   const [isWorking, setIsWorking] = React.useState(null);
   const [projectId, setProjectId] = React.useState(null);
   const [flagPid, setFlagPid] = React.useState(true);
-  const handleOpenClock = () => {
-    const isOpen = openClock == false;
-    setOpenClock(isOpen ? true : false);
-  };
-  
-  const handleTimeChange = (newTime) => {
-    setSelectedTime(newTime);
-  };
 
   React.useEffect(() => {
-    const intervalId = setInterval(() => {
-      setSelectedTime(moment().format("HH:mm:ss"));
-    }, 1000);
-    
-    return () => {
-      clearInterval(intervalId);
-    };
+    if (!openStatus) return undefined;
+    setNow(moment());
+    setPickedTime("");
+    const intervalId = setInterval(() => setNow(moment()), 1000);
+    return () => clearInterval(intervalId);
   }, [openStatus]);
 
   const currentTimeForDropdown = moment().format("HH:mm");
@@ -209,6 +197,7 @@ const PunchInOrOut = (props) => {
         project_id: chosenProject,
         employee_id: getUserData?.data?.user?.employee_id,
         punchInOut: true,
+        ...(pickedTime && { punchInTime: moment(pickedTime, "HH:mm").toISOString() }),
       },
     });
   };
@@ -321,7 +310,7 @@ const PunchInOrOut = (props) => {
     <Dialog
       open={openStatus}
       onClose={() => {
-        setOpenClock(false);
+        
         handleCloseAction();
       }}
       classes={{ paper: classes.dialog }}
@@ -332,7 +321,7 @@ const PunchInOrOut = (props) => {
         onSubmit={(e) => {
           e.preventDefault();
           handleSubmit();
-          setOpenClock(false);
+          
         }}
       >
         <DialogTitle>
@@ -345,7 +334,7 @@ const PunchInOrOut = (props) => {
           <IconButton
             aria-label="close"
             onClick={() => {
-              setOpenClock(false);
+              
               handleCloseAction();
             }}
             className={classes.hrClosebtn}
@@ -355,37 +344,31 @@ const PunchInOrOut = (props) => {
         </DialogTitle>
         <Divider />
         <DialogContent>
-          {/* if user forget to punch in when they Arrived they can set the projectStartTime */}
-          {openClock ? (
-            <LocalizationProvider dateAdapter={AdapterMoment}>
-              <DemoContainer
-                components={["StaticTimePicker"]}
-                className={classes.root}
+          <div className="flex flex-col items-center gap-1 pb-4 text-text">
+            <label htmlFor="punch-in-time" className="text-sm font-semibold">Punch in time</label>
+            <input
+              id="punch-in-time"
+              type="time"
+              required
+              value={punchTime}
+              max={now.format("HH:mm")}
+              onChange={(e) => setPickedTime(e.target.value)}
+              aria-describedby="punch-in-hint"
+              className="rounded-xl border border-solid border-border bg-surface px-4 py-2 text-center font-[inherit] text-4xl font-bold text-text [color-scheme:inherit]"
+            />
+            <p id="punch-in-hint" className={`m-0 text-sm ${isFuture ? "text-danger" : "text-muted"}`}>
+              {isFuture ? "Choose a time that has already passed." : "Came in earlier? Change the time."}
+            </p>
+            {pickedTime && (
+              <button
+                type="button"
+                onClick={() => setPickedTime("")}
+                className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-sm font-semibold text-link hover:underline"
               >
-                <StaticTimePicker
-                  orientation="landscape"
-                  className={classes.hrTimePickerOverlay}
-                  value={selectedTime}
-                  onChange={handleTimeChange}
-                  ampm={true}
-                />
-              </DemoContainer>
-            </LocalizationProvider>
-          ) : (
-            <Grid
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                fontSize: "50px",
-              }}
-            >
-              {selectedTime}
-              {/* {setPunchInTime.$H + " : "}
-              {setPunchInTime.$m < 10
-                ? `0${setPunchInTime.$m}`
-                : setPunchInTime.$m} */}
-            </Grid>
-          )}
+                Use current time
+              </button>
+            )}
+          </div>
           {/* DONT DELETE BELOW CODE ! */}
           {/* <CommonToolTip title="When did you Arrive?">
             <span className={classes.hrSpan} onClick={handleOpenClock}>
@@ -482,7 +465,7 @@ const PunchInOrOut = (props) => {
           <CommonButton
             variant="contained"
             loading={setWorkingPorject.loading}
-            disabled={projectDetails.loading || (canChooseProject && !chosenProject)}
+            disabled={isFuture || projectDetails.loading || (canChooseProject && !chosenProject)}
             type="submit"
           >
             Punch In

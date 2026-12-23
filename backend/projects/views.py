@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q, Sum, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.decorators import api_view
 
 from accounts.models import Employee
@@ -394,7 +395,7 @@ def start_working_on_project(request):
     button does. Treating it as punch-in left people permanently punched in.
     """
     from attendance.models import DIRECTION_IN, DIRECTION_OUT, Punch, WorkingSession
-    from attendance.views import last_punch_today
+    from attendance.views import day_bounds, last_punch_today
 
     employee_id = request.data.get("employee_id") or getattr(me(request), "id", None)
     if not employee_id:
@@ -431,6 +432,20 @@ def start_working_on_project(request):
     if not isinstance(summary, str):
         summary = json.dumps(summary)
 
+    # The punch window lets people enter when they really arrived.
+    punched_at = now
+    picked = request.data.get("punchInTime") if punched_direction == DIRECTION_IN else None
+    if picked:
+        punched_at = parse_datetime(str(picked)) if isinstance(picked, str) else None
+        if punched_at is None or timezone.is_naive(punched_at):
+            return fail("That punch in time is not valid.")
+        if punched_at > now:
+            return fail("The punch in time cannot be in the future.")
+        if punched_at < day_bounds(timezone.localdate())[0]:
+            return fail("That punch in time is too early for today's attendance.")
+        if last and punched_at <= last.punched_at:
+            return fail("The punch in time must be after your last punch out.")
+
     # Close whatever was open and bank the minutes before switching.
     _close_open_sessions(employee_id, now, summary,
                          task_id=request.data.get("working_task_id") or None)
@@ -438,8 +453,8 @@ def start_working_on_project(request):
     if punched_direction:
         employee = Employee.objects.filter(pk=employee_id).first()
         Punch.objects.create(
-            employee_id=employee_id, punched_at=now, direction=punched_direction,
-            device_type="web",
+            employee_id=employee_id, punched_at=punched_at, direction=punched_direction,
+            device_type="web", is_manual=bool(picked),
             emp_code=(employee.easy_time_id or employee.employee_code) if employee else "")
 
     if membership is None:
@@ -448,7 +463,7 @@ def start_working_on_project(request):
                        punched_direction, "Stopped working on the project.")
         return ok({"project": None, "direction": punched_direction}, message=message)
 
-    started_at = _parse_start_time(request.data.get("projectStartTime"), now)
+    started_at = _parse_start_time(request.data.get("projectStartTime"), punched_at)
     WorkingSession.objects.create(employee_id=employee_id, project_id=project_id,
                                   started_at=started_at)
 

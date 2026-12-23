@@ -1,6 +1,6 @@
-<svg width="104" height="61" viewBox="0 0 104 61" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="120" height="61" viewBox="0 0 120 61" fill="none" xmlns="http://www.w3.org/2000/svg">
   <title>eHR</title>
   <rect x="4" y="12" width="37" height="37" rx="11" fill="rgb(var(--color-primary))"/>
   <path d="M14.5 23.5h12M14.5 30.5h12M14.5 37.5h12" stroke="rgb(var(--color-on-primary))" stroke-width="3" stroke-linecap="round"/>
-  <text x="50" y="39" font-family="Poppins, Inter, Public Sans, sans-serif" font-size="24" font-weight="700" fill="rgb(var(--color-text))" letter-spacing="0.5">eHR</text>
+  <text x="49" y="41.5" font-family="Inter, Public Sans, Arial, sans-serif" font-size="31" font-weight="800" fill="rgb(var(--color-logo))" letter-spacing="-0.8">eHR</text>
 </svg>

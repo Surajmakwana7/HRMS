@@ -77,7 +77,7 @@ export default function PartyPoll() {
                 </span>
               </span>
               <span className="mt-2 block h-2 overflow-hidden rounded-full bg-track">
-                <span className="block h-full rounded-full bg-brand transition-all" style={{ width: `${share}%` }} />
+                <span className="block h-full rounded-full bg-brand grow-bar transition-all duration-700" style={{ width: `${share}%` }} />
               </span>
             </button>
           );

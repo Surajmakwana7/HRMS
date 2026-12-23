@@ -1,5 +1,6 @@
 import { lazy } from "react";
 //  project import
+import { EmployeeProjectLock } from "components/common-component/LockedPage";
 import Loadable from "components/Loadable";
 import MainLayout from "layout/MainLayout";
 import NotFound from "pages/notfound/notFound";
@@ -210,7 +211,7 @@ const MainRoutes = {
     },
     {
       path: "projects/:project_id/detail/*",
-      element: <PrivateRoute component={<ProjectTaskTabs />} />,
+      element: <PrivateRoute component={<EmployeeProjectLock><ProjectTaskTabs /></EmployeeProjectLock>} />,
     },
     {
       path: "document",
@@ -250,7 +251,7 @@ const MainRoutes = {
     },
     {
       path: "projects",
-      element: <PrivateRoute component={<ShowProjectEmployee />} />,
+      element: <PrivateRoute component={<EmployeeProjectLock><ShowProjectEmployee /></EmployeeProjectLock>} />,
     },
     {
       path: "supplier",

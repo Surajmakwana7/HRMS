@@ -1,7 +1,7 @@
 """The list filters the client sends, and the live attendance payload."""
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.test import TestCase
 from django.utils import timezone
@@ -175,6 +175,24 @@ class PunchFlowTests(TestCase):
 
     def join(self):
         ProjectEmployee.objects.create(employee=self.employee, project=self.project)
+
+    def test_punch_in_time_can_be_picked(self):
+        now = timezone.now()
+        start = timezone.make_aware(datetime.combine(timezone.localdate(), datetime.min.time()))
+        picked = start + (now - start) / 2
+        for bad in (now + timedelta(hours=1), start - timedelta(minutes=1)):
+            self.assertFalse(self.toggle(punchInOut=True, punchInTime=bad.isoformat())["status"])
+        self.assertFalse(self.toggle(punchInOut=True, punchInTime="soon")["status"])
+        self.assertEqual(Punch.objects.count(), 0)
+
+        self.assertTrue(self.toggle(punchInOut=True, punchInTime=picked.isoformat())["status"])
+        punch = Punch.objects.get()
+        self.assertEqual((punch.punched_at, punch.direction, punch.is_manual), (picked, "in", True))
+
+        # Punching out always uses the real time, and the next punch in comes after it.
+        self.toggle(punchInOut=True, punchInTime=picked.isoformat())
+        self.assertGreaterEqual(Punch.objects.get(direction="out").punched_at, now)
+        self.assertFalse(self.toggle(punchInOut=True, punchInTime=picked.isoformat())["status"])
 
     def toggle(self, **body):
         return self.client.post("/api/start-working-on-project",

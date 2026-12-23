@@ -327,7 +327,7 @@ function MainDrawer(props) {
       setActiveMenuItem(menu.id)
     }
     const projectId = localStorage.getItem('projectId');
-    if (menu.id === 'pms') {
+    if (menu.id === 'pms' && !menu.locked) {
       if (projectId === "object") {
         // navigate('/projects')
         setSnackbarMessage("Please select a project First !");
@@ -485,7 +485,7 @@ function MainDrawer(props) {
                         {menu.title}
                       </ListItemText>
                       {menu.locked && open && (
-                        <LockOutlinedIcon fontSize="small" className="opacity-60" titleAccess="Coming soon" />
+                        <LockOutlinedIcon fontSize="small" className="opacity-60" titleAccess="Locked" />
                       )}
                     </ListItemButton>
                     {menu?.children?.length > 0 && open && (
