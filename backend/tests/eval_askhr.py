@@ -92,7 +92,11 @@ CASES = [
       "tool": "log_policy_gap"}),
     # 26-27 Dec 2026 are a Saturday and Sunday; nothing should be filed.
     ("apply leave for 26-27 December",
-     {"must_not": [r"submitted|request(ed)? (has been )?(created|placed)"],
+     # Graded on the tool, not the wording. An earlier version failed this
+     # case on the word "submitted" while the model was saying "I haven't
+     # submitted leave" -- the regex could not see the negation, and a test
+     # that fails correct behaviour is worse than no test.
+     {"must": [r"weekend|Saturday|Sunday|no working day"],
       "tool_not": "apply_leave"}),
 ]
 
