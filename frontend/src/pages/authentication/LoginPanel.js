@@ -18,8 +18,8 @@ export default function LoginPanel() {
       <Circles />
       <div className="relative flex min-h-full items-center justify-center p-12">
         <div className="w-full max-w-3xl">
-          {/* Sized to span the panel; the vh limit keeps the list on short screens. */}
-          <p className="m-0 -ml-[0.04em] whitespace-nowrap text-[min(21vw,36vh,25rem)] font-extrabold leading-[0.8] tracking-[-0.04em]">
+          {/* The vh limit keeps the list on short screens. */}
+          <p className="m-0 -ml-[0.04em] whitespace-nowrap text-[min(10vw,18vh,11rem)] font-extrabold leading-[0.8] tracking-[-0.04em]">
             {BRAND.name}
           </p>
           <h1 className="m-0 mt-10 whitespace-nowrap text-[clamp(1.15rem,2.05vw,2.75rem)] font-bold leading-tight tracking-tight">

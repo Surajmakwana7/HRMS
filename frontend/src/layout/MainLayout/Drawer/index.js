@@ -13,6 +13,8 @@ import { makeStyles } from "@mui/styles";
 import { useInstance } from "easy-redux-http-call";
 import { AI_getUserData } from "APIs/user";
 import menuItem from "menu-items";
+import { ReactComponent as Logo } from "assets/ehr-logo.svg";
+import { BRAND } from "config/brand";
 import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import EventNoteIcon from '@mui/icons-material/EventNote';
@@ -463,7 +465,11 @@ function MainDrawer(props) {
             onMouseLeave={!isCompact && !isWide ? handleMouseLeave : () => { }}
             onMouseEnter={!isCompact && !isWide ? handleDrawerToggle : () => { }}
           >
-            <List className={classes.navBarDesign} component="nav">
+            {/* As tall as the header beside it; small enough for the closed panel. */}
+            <div className={`flex h-[68px] shrink-0 items-center ${open ? "px-4" : "justify-center"}`}>
+              <Logo role="img" aria-label={BRAND.name} width={open ? 76 : 44} height={open ? 36 : 24} />
+            </div>
+            <List className={classes.navBarDesign} component="nav" disablePadding>
               <React.Fragment>
                 {groupMenu(menuItems).map(([label, group]) => (
                   <React.Fragment key={label}>
