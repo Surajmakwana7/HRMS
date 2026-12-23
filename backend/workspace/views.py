@@ -10,7 +10,7 @@ from django.db.models import Q
 from rest_framework.decorators import api_view
 
 from accounts.models import Employee
-from core.crud import list_view
+from core.crud import ids_from, list_view
 from core.envelope import fail, ok
 from core.params import as_id
 from core.permissions import may_see_employees
@@ -374,15 +374,13 @@ def popup_announcement_update(request):
 @api_view(["POST", "DELETE"])
 def announcement_collection(request):
     if request.method == "DELETE":
-        announcement = _announcements().filter(pk=as_id(request.data.get("id"))).first()
-        if announcement is None:
-            return fail("Announcement not found.", 404)
         # Announcements are company-wide, so only HR removes one.
         if not may_see_employees(request):
             return fail("You do not have permission to delete an announcement.", 403)
-        announcement.is_deleted = True
-        announcement.save(update_fields=["is_deleted", "updatedAt"])
-        return ok(message="Announcement deleted successfully.")
+        ids = ids_from(request)
+        if not _announcements().filter(pk__in=ids).update(is_deleted=True):
+            return fail("Announcement not found.", 404)
+        return ok({"deleted_id": ids}, message="Announcement deleted successfully.")
 
     if not may_see_employees(request):
         return fail("You do not have permission to post an announcement.", 403)
@@ -611,12 +609,11 @@ def notification_list(request):
 
 @api_view(["DELETE"])
 def delete_notification(request):
-    notification = Notification.objects.filter(pk=request.data.get("id")).first()
-    if notification is None:
+    ids = ids_from(request)
+    if not Notification.objects.filter(pk__in=ids, employee=me(request),
+                                       is_deleted=False).update(is_deleted=True):
         return fail("Notification not found.", 404)
-    notification.is_deleted = True
-    notification.save(update_fields=["is_deleted", "updatedAt"])
-    return ok(message="Notification deleted successfully.")
+    return ok({"deleted_id": ids}, message="Notification deleted successfully.")
 
 
 @api_view(["POST"])
@@ -649,10 +646,17 @@ def send_notification_to_employee(request):
     failing the request, because the in-app notification has already landed.
     """
     employee_ids = request.data.get("employee_ids") or []
-    if request.data.get("employee_id"):
-        employee_ids = [*employee_ids, request.data["employee_id"]]
-    title = request.data.get("title") or ""
-    body = request.data.get("body") or request.data.get("message") or ""
+    # The technical-employees table sends the whole row, wrapped in a list.
+    sent = request.data.get("employee_id") or []
+    for one in sent if isinstance(sent, list) else [sent]:
+        employee_ids = [*employee_ids, one.get("id") if isinstance(one, dict) else one]
+    employee_ids = list(Employee.objects.filter(
+        pk__in=[i for i in employee_ids if str(i).isdigit()]).values_list("pk", flat=True))
+    if not employee_ids:
+        return fail("Employee not found.", 404)
+    title = request.data.get("title") or "Reminder"
+    body = request.data.get("body") or request.data.get("message") \
+        or "Please punch in to your current project."
     link = request.data.get("link") or ""
 
     created = [
@@ -753,7 +757,10 @@ def get_feedback_count(_request):
 
 @api_view(["POST"])
 def read_feedback(request):
-    Feedback.objects.filter(pk=request.data.get("id")).update(is_read=True)
+    # Opening the screen marks everything read; it sends no id.
+    ids = ids_from(request)
+    unread = Feedback.objects.filter(is_read=False)
+    (unread.filter(pk__in=ids) if ids else unread).update(is_read=True)
     return ok(message="Marked as read.")
 
 

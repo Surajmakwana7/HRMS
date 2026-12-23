@@ -10,6 +10,11 @@ Response keys follow the recovered client:
 from datetime import date as date_cls
 from datetime import datetime
 
+import json
+from zoneinfo import ZoneInfo
+
+from django.db import transaction
+from django.utils.dateparse import parse_datetime
 from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
@@ -45,6 +50,9 @@ from .serializers import (
     LeaveDateSerializer,
     LeaveSerializer,
 )
+
+# The server clock is UTC; the offices are in India.
+OFFICE_TZ = ZoneInfo("Asia/Kolkata")
 
 
 def leaves():
@@ -574,34 +582,60 @@ def get_holidays(request):
     if request.query_params.get("year"):
         queryset = queryset.filter(date__year=request.query_params["year"])
     rows = HolidaySerializer(queryset, many=True).data
+    year = request.query_params.get("year")
     # Two readers, two shapes: `AI_getHolidays` takes `data.data`, while the
-    # calendar screen fetches raw and reads `data.holidays`.
-    return ok({"data": {"holidays": rows, "rows": rows}, "holidays": rows,
+    # calendar screen fetches raw and reads `data.holidays`. `id` is the year's
+    # sheet, and only a sheet with rows has one: it picks PUT over POST.
+    sheet = int(year) if rows and str(year or "").isdigit() else None
+    return ok({"data": {"id": sheet, "holidays": rows, "rows": rows}, "holidays": rows,
                "rows": rows, "count": len(rows)})
+
+
+def _save_year(request):
+    """The screen edits a year at once and posts every row that should remain."""
+    from core.permissions import may_see_employees
+
+    if not may_see_employees(request):
+        return fail("You do not have permission to change holidays.", 403)
+    try:
+        year = int(request.data.get("year"))
+        rows = request.data.get("holidays")
+        rows = json.loads(rows) if isinstance(rows, str) else list(rows)
+        wanted = []
+        for row in rows:
+            # The picker's dates arrive as UTC instants of local midnight.
+            when = parse_datetime(str(row["date"]))
+            day = when.astimezone(OFFICE_TZ).date() if when and when.tzinfo \
+                else date_cls.fromisoformat(str(row["date"])[:10])
+            name = str(row.get("description") or "").strip()
+            if not name or day.year != year:
+                return fail("Every holiday needs a name and a date in that year.")
+            wanted.append((row.get("id"), day, name))
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return fail("A valid year and list of holidays are required.")
+
+    current = {h.id: h for h in Holiday.objects.filter(is_active=True, date__year=year)}
+    with transaction.atomic():
+        for key, day, name in wanted:
+            holiday = current.pop(key, None) if isinstance(key, int) else None
+            holiday = holiday or Holiday()
+            holiday.date, holiday.name = day, name
+            holiday.save()
+        Holiday.objects.filter(pk__in=current).update(is_active=False)
+    saved = HolidaySerializer(
+        Holiday.objects.filter(is_active=True, date__year=year), many=True).data
+    return ok({"data": {"id": year if saved else None, "holidays": saved, "rows": saved}},
+              message="Holidays saved successfully.")
 
 
 @api_view(["POST"])
 def create_holiday(request):
-    serializer = HolidaySerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    serializer.save()
-    return ok({"data": serializer.data}, message="Holiday added successfully.")
+    return _save_year(request)
 
 
-@api_view(["PUT", "DELETE"])
+@api_view(["PUT"])
 def holiday_detail(request, pk):
-    holiday = Holiday.objects.filter(pk=pk).first()
-    if holiday is None:
-        return fail("Holiday not found.", 404)
-    if request.method == "DELETE":
-        holiday.is_active = False
-        holiday.save(update_fields=["is_active", "updatedAt"])
-        return ok(message="Holiday deleted successfully.")
-
-    serializer = HolidaySerializer(holiday, data=request.data, partial=True)
-    serializer.is_valid(raise_exception=True)
-    serializer.save()
-    return ok({"data": serializer.data}, message="Holiday updated successfully.")
+    return _save_year(request)
 
 
 # --------------------------------------------------------------------------

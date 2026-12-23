@@ -1127,7 +1127,7 @@ export default function AddEmplyoee(props) {
     if (getUserData?.data?.user?.is_access_to_employee) {
       AI_changeUserFlag.call({
         urlParams: {
-          id: !employeeid ? userDetails?.id : employeeid,
+          id: employeeid || getUserData?.data?.user?.employee_id,
         },
         params: {
           is_active: active.status ? "0" : "1",
@@ -1139,11 +1139,11 @@ export default function AddEmplyoee(props) {
     setShowConfirmDialog(false);
   };
   useEffect(()=>{
-    if(values.company_left_date !== ""){
+    // Only a real leaving date deactivates the login; null means still employed.
+    if(values.company_left_date){
       setActive({
-        "is_active" :"1",
-      is_deleted:
-         "1",
+      status: false,
+      delete: false,
       type: singleEmployeeReduxState?.data?.user?.type
         ? singleEmployeeReduxState?.data?.user?.type
         : roleList[0].id,

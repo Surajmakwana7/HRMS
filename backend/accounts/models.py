@@ -31,6 +31,8 @@ class Company(TimeStamped):
 
 class Department(TimeStamped):
     name = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default="")
+    is_technical_department = models.BooleanField(default=False)
     company = models.ForeignKey(Company, null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="departments")
     is_active = models.BooleanField(default=True)
@@ -55,6 +57,11 @@ class Role(TimeStamped):
     is_access_to_roles = models.BooleanField(default=False)
     is_super_role = models.BooleanField(default=False)
     only_employee_view = models.BooleanField(default=False)
+    # Spelled as the client spells them.
+    is_access_to_settings = models.BooleanField(default=False)
+    is_access_to_leaveDetails = models.BooleanField(default=False)
+    is_access_to_leaveCalendar = models.BooleanField(default=False)
+    is_techinal_employee_view = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name

@@ -51,6 +51,13 @@ class InterviewSerializer(serializers.ModelSerializer):
         model = Interview
         exclude = ["interviewer"]
 
+    def to_internal_value(self, data):
+        # The dialog sends null for every optional text box left empty.
+        text = ("review", "notice_period", "current_company", "reason_for_leaving",
+                "mode_of_interview_details", "hr_comments", "interviewer_comments")
+        return super().to_internal_value(
+            {k: "" if v is None and k in text else v for k, v in data.items()})
+
     def get_interviewer_name(self, obj):
         if obj.interviewer is None:
             return ""

@@ -10,11 +10,13 @@ Response keys are dictated by the recovered client:
 
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.generics import ListAPIView
 
+from core.crud import ids_from
 from core.envelope import fail, ok
 from core.permissions import may_see_employees
 from core.views import SearchSortListView
@@ -245,12 +247,11 @@ def department_collection(request):
         return fail("You do not have permission to change departments.", 403)
 
     if request.method == "DELETE":
-        department = Department.objects.filter(pk=request.data.get("id")).first()
-        if department is None:
+        ids = ids_from(request)
+        if not Department.objects.filter(pk__in=ids, is_active=True).update(is_active=False):
             return fail("Department not found.", 404)
-        department.is_active = False
-        department.save(update_fields=["is_active", "updatedAt"])
-        return ok(message="Department deleted successfully.")
+        # The list splices rows out by `deleted_id`.
+        return ok({"deleted_id": ids}, message="Department deleted successfully.")
 
     serializer = DepartmentSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -296,17 +297,18 @@ def role_collection(request):
         return fail("You do not have permission to change roles.", 403)
 
     if request.method == "DELETE":
-        role = Role.objects.filter(pk=request.data.get("id")).first()
-        if role is None:
+        ids = ids_from(request)
+        if not Role.objects.filter(pk__in=ids, is_active=True).update(is_active=False):
             return fail("Role not found.", 404)
-        role.is_active = False
-        role.save(update_fields=["is_active", "updatedAt"])
-        return ok(message="Role deleted successfully.")
+        # The role list does `parseInt(deleted_id)`.
+        return ok({"deleted_id": ids}, message="Role deleted successfully.")
 
     serializer = RoleSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     serializer.save()
-    return ok({"role": serializer.data}, message="Role added successfully.")
+    # The client splices the new row in from `add_role`.
+    return ok({"role": serializer.data, "add_role": [serializer.data]},
+              message="Role added successfully.")
 
 
 @api_view(["PUT"])
@@ -391,8 +393,10 @@ def user_detail(request, pk):
 
 @api_view(["PUT"])
 def user_flag_manage(request, pk):
-    """Toggles a single boolean on the user; the client sends {flag, value}."""
-    user = User.objects.filter(pk=pk).first()
+    """Change account flags. `pk` is the **employee** id: every caller is an
+    employee screen. A login with no employee record is matched by its own id."""
+    user = User.objects.filter(employee__pk=pk).first() \
+        or User.objects.filter(pk=pk, employee__isnull=True).first()
     if user is None:
         return fail("User not found.", 404)
 
@@ -404,19 +408,39 @@ def user_flag_manage(request, pk):
     if not privileged and not is_self:
         return fail("You may only change your own account.", 403)
 
-    allowed = {"is_admin", "is_login", "is_forgot", "is_submit", "is_active"}
-    changed = [f for f in allowed if f in request.data]
-    if not changed:
+    # The employee screens send inverted strings for these two: "0" is yes to
+    # "is this person enabled?" and "1" is no (see EmployeeUserFlagSerializer).
+    values = {}
+    for flag in ("is_admin", "is_login", "is_forgot", "is_submit", "is_active"):
+        if flag in request.data:
+            raw = request.data[flag]
+            if flag == "is_active" and str(raw) in ("0", "1"):
+                values[flag] = str(raw) == "0"
+            else:
+                values[flag] = str(raw).lower() in ("true", "1")
+    if request.data.get("type"):
+        values["type"] = request.data["type"]
+    left_on = request.data.get("company_left_date")
+    if not values and "is_deleted" not in request.data:
         return fail("No supported flag was provided.")
 
-    # `is_admin` and `is_active` decide who may do what, and whether an
-    # account works at all — never self-serve.
-    if {"is_admin", "is_active"} & set(changed) and not privileged:
+    # These decide who may do what, and whether an account works at all —
+    # never self-serve.
+    if not privileged and ({"is_admin", "is_active", "type"} & set(values)
+                           or "is_deleted" in request.data or left_on):
         return fail("You do not have permission to change that.", 403)
 
-    for field in changed:
-        setattr(user, field, bool(request.data[field]))
-    user.save(update_fields=[*changed, "updatedAt"])
+    for field, value in values.items():
+        setattr(user, field, value)
+    user.save(update_fields=[*values, "updatedAt"])
+
+    employee = getattr(user, "employee", None)
+    if employee is not None and privileged:
+        if "is_active" in values:
+            employee.is_active = values["is_active"]
+        if left_on:
+            employee.company_left_date = str(left_on)[:10]
+        employee.save()
     return ok({"user": UserSerializer(user).data}, message="Updated successfully.")
 
 
@@ -504,13 +528,63 @@ def add_slack_id(request):
 
 @api_view(["POST"])
 def technical_employee_view(request):
-    """Employees grouped for the technical view; filters by department ids."""
-    department_ids = request.data.get("department_ids") or []
-    queryset = active_employees().filter(is_active=True)
-    if department_ids:
-        queryset = queryset.filter(department_id__in=department_ids)
-    rows = EmployeeSerializer(queryset, many=True).data
-    return ok({"rows": rows, "count": len(rows)})
+    """Who is working on what right now. The screen reads `data.employee`."""
+    from attendance.models import DIRECTION_IN, Punch, WorkingSession
+    from core.permissions import _role_flag, may_see_employees
+
+    if not may_see_employees(request) and not _role_flag(request, "is_techinal_employee_view"):
+        return fail("You do not have permission to view this.", 403)
+
+    params = request.data
+    queryset = active_employees().filter(is_active=True).select_related("company")
+    # Without any department marked technical, everyone is listed.
+    if Department.objects.filter(is_active=True, is_technical_department=True).exists():
+        queryset = queryset.filter(department__is_technical_department=True)
+    if params.get("department_ids"):
+        queryset = queryset.filter(department_id__in=params["department_ids"])
+    if params.get("location") not in (None, "", "null", "none"):
+        queryset = queryset.filter(company__slug=params["location"])
+    term = str(params.get("q") or "").strip()
+    if term:
+        queryset = queryset.filter(
+            Q(first_name__icontains=term) | Q(last_name__icontains=term)
+            | Q(display_name__icontains=term) | Q(primary_technology__icontains=term))
+
+    people = list(queryset)
+    ids = [e.id for e in people]
+    sessions = {w.employee_id: w for w in WorkingSession.objects.filter(
+        employee_id__in=ids, ended_at__isnull=True).select_related("project")
+        .order_by("started_at")}
+    first_in = {}
+    for punch in Punch.objects.filter(
+            employee_id__in=ids, direction=DIRECTION_IN,
+            punched_at__date=timezone.localdate()).order_by("punched_at"):
+        first_in.setdefault(punch.employee_id, punch.punched_at)
+
+    rows = []
+    for e in people:
+        session = sessions.get(e.id)
+        rows.append({
+            "id": e.id, "employee_id": e.id, "first_name": e.first_name,
+            "last_name": e.last_name, "employee_name": e.full_name or e.display_name,
+            "primary_technology": e.primary_technology,
+            "project_id": session.project_id if session else None,
+            "project_name": session.project.title if session and session.project else "",
+            "location": e.company.slug if e.company else "",
+            "first_punch_in": first_in.get(e.id),
+            "punch_in": session.started_at if session else None,
+        })
+    key = params.get("order_by")
+    if key not in ("employee_name", "primary_technology", "project_name", "location"):
+        key = "employee_name"
+    rows.sort(key=lambda r: str(r[key]).lower(), reverse=params.get("sort_by") == "desc")
+
+    try:
+        page, limit = max(int(params.get("page") or 0), 0), int(params.get("limit") or 100)
+    except (TypeError, ValueError):
+        page, limit = 0, 100
+    shown = rows[page * limit:(page + 1) * limit]
+    return ok({"employee": shown, "rows": shown, "count": len(rows)})
 
 
 @api_view(["GET"])
@@ -626,23 +700,22 @@ def create_user(request):
     if len(password) < 8:
         return fail("Password must be at least 8 characters.")
 
-    user = User.objects.create_user(
-        username=username, password=password,
-        email=request.data.get("email") or "",
-        type=request.data.get("type") or "employee",
-        is_admin=bool(request.data.get("is_admin")),
-        is_submit=bool(request.data.get("is_submit", True)),
-    )
-    Employee.objects.create(
-        user=user, email=user.email,
-        first_name=request.data.get("first_name") or "",
-        last_name=request.data.get("last_name") or "",
-        display_name=request.data.get("display_name") or "",
-        employee_code=request.data.get("employee_code") or "",
-        company_id=request.data.get("company_id") or None,
-        department_id=request.data.get("department_id") or None,
-        role_id=request.data.get("role_id") or None,
-    )
+    # Everything else on the form belongs to the employee record. Blank dates
+    # and pickers arrive as "", which the serializer would reject.
+    details = {k: v for k, v in request.data.items()
+               if v not in ("", None) and k not in ("id", "user", "user_id", "image")}
+    record = EmployeeSerializer(data=details)
+    record.is_valid(raise_exception=True)
+
+    with transaction.atomic():
+        user = User.objects.create_user(
+            username=username, password=password,
+            email=request.data.get("email") or "",
+            type=request.data.get("type") or "employee",
+            is_admin=str(request.data.get("is_admin")).lower() in ("true", "1"),
+            is_submit=bool(request.data.get("is_submit", True)),
+        )
+        record.save(user=user)
     return ok({"user": UserSerializer(user).data}, message="User added successfully.")
 
 
@@ -687,7 +760,13 @@ def invite_user(request):
 
     from django.utils import timezone as tz
 
-    employee = active_employees().filter(pk=request.data.get("employee_id")).first()
+    employees = active_employees()
+    if request.data.get("employee_id"):
+        employee = employees.filter(pk=request.data["employee_id"]).first()
+    else:
+        # The Add Employee form identifies the new login by username.
+        employee = employees.filter(
+            user__username=request.data.get("userName") or "").first()
     if employee is None or employee.user is None:
         return fail("That employee has no login to invite.", 404)
 

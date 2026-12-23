@@ -158,9 +158,13 @@ class UserSerializer(serializers.ModelSerializer):
         role = self._role(instance)
         for flag in ("is_access_to_dashboard", "is_access_to_department", "is_access_to_employee",
                      "is_access_to_incident", "is_access_to_interview", "is_access_to_project",
-                     "is_access_to_roles"):
+                     "is_access_to_roles", "is_access_to_settings",
+                     "is_access_to_leaveDetails", "is_access_to_leaveCalendar",
+                     "is_techinal_employee_view"):
             # An admin without a role record still needs the whole menu.
             data[flag] = bool(getattr(role, flag, False)) or instance.is_admin
+        data["is_admin_role"] = instance.is_admin or bool(role and role.is_super_role)
+        data["role_name"] = role.name if role else ""
         return data
 
 
@@ -175,19 +179,28 @@ class DepartmentSerializer(serializers.ModelSerializer):
         source="company", slug_field="slug", queryset=Company.objects.all(),
         required=False, allow_null=True)
     # Dropdowns label options from `department_name`, not `name`.
-    department_name = serializers.CharField(source="name", required=False)
+    department_name = serializers.CharField(source="name")
 
     class Meta:
         model = Department
-        exclude = ["company"]
+        exclude = ["company", "name"]
+
+    def to_representation(self, instance):
+        return {**super().to_representation(instance), "name": instance.name}
 
 
 class RoleSerializer(serializers.ModelSerializer):
     parent_id = serializers.PrimaryKeyRelatedField(
         source="parent", queryset=Role.objects.all(), required=False, allow_null=True)
     # Dropdowns label options from `role_name`, not `name`.
-    role_name = serializers.CharField(source="name", required=False)
+    role_name = serializers.CharField(source="name")
 
     class Meta:
         model = Role
-        exclude = ["parent"]
+        exclude = ["parent", "name"]
+
+    def to_representation(self, instance):
+        parent = instance.parent
+        return {**super().to_representation(instance), "name": instance.name,
+                # The table and the edit dialog both read `parent.role_name`.
+                "parent": {"id": parent.id, "role_name": parent.name} if parent else None}

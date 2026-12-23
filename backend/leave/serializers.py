@@ -103,11 +103,13 @@ class LeaveBalanceSerializer(serializers.ModelSerializer):
 
 
 class HolidaySerializer(serializers.ModelSerializer):
+    # The holidays screen and the calendar call the name `description`.
+    description = serializers.CharField(source="name", read_only=True)
     company_id = serializers.IntegerField(required=False, allow_null=True)
 
     class Meta:
         model = Holiday
-        fields = ["id", "name", "date", "company_id", "is_active", "createdAt", "updatedAt"]
+        fields = ["id", "name", "description", "date", "company_id", "is_active", "createdAt", "updatedAt"]
 
 
 class ExcelLeaveUploadSerializer(serializers.ModelSerializer):

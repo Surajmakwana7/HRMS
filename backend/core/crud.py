@@ -16,6 +16,13 @@ from .envelope import fail, ok
 from .views import SearchSortListView
 
 
+def ids_from(request, key="id"):
+    """Row ids from the body: the tables send a list, single deletes a bare id."""
+    raw = request.data.get(key)
+    raw = raw if isinstance(raw, (list, tuple)) else [raw]
+    return [int(i) for i in raw if str(i).strip().isdigit()]
+
+
 def list_view(model, serializer, *, search=(), sort=(), ordering="-createdAt",
               base_filter=None, filters=()):
     """Build a `{rows, count}` list view.

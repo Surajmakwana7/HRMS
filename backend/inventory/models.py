@@ -7,6 +7,7 @@ from accounts.models import Employee, TimeStamped
 
 class Brand(TimeStamped):
     name = models.CharField(max_length=120, unique=True)
+    description = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -21,6 +22,11 @@ class Supplier(TimeStamped):
     contact_number = models.CharField(max_length=32, blank=True, default="")
     email = models.EmailField(max_length=254, blank=True, default="")
     address = models.TextField(blank=True, default="")
+    website = models.CharField(max_length=200, blank=True, default="")
+    gst_number = models.CharField(max_length=40, blank=True, default="")
+    pan_number = models.CharField(max_length=40, blank=True, default="")
+    cin_number = models.CharField(max_length=40, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -35,6 +41,8 @@ class Item(TimeStamped):
 
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True, default="")
+    code = models.CharField(max_length=60, blank=True, default="")
+    brands = models.ManyToManyField(Brand, blank=True, related_name="items")
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -63,13 +71,23 @@ class AssetModel(TimeStamped):
 
 
 class Asset(TimeStamped):
-    STATUS_CHOICES = [
-        ("in_stock", "In stock"),
-        ("assigned", "Assigned"),
-        ("repair", "In repair"),
-        ("retired", "Retired"),
-    ]
-
+    # The status picker's own ids: instock, inuse, repairing, destroyed, archived...
+    title = models.CharField(max_length=200, blank=True, default="")
+    # A parent is a workstation that groups the assets on one desk.
+    is_parent = models.BooleanField(default=False)
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="children")
+    mac_address = models.CharField(max_length=60, blank=True, default="")
+    ip_address = models.CharField(max_length=60, blank=True, default="")
+    invoice_number = models.CharField(max_length=120, blank=True, default="")
+    location = models.CharField(max_length=60, blank=True, default="")
+    invoice_images = models.JSONField(default=list, blank=True)
+    item_images = models.JSONField(default=list, blank=True)
+    tax = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    cgst_per = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    sgst_per = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    igst_per = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    final_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     asset_code = models.CharField(max_length=60, blank=True, default="")
     serial_number = models.CharField(max_length=120, blank=True, default="")
     model = models.ForeignKey(AssetModel, null=True, blank=True, on_delete=models.SET_NULL,
@@ -89,7 +107,7 @@ class Asset(TimeStamped):
     purchase_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     warranty_end_date = models.DateField(null=True, blank=True)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="in_stock")
+    status = models.CharField(max_length=20, default="instock")
     notes = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
 
