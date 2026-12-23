@@ -15,6 +15,7 @@ from rest_framework.decorators import api_view
 from accounts.models import Employee
 from core.crud import collection_view, detail_view, list_view
 from core.envelope import fail, ok
+from core.params import as_id, as_ids
 from core.permissions import may_see_project, may_see_task
 from core.views import SearchSortListView, filter_date_range
 
@@ -111,9 +112,11 @@ class ProjectListView(SearchSortListView):
 @api_view(["POST", "DELETE"])
 def project_collection(request):
     if request.method == "DELETE":
-        project = Project.objects.filter(pk=request.data.get("id")).first()
+        project = Project.objects.filter(pk=as_id(request.data.get("id"))).first()
         if project is None:
             return fail("Project not found.", 404)
+        if not may_see_project(request, project.id):
+            return fail("You do not have access to this project.", 403)
         project.is_active = False
         project.save(update_fields=["is_active", "updatedAt"])
         return ok(message="Project deleted successfully.")
@@ -759,13 +762,15 @@ def task_assignment(request):
         rows = TaskAssignmentSerializer(queryset, many=True).data
         return ok({"rows": rows, "count": len(rows)})
 
-    task = Task.objects.filter(pk=request.data.get("task_id")).first()
+    task = Task.objects.filter(pk=as_id(request.data.get("task_id"))).first()
     if task is None:
         return fail("Task not found.", 404)
+    if not may_see_task(request, task):
+        return fail("You do not have access to this task.", 403)
 
-    employee_ids = request.data.get("employee_ids") or []
-    if request.data.get("employee_id"):
-        employee_ids = [*employee_ids, request.data["employee_id"]]
+    employee_ids = as_ids(request.data.get("employee_ids"))
+    employee_ids += [i for i in as_ids(request.data.get("employee_id"))
+                     if i not in employee_ids]
 
     created = []
     for employee_id in employee_ids:
@@ -816,9 +821,11 @@ def task_comment(request):
         return ok({"comment_list": {"rows": rows, "count": len(rows)},
                    "rows": rows, "count": len(rows)})
 
-    task = Task.objects.filter(pk=request.data.get("task_id")).first()
+    task = Task.objects.filter(pk=as_id(request.data.get("task_id"))).first()
     if task is None:
         return fail("Task not found.", 404)
+    if not may_see_task(request, task):
+        return fail("You do not have access to this task.", 403)
 
     # The comment box posts multipart: `comment`, `user_id` (the user, not the
     # employee), `task_id`, `project_id`, repeated `comment_file` and

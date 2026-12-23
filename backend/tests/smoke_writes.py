@@ -108,8 +108,8 @@ t("close","POST","close-party",{"party_id":pt.get("id")})
 # with no delete — so these rows cannot be cleaned up through the API and
 # would pile up on the Feedback screen. Run them with SMOKE_FEEDBACK=1.
 if os.environ.get("SMOKE_FEEDBACK"):
-    t("fb","POST","create-feedback",{"body":"Nice tool","rating":5})
-    t("bug","POST","send-bug-or-suggetions",{"description":"Typo on login","type":"bug"})
+    t("fb","POST","create-feedback",{"general_feedback":"Nice tool","wild_zone_idea":"","improvements_osis":"","shoutout":"","employee_id":1})
+    t("bug","POST","send-bug-or-suggetions",{"text":"Typo on login","type":"bug"})
 t("notify","POST","send-notification-to-employee",{"employee_ids":[emp_id],"title":"Hi","body":"Welcome"})
 t("dash","GET","getDetails")
 # Clean up what this run created, so the suite can run repeatedly without
@@ -122,6 +122,9 @@ if pid: t("project cleanup","DELETE","project",{"id":pid})
 if iv.get("id"): t("interview cleanup","DELETE","delete-interview",{"id":[iv["id"]]})
 if an.get("id"): t("ann cleanup","DELETE","publicAnnouncement",{"id":an["id"]})
 if pt.get("id"): t("party cleanup","POST","close-party",{"party_id":pt["id"]})
+# The holiday calendar is read by AskHR and shown on the Leave screen, so a
+# fixture left here does not just clutter a list: it changes answers.
+if hol.get("id"): t("holiday cleanup","DELETE",f"holidays/{hol['id']}")
 
 print(f"\n=== writes: {ok} ok, {bad} failed ===")
 sys.exit(1 if bad else 0)

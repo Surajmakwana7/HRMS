@@ -11,6 +11,7 @@ import Header from './Header';
 import { openDrawer } from 'store';
 import { ChromeTheme } from 'themes';
 import MissedPunchAlertModal from 'pages/MissedPunchAlert/MissedPunchAlertModal';
+import AskHR from 'components/AskHR/AskHR';
 
 // ==============================|| MAIN LAYOUT ||============================== //
 
@@ -46,6 +47,7 @@ const MainLayout = () => {
                 <Outlet />
             </Box>
             <MissedPunchAlertModal />
+            <AskHR />
         </Box>
     );
 };

@@ -71,15 +71,33 @@ if bank:
     check("bank save (no employee_id)", code == 200
           and res.get("bankdetail", {}).get("bank_name") == "ICICI Bank")
 
-# ---- technologies: saved as comma-joined name-proficiency on the employee
-call("PUT", f"employee/{EID}", tok, {"technologies": "React-80,Django-65"})
-call("PUT", f"employee/{EID}", tok, {"primary_technology": "Django-65"})
+# ---- technologies: comma-joined `name-level` on the employee record.
+# The slider is 0-5, so the levels here are too; the old fixture used 0-100,
+# which pins every slider at maximum on the Technology screen.
+import re                                                         # noqa: E402
+
+_before = call("GET", f"employee/{EID}", tok)[1]
+_restore = _before.get("technologies"), _before.get("primary_technology")
+
+call("PUT", f"employee/{EID}", tok, {"technologies": "React-5,Django-4"})
 code, res = call("GET", f"employee/{EID}", tok)
-check("technologies top-level", res.get("technologies") == "React-80,Django-65",
+check("technologies top-level", res.get("technologies") == "React-5,Django-4",
       repr(res.get("technologies")))
-check("primary_technology top-level", res.get("primary_technology") == "Django-65")
 check("technologies also under employee",
-      res.get("employee", {}).get("technologies") == "React-80,Django-65")
+      res.get("employee", {}).get("technologies") == "React-5,Django-4")
+check("every level is within the slider's range",
+      all(0 <= int(m) <= 5 for m in re.findall(r"-(\d+)(?:,|$)", res.get("technologies") or "")),
+      repr(res.get("technologies")))
+
+# primary_technology is HR-only, so an employee's own PUT must not change it.
+_primary = res.get("primary_technology")
+call("PUT", f"employee/{EID}", tok, {"primary_technology": "MERN-5"})
+code, res = call("GET", f"employee/{EID}", tok)
+check("primary_technology is not self-editable",
+      res.get("primary_technology") == _primary,
+      f"{_primary!r} -> {res.get('primary_technology')!r}")
+
+call("PUT", f"employee/{EID}", tok, {"technologies": _restore[0]})
 
 print(f"\n=== personal writes: {ok_n} ok, {fail_n} failed ===")
 raise SystemExit(1 if fail_n else 0)

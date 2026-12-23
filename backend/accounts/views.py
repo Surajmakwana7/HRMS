@@ -40,10 +40,16 @@ def login(request):
     user = User.objects.filter(
         Q(username__iexact=identifier) | Q(email__iexact=identifier)
     ).first()
+    # These answer 200 on purpose. The client's fetch layer treats **any**
+    # 401 as an expired session: it silently tries a token refresh and, when
+    # that fails, calls `logout()`. A wrong password answered with 401 would
+    # therefore wipe the form and show the user nothing at all. A business
+    # failure has to come back 200 with `status: false`, which is what
+    # `validateHttpResponse` reads before routing to `onError`.
     if user is None or not user.check_password(password):
-        return fail("Invalid credentials.", 401)
+        return fail("Invalid credentials.", 200)
     if not user.is_active:
-        return fail("This account is inactive. Please contact your administrator.", 403)
+        return fail("This account is inactive. Please contact your administrator.", 200)
 
     token, refresh = _issue(user)
     User.objects.filter(pk=user.pk).update(is_login=True)

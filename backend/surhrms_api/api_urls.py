@@ -15,8 +15,11 @@ from accounts import views as auth_views
 from attendance import views as att
 from employee_profile import views as profile
 from inventory import views as inv
+from knowledge import views as kt
 from leave import views as lv
 from projects import views as proj
+from assistant import policy_views as assistant_policy_views
+from assistant import views as assistant_views
 from recruitment import views as rec
 from core import uploads
 from workspace import views as ws
@@ -244,6 +247,29 @@ urlpatterns = [
     path("get-all-notification/", ws.notification_list),
     path("delete-notification/", ws.delete_notification),
     path("employee-push-notification/<int:employee_id>", ws.employee_push_subscription),
+
+    # ----------------------------------------------------------- assistant
+    path("assistant/chat", assistant_views.chat),
+    path("assistant/attachment", assistant_views.attachment),
+    path("assistant/chat/stream", assistant_views.chat_stream),
+    # The policy library: uploading here is how AskHR learns a policy.
+    path("policy-documents", assistant_policy_views.policy_document_list),
+    path("policy-document/upload", assistant_policy_views.policy_document_upload),
+    path("policy-document/reingest", assistant_policy_views.policy_document_reingest),
+    path("policy-document/set-active", assistant_policy_views.policy_document_set_active),
+    path("policy-document/delete", assistant_policy_views.policy_document_delete),
+    path("policy-document/sections", assistant_policy_views.policy_sections),
+
+    # -------------------------------------------------- knowledge transfer
+    path("knowledge-transfer/", kt.knowledge_transfer_list),
+    path("knowledge-transfer", kt.knowledge_transfer_collection),
+    path("knowledge-transfer/<int:pk>", kt.knowledge_transfer_detail),
+    path("knowledge-transfer-summary", kt.knowledge_transfer_summary),
+    path("knowledge-transfer-respond/<int:pk>", kt.knowledge_transfer_respond),
+    path("knowledge-transfer-complete/<int:pk>", kt.knowledge_transfer_complete),
+    path("knowledge-transfer-cancel/<int:pk>", kt.knowledge_transfer_cancel),
+    path("knowledge-transfer-file/<int:pk>", kt.knowledge_transfer_file),
+    path("knowledge-transfer-file-detail/<int:pk>", kt.knowledge_transfer_file_detail),
 
     # ------------------------------------------------------------ feedback
     path("create-feedback", ws.create_feedback),

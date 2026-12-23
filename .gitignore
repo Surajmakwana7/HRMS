@@ -24,3 +24,6 @@ postgres-data/
 .idea/
 .vscode/
 *.log
+
+# Self-signed LAN certificates — regenerate with the command in RUN.md
+certs/

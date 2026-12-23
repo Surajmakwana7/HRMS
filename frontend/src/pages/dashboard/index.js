@@ -230,28 +230,6 @@ const DashboardDefault = () => {
             </Grid>
           )}
 
-        {/* Today's Absentees Widget */}
-        {AbsenteeReduxState?.data?.totalcount > 0 && (
-          <Grid
-            onClick={() =>
-              !dashBoardData.loading &&
-              setOpenDialog({ absentees: true, type: "absentees" })
-            }
-            item
-            xs={12}
-            sm={6}
-            md={4}
-            lg={3}
-          >
-            <AppWidgetSummary
-              hint="See who is away"
-              title="Today's Absentees"
-              total={AbsenteeReduxState?.data?.AbsenteeNames?.count}
-              icon={<BsPersonXFill />}
-              loading={dashBoardData.loading}
-            />
-          </Grid>
-        )}
 
         {/* Today's BirthDays Widget */}
         {/* {CelebrationReduxState?.data?.count > 0 && (
@@ -297,30 +275,6 @@ const DashboardDefault = () => {
             </Grid>
           )}
           
-        {/* People with employee access get the Requests panel instead. */}
-        {!user?.is_access_to_employee && counts?.appliedLeaveCount > 0 && (
-          <Grid
-            onClick={() =>
-              !dashBoardData.loading &&
-              setOpenDialog({ leave: true, type: "leave" })
-            }
-            item
-            xs={12}
-            sm={6}
-            md={4}
-            lg={3}
-          >
-            <AppWidgetSummary
-              hint="View my requests"
-              title="My pending requests"
-              total={counts?.appliedLeaveCount}
-              icon={
-                <ContentPasteGoContainedIcon />
-              }
-              loading={dashBoardData.loading}
-            />
-          </Grid>
-        )}
 
         {/* Interview Modal */}
         {afterTodayDay() > 0 && (
@@ -413,6 +367,29 @@ const DashboardDefault = () => {
               </Grid>
             )}
           </>
+        )}
+
+        {/* Today's Absentees Widget */}
+        {AbsenteeReduxState?.data?.totalcount > 0 && (
+          <Grid
+            onClick={() =>
+              !dashBoardData.loading &&
+              setOpenDialog({ absentees: true, type: "absentees" })
+            }
+            item
+            xs={12}
+            sm={6}
+            md={4}
+            lg={3}
+          >
+            <AppWidgetSummary
+              hint="See who is away"
+              title="Today's Absentees"
+              total={AbsenteeReduxState?.data?.AbsenteeNames?.count}
+              icon={<BsPersonXFill />}
+              loading={dashBoardData.loading}
+            />
+          </Grid>
         )}
                 {
           data && data?.error?.length > 0 && (

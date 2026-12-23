@@ -16,6 +16,7 @@ from rest_framework.decorators import api_view
 from rest_framework.generics import ListAPIView
 
 from core.envelope import fail, ok
+from core.permissions import may_see_employees
 from core.views import SearchSortListView
 
 from .models import Company, Department, Employee, Role, User
@@ -79,6 +80,21 @@ class EmployeeListView(SearchSortListView):
         return queryset
 
 
+# What an employee may change on their own record.
+#
+# An allowlist, not a denylist: this endpoint writes straight through a
+# ModelSerializer with `exclude`, so anything not named here is HR-only and a
+# field added to the model later is closed by default rather than open. It
+# was open — `role` is on this model, and roles carry the access flags, so
+# `PUT /employee/<own id> {"role_id": 1}` made the caller an Administrator.
+SELF_EDITABLE_FIELDS = {
+    "technologies",
+    "personal_email", "contact_number", "emergency_contact_number",
+    "date_of_birth", "gender",
+    "office_skype", "personal_skype", "slack_personal_id",
+}
+
+
 @api_view(["GET", "PUT", "DELETE"])
 def employee_detail(request, pk):
     from core.permissions import may_see_employees
@@ -119,7 +135,18 @@ def employee_detail(request, pk):
         employee.save(update_fields=["is_deleted", "is_active", "updatedAt"])
         return ok(message="Employee deleted successfully.")
 
-    serializer = EmployeeSerializer(employee, data=request.data, partial=True)
+    payload = dict(request.data)
+    if not may_see_employees(request):
+        # Self-edit. Anything outside the allowlist is dropped rather than
+        # rejected, because the Technology screen sends `primary_technology`
+        # on every save and only an admin is meant to set it — failing the
+        # whole request would break a save the employee is entitled to make.
+        refused = sorted(set(payload) - SELF_EDITABLE_FIELDS)
+        payload = {k: v for k, v in payload.items() if k in SELF_EDITABLE_FIELDS}
+        if refused and not payload:
+            return fail("You may not change those details. Ask HR.", 403)
+
+    serializer = EmployeeSerializer(employee, data=payload, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
     data = serializer.data
@@ -212,6 +239,11 @@ def department_collection(request):
 
     The client deletes with DELETE /department and the id in the body, not in
     the path, so both verbs share one route."""
+    # Roles carry the access flags and departments feed the org chart, so
+    # both are HR structure, not something an employee edits.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change departments.", 403)
+
     if request.method == "DELETE":
         department = Department.objects.filter(pk=request.data.get("id")).first()
         if department is None:
@@ -228,6 +260,11 @@ def department_collection(request):
 
 @api_view(["PUT"])
 def update_department(request, pk):
+    # Roles carry the access flags and departments feed the org chart, so
+    # both are HR structure, not something an employee edits.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change departments.", 403)
+
     department = Department.objects.filter(pk=pk).first()
     if department is None:
         return fail("Department not found.", 404)
@@ -253,6 +290,11 @@ class ParentRoleListView(ListAPIView):
 @api_view(["POST", "DELETE"])
 def role_collection(request):
     """`/role` takes both the create and the delete (id in the body)."""
+    # Roles carry the access flags and departments feed the org chart, so
+    # both are HR structure, not something an employee edits.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change roles.", 403)
+
     if request.method == "DELETE":
         role = Role.objects.filter(pk=request.data.get("id")).first()
         if role is None:
@@ -269,6 +311,11 @@ def role_collection(request):
 
 @api_view(["PUT"])
 def update_role(request, pk):
+    # Roles carry the access flags and departments feed the org chart, so
+    # both are HR structure, not something an employee edits.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change roles.", 403)
+
     role = Role.objects.filter(pk=pk).first()
     if role is None:
         return fail("Role not found.", 404)
@@ -511,6 +558,11 @@ def assign_senior(request):
     Rejects a cycle: making A report to B when B already reports (directly or
     not) to A would make the org chart recurse forever.
     """
+    # Roles carry the access flags and departments feed the org chart, so
+    # both are HR structure, not something an employee edits.
+    if not may_see_employees(request):
+        return fail("You do not have permission to change reporting lines.", 403)
+
     employee = active_employees().filter(pk=request.data.get("employee_id")).first()
     if employee is None:
         return fail("Employee not found.", 404)

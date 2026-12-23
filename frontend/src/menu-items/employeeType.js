@@ -15,6 +15,7 @@ import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import TodayIcon from "@mui/icons-material/Today";
 import CelebrationIcon from "@mui/icons-material/Celebration";
 import HttpsIcon from "@mui/icons-material/Https";
+import SchoolIcon from "@mui/icons-material/CastForEducationOutlined";
 // icons
 const icons = {
   AssignmentOutlinedIcon,
@@ -34,6 +35,7 @@ const icons = {
   ViewKanbanOutlinedIcon,
   interviewIcon: <InterviewIcon />,
   HttpsIcon,
+  SchoolIcon,
 };
 // ==============================|| MENU ITEMS - COMPANY PAGE ||============================== //
 const employeeType = {
@@ -86,6 +88,13 @@ const employeeType = {
       type: "item",
       url: "/credential",
       icon: icons.HttpsIcon,
+    },
+    {
+      id: "knowledge-transfer",
+      title: "Knowledge Transfer",
+      type: "item",
+      url: "/knowledge-transfer",
+      icon: icons.SchoolIcon,
     },
     {
       id: "personal-details",

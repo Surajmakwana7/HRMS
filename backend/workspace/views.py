@@ -12,6 +12,7 @@ from rest_framework.decorators import api_view
 from accounts.models import Employee
 from core.crud import list_view
 from core.envelope import fail, ok
+from core.params import as_id
 from core.permissions import may_see_employees
 from core.views import filter_date_range
 
@@ -177,7 +178,7 @@ def update_credential(request, pk):
 
 @api_view(["DELETE"])
 def delete_credential(request):
-    credential = Credential.objects.filter(pk=request.data.get("id")).first()
+    credential = Credential.objects.filter(pk=as_id(request.data.get("id"))).first()
     if credential is None:
         return fail("Credential not found.", 404)
     if not _may_edit(credential, me(request)):
@@ -203,7 +204,7 @@ def share_credential(request):
     """The dialog sends `credential_id` and `share_credential_employee_id`,
     a list of the employees that should have access."""
     credential = Credential.objects.filter(
-        pk=request.data.get("credential_id"), is_deleted=False).first()
+        pk=as_id(request.data.get("credential_id")), is_deleted=False).first()
     if credential is None:
         return fail("Credential not found.", 404)
 
@@ -373,13 +374,18 @@ def popup_announcement_update(request):
 @api_view(["POST", "DELETE"])
 def announcement_collection(request):
     if request.method == "DELETE":
-        announcement = _announcements().filter(pk=request.data.get("id")).first()
+        announcement = _announcements().filter(pk=as_id(request.data.get("id"))).first()
         if announcement is None:
             return fail("Announcement not found.", 404)
+        # Announcements are company-wide, so only HR removes one.
+        if not may_see_employees(request):
+            return fail("You do not have permission to delete an announcement.", 403)
         announcement.is_deleted = True
         announcement.save(update_fields=["is_deleted", "updatedAt"])
         return ok(message="Announcement deleted successfully.")
 
+    if not may_see_employees(request):
+        return fail("You do not have permission to post an announcement.", 403)
     serializer = AnnouncementSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     announcement = serializer.save(created_by=me(request))
@@ -392,6 +398,8 @@ def announcement_detail(request, pk):
     announcement = _announcements().filter(pk=pk).first()
     if announcement is None:
         return fail("Announcement not found.", 404)
+    if not may_see_employees(request):
+        return fail("You do not have permission to edit an announcement.", 403)
     serializer = AnnouncementSerializer(announcement, data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
@@ -477,6 +485,9 @@ def delete_incident(request, pk):
     incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
     if incident is None:
         return fail("Incident not found.", 404)
+    # An incident is a record about a person; removing one is an HR action.
+    if not may_see_employees(request):
+        return fail("You do not have permission to delete an incident.", 403)
     incident.is_deleted = True
     incident.deleted_by = me(request)
     incident.save(update_fields=["is_deleted", "deleted_by", "updatedAt"])
@@ -580,7 +591,9 @@ def delete_handover_file(_request, pk):
 def notification_list(request):
     employee = me(request)
     if employee is None:
-        return ok({"rows": [], "count": 0, "unread": 0})
+        return ok({"all_notification": {"rows": [], "count": 0},
+                   "unread_notification": 0,
+                   "rows": [], "count": 0, "unread": 0})
 
     if request.method == "DELETE":
         Notification.objects.filter(employee=employee).update(is_deleted=True)
@@ -589,7 +602,11 @@ def notification_list(request):
     queryset = Notification.objects.filter(employee=employee, is_deleted=False)
     rows = NotificationSerializer(queryset, many=True).data
     unread = queryset.filter(is_read=False).count()
-    return ok({"rows": rows, "count": len(rows), "unread": unread})
+    # The bell reads `data.all_notification.rows` for the panel and
+    # `data.unread_notification` for its badge.
+    return ok({"all_notification": {"rows": rows, "count": len(rows)},
+               "unread_notification": unread,
+               "rows": rows, "count": len(rows), "unread": unread})
 
 
 @api_view(["DELETE"])
@@ -681,9 +698,20 @@ def _push(employee_ids, title, body, link):
 
 @api_view(["POST"])
 def create_feedback(request):
+    # The dialog sends four separate prompts, and omits `employee_id`
+    # entirely when the author ticked "anonymous" — so the absence of that
+    # key is the signal, not a flag.
+    anonymous = "employee_id" not in request.data
+    author = None if anonymous else me(request)
+
     feedback = Feedback.objects.create(
-        employee=me(request),
-        body=request.data.get("body") or request.data.get("feedback") or "",
+        employee=author,
+        general_feedback=request.data.get("general_feedback") or "",
+        wild_zone_idea=request.data.get("wild_zone_idea") or "",
+        improvements_osis=request.data.get("improvements_osis") or "",
+        shoutout=request.data.get("shoutout") or "",
+        body=request.data.get("body") or request.data.get("feedback")
+        or request.data.get("general_feedback") or "",
         rating=request.data.get("rating") or None,
         kind=request.data.get("kind") or "feedback",
     )
@@ -693,9 +721,16 @@ def create_feedback(request):
 
 @api_view(["POST"])
 def send_bug_or_suggestion(request):
+    # The suggestion box posts a single field named `text`.
+    body = (request.data.get("text") or request.data.get("description")
+            or request.data.get("body") or "")
+    if not str(body).strip():
+        return fail("Please write something first.")
+
     feedback = Feedback.objects.create(
         employee=me(request),
-        body=request.data.get("description") or request.data.get("body") or "",
+        body=body,
+        general_feedback=body,
         kind=request.data.get("type") or "bug",
     )
     return ok({"feedback": FeedbackSerializer(feedback).data},
@@ -747,27 +782,62 @@ def find_party(request):
 
 
 @api_view(["GET"])
-def get_party(_request):
-    """The open party's menu, as the ordering popup reads it.
+def get_party(request):
+    """The open party, for both the voting popup and the results screen.
 
-    It renders `data.title` and maps over `data.data`, which holds the items
-    (`id`, `item_name`, `party_id`). The popup does `.slice(0, -1)` on that
-    list, dropping the final entry, so the menu carries a trailing sentinel.
+    `data` holds one entry per menu item, each carrying the people who chose
+    it (`employees`) and, so the results table can show who has not voted
+    yet, `pending_Employees` with its odd capital E.
+
+    The voting popup renders `data.slice(0, -1)`, so the list ends with a
+    sentinel it can drop; the results table maps the whole list, which is why
+    that trailing entry shows there as a blank row.
     """
     rows = PartySerializer(
         Party.objects.prefetch_related("items", "orders"), many=True).data
 
-    party = Party.objects.filter(is_open=True).prefetch_related("items").first()
-    items = []
-    title = ""
-    if party is not None:
-        title = party.title
-        items = [{"id": item.id, "item_name": item.name, "party_id": party.id}
-                 for item in party.items.all()]
-        # The popup drops the last element, so give it one to drop.
-        items.append({"id": None, "item_name": "", "party_id": party.id})
+    party = Party.objects.filter(is_open=True).prefetch_related(
+        "items", "orders__employee").first()
+    if party is None:
+        return ok({"title": "", "data": [], "is_close": True, "status": False,
+                   "rows": rows, "count": len(rows)})
 
-    return ok({"title": title, "data": items, "rows": rows, "count": len(rows)})
+    orders = list(party.orders.select_related("employee"))
+    voted_ids = {o.employee_id for o in orders if o.employee_id}
+    pending = [
+        {"id": e.id, "first_name": e.first_name or "",
+         "last_name": e.last_name or "",
+         "employee_name": e.display_name or e.full_name}
+        for e in Employee.objects.filter(is_deleted=False, is_active=True)
+        .exclude(id__in=voted_ids).order_by("first_name")
+    ]
+    pending_block = {"count": len(pending), "rows": pending}
+
+    items = []
+    for item in party.items.all():
+        voters = [
+            {"id": o.employee_id,
+             "employee_name": (o.employee.display_name or o.employee.full_name)
+             if o.employee else "Unknown",
+             "item_id": item.id}
+            for o in orders if o.item_id == item.id
+        ]
+        items.append({
+            "id": item.id, "item_name": item.name, "party_id": party.id,
+            "employees": voters, "count": len(voters),
+        })
+
+    # The trailing entry is where `pending_Employees` lives. The results table
+    # maps that key over every item and concatenates, so only one entry may
+    # carry it — the others must omit it entirely, not send an empty block.
+    # This is also the entry the voting popup drops with `.slice(0, -1)`.
+    items.append({"id": None, "item_name": "", "party_id": party.id,
+                  "employees": [], "count": 0,
+                  "pending_Employees": pending_block})
+
+    return ok({"title": party.title, "data": items,
+               "is_close": not party.is_open, "status": True,
+               "rows": rows, "count": len(rows)})
 
 
 @api_view(["POST"])
@@ -777,8 +847,18 @@ def create_party(request):
         held_on=request.data.get("held_on") or None,
         created_by=me(request),
     )
-    for name in request.data.get("items") or []:
-        label = name.get("name") if isinstance(name, dict) else name
+    # The create form keeps its item boxes in an object keyed by row index
+    # — `{0: "Punjabi thali", 1: ...}` — so iterating it directly yields the
+    # keys, not the names.
+    raw_items = request.data.get("items") or []
+    if isinstance(raw_items, dict):
+        entries = [raw_items[k] for k in sorted(raw_items, key=lambda k: str(k))]
+    else:
+        entries = list(raw_items)
+
+    for entry in entries:
+        label = entry.get("name") if isinstance(entry, dict) else entry
+        label = str(label or "").strip()
         if label:
             PartyItem.objects.create(party=party, name=label)
     return ok({"party": PartySerializer(party).data}, message="Party created successfully.")

@@ -71,3 +71,63 @@ The routes that used to do this are fixed and covered by
 `tests/smoke_authz.py`, but the setting is still the wrong one for anything
 but a laptop: turn `DEBUG=0` before this is reachable by anyone you do not
 trust, and set a real `SECRET_KEY`.
+
+## AskHR and the policy library (22 Dec 2026)
+
+- **Voice needs a secure page.** On plain HTTP served from anything but
+  localhost, Chrome removes `navigator.mediaDevices` altogether: there is no
+  permission to grant and no prompt to accept. Dictation therefore works at
+  `http://localhost:3100` on the server itself, or over TLS via
+  `./run-https.sh`, and the mic button explains this rather than vanishing.
+  The LAN certificate is self-signed, so each person clicks through a warning
+  once per browser — on the API origin as well as the app's, or requests fail
+  with nothing in the console.
+- **Identity documents are write-once for the employee.** Filing an Aadhaar
+  or PAN through the chat or the Documents screen now locks that slot;
+  replacing it needs people access. Free-form "other" attachments are
+  unchanged. This is a deliberate departure from the original app, which let
+  employees overwrite their own identity documents freely.
+- **Section numbering is the document's own.** A policy with no numbered
+  headings still ingests, but can only be cited by name, so answers from it
+  are weaker. Scanned PDFs are rejected rather than silently ingested empty.
+- **The holiday calendar was corrected** to the ten dates published in Leave
+  Policy 2026. It previously held 34 seeded rows that disagreed with the real
+  list — AskHR surfaced the discrepancy itself when asked about January.
+- **The real handbook is silent on several common questions** — working
+  hours, notice period and probation length all defer to the appointment
+  letter or to project requirements. AskHR answers "the handbook says it is
+  in your appointment letter" and logs a gap, which is correct, but means
+  those questions still reach a person.
+
+## Deliberate divergences from the original (22 Dec 2026)
+
+- **Documents can be uploaded from `/document`.** The original disables every
+  upload button on that screen (`window.location.pathname === "/document"`),
+  and the detail screen that would allow it is HR-only — so an ordinary
+  employee could never file their own documents at all. Uploading is enabled
+  here; deleting stays disabled, which matches the write-once lock.
+- **The dashboard drops "Pending Leave requests"**, and orders the employee
+  view My Projects, This Month's Leaves, Today's Absentees.
+- **Technology proficiency is 0-5**, matching the slider. Fixture data had
+  used a 0-100 scale, which pinned every slider at maximum.
+- **Knowledge Transfer is new**, not recovered — the original has no such
+  screen. See `KNOWLEDGE_TRANSFER.md`.
+
+## Uploaded files are served without authentication (23 Dec 2026)
+
+Everything uploaded — identity documents, credential attachments, project
+logos, and now knowledge-transfer documents — is served straight from
+`/media/` by Django with **no permission check**. Anyone who can reach the
+server and knows or guesses a file name can read the bytes, regardless of who
+the record belongs to.
+
+This is how the app has always worked, and the database rows around those
+files *are* properly scoped — a colleague cannot list your documents through
+the API. It is the file URLs that are open.
+
+It matters more now than it did: a knowledge transfer is explicitly a record
+of material one person gave another, and an Aadhaar card was already the worst
+case. Fixing it means serving every upload through a view that checks the same
+permission as the row it hangs off, and switching `MEDIA_URL` to that view.
+That is one change in `core/`, not per-feature work, and it is not done.
+

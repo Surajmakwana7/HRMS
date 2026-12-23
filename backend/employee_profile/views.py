@@ -73,21 +73,31 @@ def document_collection(request):
     """Documents arrive as multipart, so the file has to be pulled off
     `request.FILES` rather than validated as a plain field."""
     if request.method == "DELETE":
-        document = Document.objects.filter(pk=request.data.get("id")).first()
+        document = Document.objects.filter(
+            pk=request.data.get("id"), is_deleted=False).first()
         if document is None:
             return fail("Document not found.", 404)
+        denied = _document_guard(request, document.employee_id, document.document_type)
+        if denied is not None:
+            return denied
         document.is_deleted = True
         document.save(update_fields=["is_deleted", "updatedAt"])
-        return ok(message="Document deleted successfully.")
+        return ok({"deleted_id": document.id},
+                  message="Document deleted successfully.")
 
     employee_id = request.data.get("employee_id")
     if not employee_id:
         return fail("An employee is required.")
 
+    slot = request.data.get("document_type") or "other"
+    denied = _document_guard(request, employee_id, slot)
+    if denied is not None:
+        return denied
+
     uploaded = request.FILES.get("file") or request.FILES.get("document")
     document = Document.objects.create(
         employee_id=employee_id,
-        document_type=request.data.get("document_type") or "other",
+        document_type=slot,
         esic_number=request.data.get("esic_number") or "",
         file=uploaded,
         original_name=getattr(uploaded, "name", "") if uploaded else "",
@@ -101,6 +111,33 @@ DOCUMENT_SLOTS = (
     "aadhar_card", "pan_card", "driving_licence_card", "esic_number",
     "passport_photo", "cheque_photo", "latest_graduation_certificate",
 )
+
+
+def _document_guard(request, employee_id, slot=None):
+    """Return an error response if this viewer may not write this document.
+
+    Two separate rules. Ownership: you write your own documents, or you have
+    people access. The lock: once an identity slot is filled it is frozen to
+    the employee, because an Aadhaar card that its holder can swap silently
+    is not evidence of anything. Replacing one is an HR action.
+
+    Free-form "other" documents are not locked -- they are attachments, not
+    identity, and employees are meant to manage their own.
+    """
+    from core.permissions import employee_of, may_see_employees
+
+    if may_see_employees(request):
+        return None
+
+    viewer = employee_of(request)
+    if viewer is None or viewer.id != int(employee_id):
+        return fail("You may only manage your own documents.", 403)
+
+    if slot in DOCUMENT_SLOTS and Document.objects.filter(
+            employee_id=employee_id, document_type=slot, is_deleted=False).exists():
+        return fail(
+            "That document is already on file. Ask HR to replace it.", 403)
+    return None
 
 
 def _document_url(request, document):
@@ -138,6 +175,9 @@ def document_detail(request, pk):
             live.filter(document_type=document_type).order_by("-id").first()
         if target is None:
             return fail("Document not found.", 404)
+        denied = _document_guard(request, employee_id, target.document_type)
+        if denied is not None:
+            return denied
         target.is_deleted = True
         target.save(update_fields=["is_deleted", "updatedAt"])
         return ok(message="Document deleted successfully.")
@@ -146,6 +186,9 @@ def document_detail(request, pk):
         target = live.filter(pk=request.data.get("id")).first()
         if target is None:
             return fail("Document not found.", 404)
+        denied = _document_guard(request, employee_id, target.document_type)
+        if denied is not None:
+            return denied
         target.is_deleted = True
         target.save(update_fields=["is_deleted", "updatedAt"])
         return ok(message="Document deleted successfully.")
@@ -168,21 +211,6 @@ def document_detail(request, pk):
         })
 
     return ok({"document": document, "otherDocument": other})
-
-    employee_id = request.data.get("employee_id")
-    if not employee_id:
-        return fail("An employee is required.")
-
-    uploaded = request.FILES.get("file") or request.FILES.get("document")
-    document = Document.objects.create(
-        employee_id=employee_id,
-        document_type=request.data.get("document_type") or "other",
-        esic_number=request.data.get("esic_number") or "",
-        file=uploaded,
-        original_name=getattr(uploaded, "name", "") if uploaded else "",
-    )
-    return ok({"document": DocumentSerializer(document).data},
-              message="Document uploaded successfully.")
 
 
 

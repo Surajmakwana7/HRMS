@@ -147,5 +147,47 @@ for label, m, p, body in [
     else:
         ok_n += 1; print(f"  ok   {label} -> {code} (json)")
 
+
+print("-- an employee may not rewrite their own employment terms")
+# This endpoint writes through a ModelSerializer with `exclude`, so every
+# field on Employee was writable by its owner -- `role` included, and roles
+# carry the access flags. A disallowed field is dropped rather than refused,
+# because the Technology screen posts `primary_technology` on every save, so
+# the assertion here is on the side effect, not on the status code.
+_me = call("GET", "getuser", suraj)[1].get("user", {})
+_eid = _me.get("employee_id")
+if not _eid:
+    fail_n += 1; print("  FAIL could not resolve own employee id")
+else:
+    def unchanged(label, field, value, read_as=None):
+        global ok_n, fail_n
+        before = call("GET", f"employee/{_eid}", suraj)[1]
+        before = (before.get("employee") or before).get(read_as or field)
+        call("PUT", f"employee/{_eid}", suraj, {field: value})
+        after = call("GET", f"employee/{_eid}", suraj)[1]
+        after = (after.get("employee") or after).get(read_as or field)
+        if before == after:
+            ok_n += 1; print(f"  ok   {label} ignored (still {after!r})")
+        else:
+            fail_n += 1; print(f"  FAIL {label} TOOK EFFECT: {before!r} -> {after!r}")
+
+    unchanged("self-promotion to Administrator", "role_id", 1, read_as="role_id")
+    unchanged("ending own probation", "in_probation", False)
+    unchanged("changing own employee code", "employee_code", "CEO001")
+    unchanged("backdating own joining date", "date_of_joining", "2015-01-01")
+    unchanged("setting own primary technology", "primary_technology", "MERN-5")
+
+    # The one thing the screen is entitled to write must still work.
+    _before = call("GET", f"employee/{_eid}", suraj)[1]
+    _before = (_before.get("employee") or _before).get("technologies")
+    call("PUT", f"employee/{_eid}", suraj, {"technologies": "Python-5,Django-4"})
+    _after = call("GET", f"employee/{_eid}", suraj)[1]
+    _after = (_after.get("employee") or _after).get("technologies")
+    if _after == "Python-5,Django-4":
+        ok_n += 1; print("  ok   own technologies still writable")
+    else:
+        fail_n += 1; print(f"  FAIL technologies not saved: {_after!r}")
+    call("PUT", f"employee/{_eid}", suraj, {"technologies": _before})
+
 print(f"\n=== authz: {ok_n} ok, {fail_n} failed ===")
 raise SystemExit(1 if fail_n else 0)

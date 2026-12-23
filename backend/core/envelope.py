@@ -32,7 +32,15 @@ def ok(payload=None, message=None, **extra):
 
 
 def fail(message, code=http_status.HTTP_400_BAD_REQUEST):
-    return Response({"status": False, "error": {"message": message}}, status=code)
+    """A failure the client can show.
+
+    The message goes out twice. Screens that read the raw body — the toast
+    middleware, for one — take `error.message`. Screens that read it through
+    the redux layer get the whole body wrapped as `state.error`, so for them
+    `error.message` resolves to this top-level `message` instead.
+    """
+    return Response({"status": False, "message": message,
+                     "error": {"message": message}}, status=code)
 
 
 def exception_handler(exc, context):
@@ -60,7 +68,9 @@ def exception_handler(exc, context):
     else:
         message = str(detail)
 
-    response.data = {"status": False, "error": {"message": message}}
+    # Same two depths as `fail()` — see its docstring.
+    response.data = {"status": False, "message": message,
+                     "error": {"message": message}}
     return response
 
 

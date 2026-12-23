@@ -13,6 +13,7 @@ from rest_framework.decorators import api_view
 
 from accounts.models import Employee
 from core.envelope import fail, ok
+from core.permissions import may_see_employees
 
 from .models import (
     DIRECTION_IN,
@@ -363,6 +364,11 @@ def employee_punch_detail(request):
     if emp_code:
         employee = Employee.objects.filter(
             Q(easy_time_id=str(emp_code)) | Q(employee_code=str(emp_code))).first()
+        # `emp_code` names somebody; without people access the only record
+        # you may read through it is your own.
+        if (employee is not None and employee != me(request)
+                and not may_see_employees(request)):
+            return fail("You may only view your own attendance.", 403)
     if employee is None:
         employee = me(request)
     if employee is None:
