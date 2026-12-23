@@ -62,9 +62,9 @@ const useStyles = makeStyles((theme) => ({
   drawerPaper: {
     width: ({ open }) => (open ? MaxDrawerWidth : MinDrawerWidth),
     border: 0,
-    borderRadius: "0 24px 24px 0",
-    background: "var(--gradient-sidebar)",
-    color: "rgb(var(--color-white))",
+    borderRight: "1px solid rgb(var(--color-border))",
+    background: "rgb(var(--color-surface))",
+    color: "rgb(var(--color-text))",
     boxShadow: "none",
     transition: "all .5s ease-in-out",
     overflow: "hidden",
@@ -104,11 +104,10 @@ const useStyles = makeStyles((theme) => ({
       borderRadius: 12,
       "& .MuiListItemIcon-root": { color: "inherit" },
       "& .MuiIcon-root, & .MuiSvgIcon-root": { fill: "currentColor" },
-      "&:hover": { background: "rgb(var(--color-white) / 0.1)" },
+      "&:hover": { background: "rgb(var(--color-text) / 0.06)" },
       "&.Mui-selected, &.Mui-selected:hover": {
-        background: "rgb(var(--color-white))",
-        color: "rgb(var(--color-sidebar))",
-        boxShadow: "0 4px 12px rgb(var(--color-black) / 0.3)",
+        background: "rgb(var(--color-primary-soft))",
+        color: "rgb(var(--color-link))",
         "& .MuiTypography-root": { fontWeight: 600 },
       },
     },
@@ -469,7 +468,7 @@ function MainDrawer(props) {
                 {groupMenu(menuItems).map(([label, group]) => (
                   <React.Fragment key={label}>
                     {open && (
-                      <p className="m-0 px-4 pb-1 pt-4 text-xs font-semibold text-[rgb(var(--color-sidebar-label))]">{label}</p>
+                      <p className="m-0 px-4 pb-1 pt-4 text-xs font-semibold text-[rgb(var(--color-muted))]">{label}</p>
                     )}
                     {group.map((menu) => (
                   <>

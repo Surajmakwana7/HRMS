@@ -322,7 +322,25 @@ const DashboardDefault = () => {
           )}
         {userData?.data?.user?.only_employee_view && (
           <>
-            {dashBoardData?.data?.count?.leaveCountPersonal > 0 && (
+            <Grid
+              onClick={() => !dashBoardData.loading && navigate("/projects")}
+              item
+              xs={12}
+              sm={6}
+              md={4}
+              lg={3}
+            >
+              <AppWidgetSummary
+                hint="View my projects"
+                tone="card-blue"
+                title="My Projects"
+                total={dashBoardData?.data?.count?.projectCountPersonal}
+                icon={<FactCheckOutlinedIcon />}
+                loading={dashBoardData.loading}
+              />
+            </Grid>
+            {/* No Leave page during probation, so no card either. */}
+            {!user.in_probation && (
               <Grid
                 onClick={() => !dashBoardData.loading && navigate("/leave")}
                 item

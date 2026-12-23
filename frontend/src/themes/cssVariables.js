@@ -1,5 +1,5 @@
 import { darken, decomposeColor, getContrastRatio, hexToRgb, lighten } from "@mui/material/styles";
-import { BARS, BASE, EVA, GRADIENT, MODES, PRIMARY, SIDEBAR, SIDEBAR_LABEL, TILES, TONES } from "./colors";
+import { BARS, BASE, EVA, GRADIENT, MODES, PRIMARY, SIDEBAR, TILES, TONES } from "./colors";
 
 // "#6531D1" -> "101 49 209", so callers can add opacity: rgb(var(--x) / 0.5)
 const channels = (color) =>
@@ -37,8 +37,6 @@ export const buildCssVariables = (mode, primary = PRIMARY) => {
     panel,
     "on-panel": dark ? BASE.white : textOn(primary),
     accent: GRADIENT[1],
-    sidebar: SIDEBAR[0],
-    "sidebar-label": SIDEBAR_LABEL,
     white: BASE.white,
     black: BASE.black,
   };

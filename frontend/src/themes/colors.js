@@ -13,13 +13,12 @@ export const PRIMARY = "#E27534";
 export const GRADIENT = ["#C45E1A", "#A84E14"];
 
 /**
- * The sidebar, login panel and leave table headers, top to bottom, in both modes.
+ * The login panel and leave table headers, top to bottom, in both modes.
  * White text must stay readable on both ends.
  */
 export const SIDEBAR = ["#C45E1A", "#A84E14"]; // orange
-/** EVA's button and panel: its own colour, not the sidebar's. */
+/** EVA's button and panel: its own colour, not SIDEBAR's. */
 export const EVA = ["#C4501C", "#AE2D24"]; // orange-red
-export const SIDEBAR_LABEL = "#FFFFFF";
 
 /** Number tiles, by the `card-*` class that uses them. White text must stay readable on both ends. */
 export const TILES = {

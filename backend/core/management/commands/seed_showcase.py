@@ -21,12 +21,14 @@ from attendance.models import Punch
 from employee_profile.models import BankDetail
 from inventory.models import Asset, AssetModel, Brand, Item, Supplier
 from knowledge.models import KnowledgeTransfer
-from leave.models import ExcelLeaveRow, ExcelLeaveUpload, Holiday
-from leave.views import LEDGER_FIELDS, _parse_workbook
+from leave.balance import financial_year_of, recompute
+from leave.models import (STATUS_APPROVED, STATUS_REQUEST, TYPE_FULLDAY, ExcelLeaveRow,
+                          ExcelLeaveUpload, Holiday, Leave, LeaveDate)
+from leave.views import LEDGER_FIELDS, _parse_workbook, _sync_balance
 from projects.models import Label, Project
 from timesheet.models import Timesheet, TimesheetEntry
 from workspace.models import (Credential, CredentialPin, CredentialShare, Feedback,
-                              Handover, Incident, Release)
+                              Handover, Incident, Notification, Release)
 
 HOLIDAYS = [("Makar Sankranti", 1, 14), ("Republic Day", 1, 26), ("Independence Day", 8, 15),
             ("Gandhi Jayanti", 10, 2), ("Christmas Day", 12, 25)]
@@ -75,6 +77,8 @@ class Command(BaseCommand):
         self.technologies()
         self.transfers()
         self.punches()
+        with transaction.atomic():
+            self.staff()
         self.stdout.write(self.style.SUCCESS("Demo data ready."))
 
     def holidays(self):
@@ -251,3 +255,96 @@ class Command(BaseCommand):
             if not Punch.objects.filter(employee=person, punched_at__gte=start).exists():
                 Punch.objects.create(employee=person, direction="in", punched_at=came_in,
                                      device_type="web")
+
+    def staff(self):
+        """Something on every page for each plain employee, only where it is missing."""
+        holidays = set(Holiday.objects.values_list("date", flat=True))
+        first = self.today.replace(day=1)
+        next_month = (first + timedelta(days=32)).replace(day=1)
+        last_month = first - timedelta(days=1)
+
+        def workdays(start, end):
+            days = (start + timedelta(days=n) for n in range((end - start).days))
+            return [d for d in days if d.weekday() < 5 and d not in holidays]
+
+        staff = [e for e in self.people.values() if e.role and e.role.only_employee_view]
+        for number, person in enumerate(staff):
+            leaves = Leave.objects.filter(employee=person, is_deleted=False)
+            coming = workdays(self.today + timedelta(days=1), next_month)
+            if coming and not leaves.filter(leave_status=STATUS_APPROVED, leave_date__gte=first,
+                                            leave_date__lt=next_month).exists():
+                self.leave(person, coming[-1 - number % len(coming)], STATUS_APPROVED,
+                           "Year-end family trip")
+            if not leaves.filter(leave_status=STATUS_REQUEST).exists():
+                later = workdays(next_month + timedelta(days=5), next_month + timedelta(days=25))
+                self.leave(person, later[number % len(later)], STATUS_REQUEST, "Personal work")
+            recompute(person, financial_year_of(self.today))
+
+            self.month_sheet(person, workdays(first, self.today)[-8:], "draft")
+            self.month_sheet(person, workdays(last_month.replace(day=1), first)[-8:], "submitted")
+
+            if not Asset.objects.filter(assigned_to=person).exists():
+                sample = Asset.objects.filter(asset_code="AST-001").first()
+                if sample:
+                    Asset.objects.get_or_create(
+                        asset_code=f"AST-E{person.id:03d}",
+                        defaults=dict(
+                            title=sample.title, serial_number=f"DEMOE{person.id:04d}",
+                            brand=sample.brand, item=sample.item, model=sample.model,
+                            supplier=sample.supplier, purchase_price=sample.purchase_price,
+                            final_price=sample.final_price, location=sample.location,
+                            purchase_date=sample.purchase_date,
+                            warranty_end_date=sample.warranty_end_date,
+                            assigned_to=person, assigned_at=self.today, status="inuse"))
+
+            sample = Handover.objects.filter(employee=self.people["vivek"],
+                                             is_deleted=False).first()
+            if sample and not Handover.objects.filter(handover_to=person).exists():
+                Handover.objects.create(
+                    employee=sample.employee, handover_to=person, project=sample.project,
+                    title=sample.title, notes=sample.notes, is_submit=True)
+
+            if not KnowledgeTransfer.objects.filter(
+                    to_employee=person, status__in=["requested", "accepted"]).exists():
+                KnowledgeTransfer.objects.create(
+                    from_employee=self.people["priya"], to_employee=person,
+                    title="How we release to production", topic="Release process",
+                    status="requested", summary="Sample transfer for the demo.")
+
+            if not Notification.objects.filter(employee=person).exists():
+                Notification.objects.create(
+                    employee=person, title="Timesheet reminder",
+                    body="Please submit this month's timesheet.", link="/timesheet")
+
+    def leave(self, person, day, status, reason):
+        leave = Leave.objects.create(employee=person, leave_date=day, to_date=day,
+                                     reason=reason, leave_status=status)
+        LeaveDate.objects.create(
+            leave=leave, date=day, requested_leave_type=TYPE_FULLDAY,
+            approved_leave_type=TYPE_FULLDAY if status == STATUS_APPROVED else None)
+        if status == STATUS_APPROVED:
+            _sync_balance(leave)
+
+    def month_sheet(self, person, days, status):
+        """Fill a month's sheet up to a few rows; a sheet already sent is left alone."""
+        if not days:
+            return
+        sheet, made = Timesheet.objects.get_or_create(
+            employee=person, year=days[0].year, month=days[0].month)
+        if not made and (sheet.status != "draft" or sheet.entries.count() >= 5):
+            return
+        away = set(LeaveDate.objects.filter(
+            leave__employee=person, leave__is_deleted=False,
+            leave__leave_status=STATUS_APPROVED).values_list("date", flat=True))
+        taken = set(sheet.entries.values_list("date", flat=True)) | away
+        link = person.project_memberships.first()
+        for number, day in enumerate(days):
+            if day not in taken:
+                TimesheetEntry.objects.create(
+                    timesheet=sheet, date=day, hours=6 + number % 3,
+                    project=link.project if link else None, work_type="Development",
+                    task_title=["Build screens", "Fix review comments",
+                                "Test the release"][number % 3])
+        if made and status == "submitted":
+            sheet.status, sheet.submitted_at = status, timezone.now() - timedelta(days=2)
+            sheet.save()
