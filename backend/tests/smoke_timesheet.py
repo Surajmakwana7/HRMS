@@ -1,10 +1,10 @@
 """Timesheets: the month lifecycle, and the locks around it.
 
-The whole value of a timesheet is that a submitted month stops moving, so
-most of what is probed here is a write that should be refused: after
-submission, after approval, by somebody else, by HR writing hours for an
-employee, by an employee approving themselves. Every one is a real HTTP call,
-because the UI hiding a button has never been a boundary.
+Nobody approves a timesheet -- the employee shares the finished month with HR
+and can take it back to fix it. So what is probed here is mostly a write that
+should be refused: while the month is shared, by somebody else, or by HR
+writing an employee's hours for them. Every one is a real HTTP call, because
+the UI hiding a button has never been a boundary.
 
 Fixtures are a throwaway employee and the year 2031, which nobody works in,
 so the teardown can delete by year without touching real data.
@@ -241,12 +241,10 @@ try:
             f"timesheet-entry/{eid}", outsider, {"hours": 9})
     refused("another employee cannot delete its entries", "DELETE",
             f"timesheet-entry/{eid}", outsider)
-    refused("an ordinary employee cannot review a sheet", "PUT",
-            f"timesheet-review/{sid}", outsider, {"action": "approve"})
-    refused("an employee cannot approve their own sheet", "PUT",
-            f"timesheet-review/{sid}", suraj, {"action": "approve"})
-    refused("an employee cannot reopen their own sheet", "PUT",
-            f"timesheet-reopen/{sid}", suraj)
+    refused("another employee cannot share it", "PUT",
+            f"timesheet-share/{sid}", outsider)
+    refused("HR cannot share an employee's sheet for them", "PUT",
+            f"timesheet-share/{sid}", admin)
     rows = call("GET", "timesheet/", outsider)[1].get("rows", [])
     check("another employee's list does not contain it",
           not any(r["id"] == sid for r in rows))
@@ -255,78 +253,71 @@ try:
           not any(r["id"] == sid for r in scoped))
 
     # ------------------------------------------------------------- lifecycle
-    code, res = call("PUT", f"timesheet-submit/{sid}", suraj)
+    code, res = call("PUT", f"timesheet-share/{sid}", suraj)
     sheet = res.get("timesheet") or {}
-    check("a month can be submitted", code == 200
-          and sheet.get("status") == "submitted", f"-> {code} {res}")
-    check("submission is timestamped", bool(sheet.get("submitted_at")))
-    check("a submitted sheet is no longer editable",
+    check("a month can be shared with HR", code == 200
+          and sheet.get("status") == "shared", f"-> {code} {res}")
+    check("sharing is timestamped", bool(sheet.get("shared_at")))
+    check("a shared sheet is no longer editable",
           sheet.get("can_edit") is False)
+    check("but it can be taken back", sheet.get("can_unshare") is True)
 
-    refused("a submitted month refuses new entries", "POST",
+    refused("a shared month refuses new entries", "POST",
             "timesheet-entry", suraj,
             {"date": D2, "task_title": "Sneaking it in", "hours": 1})
-    refused("a submitted month refuses edits to old entries", "PUT",
+    refused("a shared month refuses edits to old entries", "PUT",
             f"timesheet-entry/{eid}", suraj, {"hours": 8})
-    refused("a submitted month cannot be submitted again", "PUT",
-            f"timesheet-submit/{sid}", suraj)
-    refused("a submitted month cannot be deleted", "DELETE", "timesheet",
+    refused("a shared month refuses a note change", "PUT",
+            f"timesheet/{sid}", suraj, {"note": "second thoughts"})
+    refused("a shared month cannot be shared again", "PUT",
+            f"timesheet-share/{sid}", suraj)
+    refused("a shared month cannot be deleted", "DELETE", "timesheet",
             suraj, {"id": sid})
 
-    # HR sees it waiting, and only HR can act on it.
+    # HR gets the month, and gets to do nothing to it but read.
     all_rows = call("GET", "timesheet/?scope=all", admin)[1].get("rows", [])
-    check("HR sees the submitted sheet", any(r["id"] == sid for r in all_rows))
+    check("HR sees the shared sheet", any(r["id"] == sid for r in all_rows))
     hr_row = [r for r in all_rows if r["id"] == sid]
-    check("HR may review it", hr_row and hr_row[0]["can_review"] is True)
     check("HR may not edit it", hr_row and hr_row[0]["can_edit"] is False)
+    check("HR may not take it back either",
+          hr_row and hr_row[0]["can_unshare"] is False)
+    refused("HR cannot unshare an employee's sheet", "PUT",
+            f"timesheet-unshare/{sid}", admin)
     summary = call("GET", "timesheet-summary", admin)[1].get("summary", {})
-    check("the review queue is counted for HR",
-          summary.get("awaiting_review", 0) >= 1, summary)
+    check("shared sheets are counted for HR",
+          summary.get("shared_with_hr", 0) >= 1, summary)
 
-    code, res = call("PUT", f"timesheet-review/{sid}", admin,
-                     {"action": "reject", "note": "Add the incident hours."})
-    sheet = res.get("timesheet") or {}
-    check("HR can send a sheet back", code == 200
-          and sheet.get("status") == "rejected", f"-> {code} {res}")
-    check("the reason comes back with it",
-          sheet.get("review_note") == "Add the incident hours.")
-    # Read back as the employee, not as HR: `can_edit` answers "may the
-    # caller edit this", and the answer for HR is always no.
-    mine = (call("GET", f"timesheet/{sid}", suraj)[1].get("timesheet") or {})
-    check("a rejected sheet is editable again by its owner",
-          mine.get("can_edit") is True, mine.get("can_edit"))
-    check("but still not by HR", sheet.get("can_edit") is False)
-
-    bell = call("GET", "get-all-notification/", suraj)[1]
+    # The notification is the whole delivery mechanism now that there is no
+    # approval queue to look at.
+    bell = call("GET", "get-all-notification/", admin)[1]
     titles = [r.get("title", "") for r in bell.get("all_notification", {}).get("rows", [])]
-    check("the employee was told", any("timesheet" in t.lower() for t in titles),
-          titles[:4])
+    check("HR was told it was shared",
+          any("shared a timesheet" in t.lower() for t in titles), titles[:4])
+
+    # -------------------------------------------------- taking it back
+    code, res = call("PUT", f"timesheet-unshare/{sid}", suraj)
+    sheet = res.get("timesheet") or {}
+    check("the owner can take it back", code == 200
+          and sheet.get("status") == "draft", f"-> {code} {res}")
+    check("the share timestamp is cleared", sheet.get("shared_at") is None)
+    check("it is editable again", sheet.get("can_edit") is True)
+    refused("a draft cannot be taken back", "PUT",
+            f"timesheet-unshare/{sid}", suraj)
 
     code, res = call("POST", "timesheet-entry", suraj,
                      {"date": D2, "task_title": "Incident 4412", "hours": 3})
-    check("a rejected month accepts the fix", code == 200
+    check("a month taken back accepts the fix", code == 200
           and (res.get("entry") or {}).get("id"), f"-> {code} {res}")
-
-    call("PUT", f"timesheet-submit/{sid}", suraj)
-    code, res = call("PUT", f"timesheet-review/{sid}", admin, {"action": "approve"})
-    check("HR can approve it",
-          (res.get("timesheet") or {}).get("status") == "approved", res)
-    refused("an approved sheet refuses new entries", "POST", "timesheet-entry",
-            suraj, {"date": D2, "task_title": "After the fact", "hours": 1})
-    refused("an approved sheet cannot be reviewed again", "PUT",
-            f"timesheet-review/{sid}", admin, {"action": "reject"})
-    refused("review needs a real action", "PUT", f"timesheet-review/{sid}",
-            admin, {"action": "shrug"})
-
-    code, res = call("PUT", f"timesheet-reopen/{sid}", admin)
-    check("HR can reopen an approved sheet",
-          (res.get("timesheet") or {}).get("status") == "draft", res)
+    code, res = call("PUT", f"timesheet-share/{sid}", suraj)
+    check("and can be shared again",
+          (res.get("timesheet") or {}).get("status") == "shared", res)
+    call("PUT", f"timesheet-unshare/{sid}", suraj)
 
     # --------------------------------------------------------------- delete
     code, res = call("POST", "timesheet", suraj, {"year": Y, "month": 7})
     july = (res.get("timesheet") or {}).get("id")
-    refused("an empty month cannot be submitted", "PUT",
-            f"timesheet-submit/{july}", suraj)
+    refused("an empty month cannot be shared", "PUT",
+            f"timesheet-share/{july}", suraj)
     code, res = call("DELETE", "timesheet", suraj, {"id": july})
     check("an empty draft can be deleted",
           code == 200 and res.get("deleted_id") == july, f"-> {code} {res}")

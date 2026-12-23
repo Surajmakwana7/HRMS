@@ -180,14 +180,13 @@ class Command(BaseCommand):
     def release(self):
         Release.objects.create(
             version="1.0", title="Welcome to eHR", release_date=self.today,
-            features=["HR can approve timesheets", "Policy library for EVA"],
+            features=["Share your timesheet with HR", "Policy library for EVA"],
             bug_fixes=["Leave report upload works", "Handover answers are saved"])
 
     def timesheets(self):
         first = self.today.replace(day=1)
         last_month = first - timedelta(days=1)
-        for who, status in [("kavya", "submitted"), ("rohan", "submitted"),
-                            ("meera", "submitted"), ("arjun", "approved")]:
+        for who in ("kavya", "rohan", "meera", "arjun"):
             person = self.people[who]
             sheet, made = Timesheet.objects.get_or_create(
                 employee=person, year=last_month.year, month=last_month.month)
@@ -202,10 +201,8 @@ class Command(BaseCommand):
                         project=link.project if link else None, work_type="Development",
                         task_title=["Build screens", "Fix review comments",
                                     "Test the release"][offset % 3])
-            sheet.status = status
-            sheet.submitted_at = timezone.now() - timedelta(days=2)
-            if status == "approved":
-                sheet.reviewed_by, sheet.reviewed_at = self.people["admin"], timezone.now()
+            sheet.status = Timesheet.SHARED
+            sheet.shared_at = timezone.now() - timedelta(days=2)
             sheet.save()
 
     def leave_report(self):
@@ -280,8 +277,8 @@ class Command(BaseCommand):
                 self.leave(person, later[number % len(later)], STATUS_REQUEST, "Personal work")
             recompute(person, financial_year_of(self.today))
 
-            self.month_sheet(person, workdays(first, self.today)[-8:], "draft")
-            self.month_sheet(person, workdays(last_month.replace(day=1), first)[-8:], "submitted")
+            self.month_sheet(person, workdays(first, self.today)[-8:], Timesheet.DRAFT)
+            self.month_sheet(person, workdays(last_month.replace(day=1), first)[-8:], Timesheet.SHARED)
 
             if not Asset.objects.filter(assigned_to=person).exists():
                 sample = Asset.objects.filter(asset_code="AST-001").first()
@@ -331,7 +328,7 @@ class Command(BaseCommand):
             return
         sheet, made = Timesheet.objects.get_or_create(
             employee=person, year=days[0].year, month=days[0].month)
-        if not made and (sheet.status != "draft" or sheet.entries.count() >= 5):
+        if not made and (sheet.status != Timesheet.DRAFT or sheet.entries.count() >= 5):
             return
         away = set(LeaveDate.objects.filter(
             leave__employee=person, leave__is_deleted=False,
@@ -345,6 +342,6 @@ class Command(BaseCommand):
                     project=link.project if link else None, work_type="Development",
                     task_title=["Build screens", "Fix review comments",
                                 "Test the release"][number % 3])
-        if made and status == "submitted":
-            sheet.status, sheet.submitted_at = status, timezone.now() - timedelta(days=2)
+        if made and status == Timesheet.SHARED:
+            sheet.status, sheet.shared_at = status, timezone.now() - timedelta(days=2)
             sheet.save()

@@ -25,7 +25,6 @@ class TimesheetEntrySerializer(serializers.ModelSerializer):
 
 class TimesheetSerializer(serializers.ModelSerializer):
     employee = EmployeeBriefSerializer(read_only=True)
-    reviewed_by = EmployeeBriefSerializer(read_only=True)
     period_label = serializers.CharField(read_only=True)
     total_hours = serializers.SerializerMethodField()
     entry_count = serializers.SerializerMethodField()
@@ -34,16 +33,15 @@ class TimesheetSerializer(serializers.ModelSerializer):
     # buttons with these; the views enforce the same rules independently.
     is_mine = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
-    can_submit = serializers.SerializerMethodField()
-    can_review = serializers.SerializerMethodField()
+    can_share = serializers.SerializerMethodField()
+    can_unshare = serializers.SerializerMethodField()
 
     class Meta:
         model = Timesheet
         fields = ["id", "employee", "employee_id", "year", "month",
-                  "period_label", "status", "note", "submitted_at",
-                  "reviewed_at", "reviewed_by", "review_note",
+                  "period_label", "status", "note", "shared_at",
                   "total_hours", "entry_count", "days_logged",
-                  "is_mine", "can_edit", "can_submit", "can_review",
+                  "is_mine", "can_edit", "can_share", "can_unshare",
                   "createdAt", "updatedAt"]
 
     def _entries(self, obj):
@@ -70,8 +68,10 @@ class TimesheetSerializer(serializers.ModelSerializer):
     def get_can_edit(self, obj):
         return self.get_is_mine(obj) and obj.is_editable
 
-    def get_can_submit(self, obj):
+    def get_can_share(self, obj):
         return self.get_can_edit(obj) and len(self._entries(obj)) > 0
 
-    def get_can_review(self, obj):
-        return bool(self.context.get("is_hr") and obj.status == Timesheet.SUBMITTED)
+    def get_can_unshare(self, obj):
+        # Taking it back is the escape hatch that makes freezing safe: there
+        # is no approver to ask, so the owner has to be able to reopen it.
+        return self.get_is_mine(obj) and obj.status == Timesheet.SHARED

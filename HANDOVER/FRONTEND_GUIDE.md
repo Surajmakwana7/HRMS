@@ -170,6 +170,11 @@ Two things that are not like the rest of the app:
   bytes are not under `/media/` at all — see `docs/SALARY_SLIPS.md`. Do not
   "simplify" it into a static URL; there is nothing at one.
 
+Salary-slip amounts render as `••••••` behind a per-row eye toggle, and the
+reveal is cleared whenever the list is refetched. It is a shoulder-surfing
+guard, not access control: the API still sends the numbers to whoever is
+entitled to the row.
+
 The timesheet's add-entry call sends `return: "sheet"`, which asks the server
 for the whole month back so the day groups re-render from one response. Drop
 it and you need a refetch after every line.

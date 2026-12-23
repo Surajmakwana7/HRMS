@@ -15,6 +15,8 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
@@ -34,6 +36,11 @@ import { Initials } from "pages/dashboard/Panels";
 import StatusPill from "pages/KnowledgeTransfer/StatusPill";
 import PublishSlipDialog from "./PublishSlipDialog";
 
+// Pay is covered up until somebody asks for it. Salary is the one figure on
+// any of these screens that a colleague walking past should not read off a
+// shoulder, and the eye is per row: revealing March does not reveal April.
+const MASK = "••••••";
+
 const nameOf = (employee) =>
   employee?.name ||
   `${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() ||
@@ -51,6 +58,16 @@ export default function SalarySlips() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [employees, setEmployees] = useState([]);
   const [withdrawing, setWithdrawing] = useState(null);
+  const [revealed, setRevealed] = useState(() => new Set());
+
+  const toggleReveal = (id) =>
+    setRevealed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const amount = (slip, field) => (revealed.has(slip.id) ? money(slip[field]) : MASK);
 
   const isHr = Boolean(summary.is_hr);
 
@@ -63,6 +80,9 @@ export default function SalarySlips() {
       ]);
       setRows(list?.rows ?? []);
       setSummary(counts?.summary ?? {});
+      // A reveal is for the moment it was asked for: reloading the list
+      // covers the figures again rather than carrying the reveal over.
+      setRevealed(new Set());
     } catch {
       setRows([]);
     } finally {
@@ -124,6 +144,15 @@ export default function SalarySlips() {
       name={`${slip.period_label} slip`}
       actions={[
         {
+          label: revealed.has(slip.id) ? "Hide amounts" : "Show amounts",
+          icon: revealed.has(slip.id) ? (
+            <VisibilityOffOutlinedIcon fontSize="small" />
+          ) : (
+            <VisibilityOutlinedIcon fontSize="small" />
+          ),
+          onClick: () => toggleReveal(slip.id),
+        },
+        {
           label: "Download",
           icon: <FileDownloadOutlinedIcon fontSize="small" />,
           onClick: () => downloadSalarySlip(slip),
@@ -145,8 +174,8 @@ export default function SalarySlips() {
           <h1 className="m-0 text-2xl font-bold leading-tight tracking-tight">Salary slips</h1>
           <p className="m-0 mt-1.5 text-base text-muted">
             {isHr
-              ? "Every slip shared with an employee, and whether they have confirmed receipt."
-              : "Your salary slips, month by month. Mark each one received so HR knows it reached you."}
+              ? "Every slip shared with an employee, and whether they have confirmed receipt. Amounts are hidden until you tap the eye."
+              : "Your salary slips, month by month. Amounts are hidden until you tap the eye. Mark each one received so HR knows it reached you."}
           </p>
         </div>
         {isHr && (
@@ -219,7 +248,7 @@ export default function SalarySlips() {
                     <p className="m-0 text-base font-semibold">{slip.period_label}</p>
                     {isHr && <p className="m-0 text-sm">{nameOf(slip.employee)}</p>}
                     <p className="m-0 mt-0.5 text-sm text-muted">
-                      Net pay {money(slip.net_pay)}
+                      Net pay {amount(slip, "net_pay")}
                     </p>
                     {slip.note && (
                       <p className="m-0 mt-0.5 break-words text-sm text-muted">{slip.note}</p>
@@ -266,10 +295,10 @@ export default function SalarySlips() {
                         </span>
                       </TableCell>
                     ) : null}
-                    <TableCell align="right">{money(slip.gross_pay)}</TableCell>
-                    <TableCell align="right">{money(slip.deductions)}</TableCell>
+                    <TableCell align="right">{amount(slip, "gross_pay")}</TableCell>
+                    <TableCell align="right">{amount(slip, "deductions")}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 600 }}>
-                      {money(slip.net_pay)}
+                      {amount(slip, "net_pay")}
                     </TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>
                       {slip.published_at ? moment(slip.published_at).format("DD MMM YYYY") : "—"}

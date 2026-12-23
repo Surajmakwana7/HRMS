@@ -281,9 +281,8 @@ urlpatterns = [
     path("timesheet-summary", ts.timesheet_summary),
     path("timesheet-entry", ts.timesheet_entry_collection),
     path("timesheet-entry/<int:pk>", ts.timesheet_entry_detail),
-    path("timesheet-submit/<int:pk>", ts.timesheet_submit),
-    path("timesheet-review/<int:pk>", ts.timesheet_review),
-    path("timesheet-reopen/<int:pk>", ts.timesheet_reopen),
+    path("timesheet-share/<int:pk>", ts.timesheet_share),
+    path("timesheet-unshare/<int:pk>", ts.timesheet_unshare),
     path("timesheet-export/<int:pk>", ts.timesheet_export),
 
     # -------------------------------------------------- salary slips

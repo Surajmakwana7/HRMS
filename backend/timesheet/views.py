@@ -1,8 +1,9 @@
 """Timesheet endpoints.
 
 The access rule in one line: **a timesheet belongs to the employee named on
-it.** They read and write their own; people access (HR) reads everybody's and
-is the only side that may approve, reject or reopen one. Nobody else sees a
+it.** They read and write their own and decide when to share it with HR;
+people access (HR) reads everybody's and writes nothing. There is no approval
+step, so there is nothing for HR to do here but read. Nobody else sees a
 sheet exists at all — an unauthorised id is a 404, not a 403, because whether
 a colleague logged hours in March is not the caller's business.
 
@@ -43,7 +44,7 @@ def _context(request):
 
 def _sheets(request):
     base = Timesheet.objects.filter(is_deleted=False).select_related(
-        "employee", "reviewed_by").prefetch_related("entries")
+        "employee").prefetch_related("entries")
     if may_see_employees(request) and request.query_params.get("scope") == "all":
         return base
     viewer = employee_of(request)
@@ -55,7 +56,7 @@ def _sheets(request):
 def _get_sheet(request, pk, for_write=False):
     """The sheet, or the reason it is not available."""
     sheet = Timesheet.objects.filter(pk=as_id(pk), is_deleted=False).select_related(
-        "employee", "reviewed_by").prefetch_related("entries").first()
+        "employee").prefetch_related("entries").first()
     if sheet is None:
         return None, fail("Timesheet not found.", 404)
     viewer = employee_of(request)
@@ -63,7 +64,7 @@ def _get_sheet(request, pk, for_write=False):
     if not mine and not may_see_employees(request):
         return None, fail("Timesheet not found.", 404)
     if for_write and not mine:
-        # HR reviews sheets; it does not write somebody's hours for them.
+        # HR reads sheets; it does not write somebody's hours for them.
         return None, fail("Only the employee can change their own timesheet.", 403)
     return sheet, None
 
@@ -129,9 +130,21 @@ def _days(sheet, entries):
             for day, rows in sorted(buckets.items())]
 
 
-def _notify(employee_id, title, body):
-    Notification.objects.create(employee_id=employee_id, title=title, body=body,
-                                link="/timesheet")
+def _notify_hr(title, body):
+    """Tell the people who can actually read it that a month landed.
+
+    Resolved from the role flags rather than a hard-coded list, so a new HR
+    account is included the day it is created.
+    """
+    from accounts.models import Employee
+
+    recipients = Employee.objects.filter(is_deleted=False).filter(
+        Q(user__is_admin=True) | Q(role__is_access_to_employee=True)
+        | Q(role__is_super_role=True)).distinct()
+    Notification.objects.bulk_create([
+        Notification(employee_id=person.id, title=title, body=body,
+                     link="/timesheet")
+        for person in recipients])
 
 
 def _name(employee):
@@ -172,8 +185,12 @@ def timesheet_summary(request):
     """Counts and hours for the page's header chips."""
     viewer = employee_of(request)
     if viewer is None:
-        return ok({"summary": {}, "months": 0, "draft": 0, "submitted": 0,
-                   "approved": 0, "hours_this_month": 0, "awaiting_review": 0})
+        # Same keys as the real thing, zeroed. A caller with no employee
+        # record is rare, but a summary that changes shape depending on who
+        # asks makes the screen branch on something it should not have to.
+        empty = {"months": 0, "draft": 0, "shared": 0, "hours_this_month": 0,
+                 "current_month_id": None, "shared_with_hr": 0}
+        return ok({"summary": empty, **empty})
 
     mine = Timesheet.objects.filter(employee=viewer, is_deleted=False)
     today = timezone.localdate()
@@ -185,15 +202,13 @@ def timesheet_summary(request):
     summary = {
         "months": mine.count(),
         "draft": mine.filter(status=Timesheet.DRAFT).count(),
-        "submitted": mine.filter(status=Timesheet.SUBMITTED).count(),
-        "approved": mine.filter(status=Timesheet.APPROVED).count(),
-        "rejected": mine.filter(status=Timesheet.REJECTED).count(),
+        "shared": mine.filter(status=Timesheet.SHARED).count(),
         "hours_this_month": hours,
         "current_month_id": current.id if current else None,
         # Only meaningful for HR; zero for everyone else rather than absent,
         # so the chip row does not have to branch on the role.
-        "awaiting_review": (Timesheet.objects.filter(
-            is_deleted=False, status=Timesheet.SUBMITTED).count()
+        "shared_with_hr": (Timesheet.objects.filter(
+            is_deleted=False, status=Timesheet.SHARED).count()
             if may_see_employees(request) else 0),
     }
     return ok({"summary": summary, **summary})
@@ -216,7 +231,7 @@ def timesheet_collection(request):
         if error:
             return error
         if sheet.status != Timesheet.DRAFT:
-            return fail("Only a draft timesheet can be deleted.", 400)
+            return fail("Take it back from HR before deleting it.", 400)
         if sheet.entries.exists():
             return fail("Remove the entries first — a timesheet with hours on "
                         "it is a record.", 400)
@@ -255,7 +270,7 @@ def timesheet_detail(request, pk):
     if error:
         return error
     if not sheet.is_editable:
-        return fail(f"This timesheet is {sheet.status} and cannot be changed.", 400)
+        return fail("This timesheet is shared with HR. Take it back first.", 400)
     sheet.note = (request.data.get("note") or "").strip()
     sheet.save(update_fields=["note", "updatedAt"])
     return _one(request, sheet, message="Timesheet updated.")
@@ -276,8 +291,8 @@ def _entry_target(request, day):
         return None, fail("Only an employee can keep a timesheet.", 403)
     sheet = _sheet_for(viewer, day)
     if not sheet.is_editable:
-        return None, fail(f"{sheet.period_label} is {sheet.status} and cannot "
-                          "be changed. Ask HR to reopen it.", 400)
+        return None, fail(f"{sheet.period_label} is shared with HR and cannot "
+                          "be changed. Take it back first.", 400)
     return sheet, None
 
 
@@ -340,8 +355,8 @@ def timesheet_entry_detail(request, pk):
     if viewer is None or entry.timesheet.employee_id != viewer.id:
         return fail("Entry not found.", 404)
     if not entry.timesheet.is_editable:
-        return fail(f"{entry.timesheet.period_label} is "
-                    f"{entry.timesheet.status} and cannot be changed.", 400)
+        return fail(f"{entry.timesheet.period_label} is shared with HR. Take "
+                    "it back before changing it.", 400)
 
     if request.method == "DELETE":
         entry_id = entry.id
@@ -389,81 +404,49 @@ def timesheet_entry_detail(request, pk):
 # --------------------------------------------------------------------------
 
 @api_view(["PUT"])
-def timesheet_submit(request, pk):
-    """Send the month for review. Rows freeze from here."""
+def timesheet_share(request, pk):
+    """Share the month with HR. Rows freeze while it is shared.
+
+    There is nothing to approve: this hands HR a finished month, and the
+    employee can take it back if they spot a mistake.
+    """
     sheet, error = _get_sheet(request, pk, for_write=True)
     if error:
         return error
-    if not sheet.is_editable:
-        return fail(f"This timesheet is already {sheet.status}.", 400)
+    if sheet.status == Timesheet.SHARED:
+        return fail("That month is already shared with HR.", 400)
     if not sheet.entries.exists():
         return fail("There is nothing on this timesheet yet.", 400)
 
-    sheet.status = Timesheet.SUBMITTED
-    sheet.submitted_at = timezone.now()
-    sheet.review_note = ""
-    sheet.save(update_fields=["status", "submitted_at", "review_note", "updatedAt"])
+    sheet.status = Timesheet.SHARED
+    sheet.shared_at = timezone.now()
+    sheet.save(update_fields=["status", "shared_at", "updatedAt"])
+
+    _notify_hr(f"{_name(sheet.employee)} shared a timesheet",
+               f"{sheet.period_label} — "
+               f"{round(sum(float(e.hours) for e in sheet.entries.all()), 2)} hours.")
     return _one(request, sheet,
-                message=f"{sheet.period_label} submitted for review.")
+                message=f"{sheet.period_label} shared with HR.")
 
 
 @api_view(["PUT"])
-def timesheet_review(request, pk):
-    """Approve or reject a submitted month. People access only.
+def timesheet_unshare(request, pk):
+    """Take the month back so it can be corrected, then share it again.
 
-    `action` is `approve` or `reject`; `note` is shown to the employee. A
-    rejected sheet goes back to editable, which is the point of rejecting it.
+    The owner's own escape hatch. With no approver in the loop, a sheet that
+    froze permanently on sharing would strand anybody who mistyped an hour.
     """
-    if not may_see_employees(request):
-        return fail("You do not have access to review timesheets.", 403)
-
-    sheet = Timesheet.objects.filter(pk=as_id(pk), is_deleted=False).first()
-    if sheet is None:
-        return fail("Timesheet not found.", 404)
-    if sheet.status != Timesheet.SUBMITTED:
-        return fail(f"Only a submitted timesheet can be reviewed; this one is "
-                    f"{sheet.status}.", 400)
-
-    action = (request.data.get("action") or "").strip().lower()
-    if action not in ("approve", "reject"):
-        return fail("Action must be approve or reject.", 400)
-
-    sheet.status = Timesheet.APPROVED if action == "approve" else Timesheet.REJECTED
-    sheet.reviewed_at = timezone.now()
-    sheet.reviewed_by = employee_of(request)
-    sheet.review_note = (request.data.get("note") or "").strip()
-    sheet.save(update_fields=["status", "reviewed_at", "reviewed_by",
-                              "review_note", "updatedAt"])
-
-    verb = "approved" if action == "approve" else "sent back"
-    _notify(sheet.employee_id, f"Timesheet {verb}",
-            f"Your {sheet.period_label} timesheet was {verb}"
-            + (f": {sheet.review_note}" if sheet.review_note else "."))
-    return _one(request, sheet, message=f"{sheet.period_label} {verb}.")
-
-
-@api_view(["PUT"])
-def timesheet_reopen(request, pk):
-    """Put an approved month back into draft. People access only."""
-    if not may_see_employees(request):
-        return fail("You do not have access to reopen timesheets.", 403)
-
-    sheet = Timesheet.objects.filter(pk=as_id(pk), is_deleted=False).first()
-    if sheet is None:
-        return fail("Timesheet not found.", 404)
-    if sheet.is_editable:
-        return fail("That timesheet is already open.", 400)
+    sheet, error = _get_sheet(request, pk, for_write=True)
+    if error:
+        return error
+    if sheet.status != Timesheet.SHARED:
+        return fail("That month is not shared.", 400)
 
     sheet.status = Timesheet.DRAFT
-    sheet.submitted_at = None
-    sheet.reviewed_at = None
-    sheet.reviewed_by = None
-    sheet.review_note = (request.data.get("note") or "").strip()
-    sheet.save(update_fields=["status", "submitted_at", "reviewed_at",
-                              "reviewed_by", "review_note", "updatedAt"])
-    _notify(sheet.employee_id, "Timesheet reopened",
-            f"Your {sheet.period_label} timesheet was reopened for changes.")
-    return _one(request, sheet, message=f"{sheet.period_label} reopened.")
+    sheet.shared_at = None
+    sheet.save(update_fields=["status", "shared_at", "updatedAt"])
+    return _one(request, sheet,
+                message=f"{sheet.period_label} taken back. It is editable again.")
 
 
 # --------------------------------------------------------------------------

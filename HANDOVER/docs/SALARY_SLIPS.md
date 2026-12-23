@@ -40,6 +40,12 @@ If you add any other sensitive upload, do the same thing — see
   so the old confirmation does not carry over.
 - **HR cannot acknowledge on an employee's behalf.** An acknowledgement
   somebody else can make records nothing.
+- **Amounts are hidden until asked for.** Gross, deductions and net render as
+  `••••••` with an eye button per row; revealing March does not reveal April,
+  and reloading the list covers everything again. Pay is the one figure on
+  these screens a colleague should not be able to read off a shoulder. This
+  is a shoulder-surfing guard, not access control — the API returns the
+  numbers to whoever is entitled to the row, which is the employee and HR.
 - **Amounts are optional.** HR may publish the PDF alone; the gross/deductions/
   net columns exist so an employee can scan a year without opening twelve
   files.

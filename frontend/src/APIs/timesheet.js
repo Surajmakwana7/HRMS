@@ -70,14 +70,13 @@ export const updateTimesheetEntry = (id, entry) =>
 export const deleteTimesheetEntry = (id) =>
   request(`/timesheet-entry/${id}`, { method: "DELETE" });
 
-export const submitTimesheet = (id) =>
-  request(`/timesheet-submit/${id}`, { method: "PUT" });
+export const shareTimesheet = (id) =>
+  request(`/timesheet-share/${id}`, { method: "PUT" });
 
-export const reviewTimesheet = (id, action, note) =>
-  request(`/timesheet-review/${id}`, { method: "PUT", body: { action, note } });
-
-export const reopenTimesheet = (id) =>
-  request(`/timesheet-reopen/${id}`, { method: "PUT" });
+// Taking it back is the owner's escape hatch: nobody approves a timesheet,
+// so a sheet that froze for good on sharing would strand a typo.
+export const unshareTimesheet = (id) =>
+  request(`/timesheet-unshare/${id}`, { method: "PUT" });
 
 // The export is a file, not a JSON body, so it goes through fetch-and-save
 // rather than `request`. An <a href> cannot carry the auth header.
@@ -103,16 +102,12 @@ export async function exportTimesheetCsv(id, filename) {
 
 export const STATUS_LABELS = {
   draft: "Draft",
-  submitted: "Awaiting approval",
-  approved: "Approved",
-  rejected: "Sent back",
+  shared: "Shared with HR",
 };
 
 export const STATUS_COLORS = {
   draft: "default",
-  submitted: "warning",
-  approved: "success",
-  rejected: "error",
+  shared: "success",
 };
 
 export const WORK_TYPES = [

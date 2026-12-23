@@ -16,6 +16,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
+import UndoOutlinedIcon from "@mui/icons-material/UndoOutlined";
 import moment from "moment";
 import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
 import { useInstance } from "easy-redux-http-call";
@@ -31,8 +32,9 @@ import {
   exportTimesheetCsv,
   getTimesheet,
   listTimesheets,
-  submitTimesheet,
+  shareTimesheet,
   timesheetSummary,
+  unshareTimesheet,
   updateTimesheetEntry,
 } from "APIs/timesheet";
 import StatusPill from "pages/KnowledgeTransfer/StatusPill";
@@ -62,7 +64,7 @@ export default function Timesheet() {
     <>
       <Tabs value={tab} onChange={(_event, value) => setTab(value)} sx={{ mb: 1 }}>
         <Tab value="mine" label="My timesheet" />
-        <Tab value="team" label="Team approvals" />
+        <Tab value="team" label="Team timesheets" />
       </Tabs>
       {tab === "mine" ? <MyTimesheet /> : <TimesheetReview />}
     </>
@@ -81,7 +83,7 @@ function MyTimesheet() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [confirmShare, setConfirmShare] = useState(false);
   const [projects, setProjects] = useState([]);
   const [newMonth, setNewMonth] = useState(today.month() + 1);
   const [newYear, setNewYear] = useState(today.year());
@@ -185,10 +187,10 @@ function MyTimesheet() {
     }
   };
 
-  const onSubmit = async () => {
+  const setShared = async (share) => {
     setBusy(true);
     try {
-      const data = await submitTimesheet(sheet.id);
+      const data = await (share ? shareTimesheet : unshareTimesheet)(sheet.id);
       setSheet(data?.timesheet ?? sheet);
       await loadMonths();
     } catch {
@@ -219,11 +221,7 @@ function MyTimesheet() {
   const chips = [
     { label: `${summary.hours_this_month ?? 0}h this month`, color: "primary" },
     summary.draft ? { label: `${summary.draft} in draft`, color: "info" } : null,
-    summary.submitted
-      ? { label: `${summary.submitted} awaiting approval`, color: "warning" }
-      : null,
-    summary.approved ? { label: `${summary.approved} approved`, color: "success" } : null,
-    summary.rejected ? { label: `${summary.rejected} sent back`, color: "error" } : null,
+    summary.shared ? { label: `${summary.shared} shared with HR`, color: "success" } : null,
   ].filter(Boolean);
 
   const openAdd = () => {
@@ -237,8 +235,8 @@ function MyTimesheet() {
         <div className="max-w-2xl">
           <h1 className="m-0 text-2xl font-bold leading-tight tracking-tight">Timesheet</h1>
           <p className="m-0 mt-1.5 text-base text-muted">
-            Write down what you worked on each day and how long it took, then submit
-            the month for approval. You can also tell EVA: “add 2 hours on the
+            Write down what you worked on each day and how long it took, then share
+            the month with HR. Nobody has to approve it. You can also tell EVA: “add 2 hours on the
             payment gateway today”.
           </p>
         </div>
@@ -345,24 +343,11 @@ function MyTimesheet() {
                   {sheet.total_hours}h over {sheet.days_logged}{" "}
                   {sheet.days_logged === 1 ? "day" : "days"}
                 </p>
-                {sheet.status === "rejected" && sheet.review_note ? (
-                  <p className="m-0 mt-1 text-sm text-danger">Sent back: {sheet.review_note}</p>
-                ) : null}
-                {sheet.status === "approved" ? (
+                {sheet.status === "shared" ? (
                   <p className="m-0 mt-1 text-sm text-muted">
-                    Approved
-                    {sheet.reviewed_by ? ` by ${sheet.reviewed_by.name || "HR"}` : ""}
-                    {sheet.reviewed_at
-                      ? ` on ${moment(sheet.reviewed_at).format("DD MMM YYYY")}`
-                      : ""}
-                    .
-                  </p>
-                ) : null}
-                {sheet.status === "submitted" ? (
-                  <p className="m-0 mt-1 text-sm text-muted">
-                    Submitted{" "}
-                    {sheet.submitted_at ? moment(sheet.submitted_at).format("DD MMM YYYY") : ""}.
-                    Nothing can be changed until it is reviewed.
+                    Shared with HR
+                    {sheet.shared_at ? ` on ${moment(sheet.shared_at).format("DD MMM YYYY")}` : ""}.
+                    Take it back if you need to change something.
                   </p>
                 ) : null}
               </div>
@@ -379,14 +364,24 @@ function MyTimesheet() {
                 >
                   Export CSV
                 </Button>
-                {sheet.can_submit ? (
+                {sheet.can_share ? (
                   <Button
                     variant="contained"
                     startIcon={<SendOutlinedIcon />}
-                    onClick={() => setConfirmSubmit(true)}
+                    onClick={() => setConfirmShare(true)}
                     disabled={busy}
                   >
-                    Submit for approval
+                    Share with HR
+                  </Button>
+                ) : null}
+                {sheet.can_unshare ? (
+                  <Button
+                    variant="outlined"
+                    startIcon={<UndoOutlinedIcon />}
+                    onClick={() => setShared(false)}
+                    disabled={busy}
+                  >
+                    Take it back
                   </Button>
                 ) : null}
               </div>
@@ -473,14 +468,14 @@ function MyTimesheet() {
         }}
       />
       <ConfirmDeleteDialog
-        openStatus={confirmSubmit}
+        openStatus={confirmShare}
         loading={busy}
         icon={<SendOutlinedIcon color="primary" sx={{ fontSize: 48 }} />}
-        btnLable="Submit"
-        confirmText={`Submit ${sheet?.period_label ?? "this month"}? You cannot change it until HR reviews it.`}
+        btnLable="Share"
+        confirmText={`Share ${sheet?.period_label ?? "this month"} with HR? You can take it back to change it.`}
         confirmAction={async (yes) => {
-          if (yes) await onSubmit();
-          setConfirmSubmit(false);
+          if (yes) await setShared(true);
+          setConfirmShare(false);
         }}
       />
       <AddEntryDialog

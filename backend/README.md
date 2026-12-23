@@ -74,7 +74,7 @@ Both run against a live server and exit non-zero on any failure.
 | `workspace` | credential vault, announcements, incidents, handover, notifications, feedback, party menu, audit log, releases |
 | `inventory` | assets, models, brands, items, suppliers |
 | `knowledge` | knowledge transfer: request, accept, sign off, with documents |
-| `timesheet` | month-wise sheets of day-wise work, submission and review, CSV export |
+| `timesheet` | month-wise sheets of day-wise work, shared with HR, CSV export |
 | `payroll` | salary slips: HR publishes, the employee acknowledges; files kept out of `media/` |
 | `core` | response envelope, bare-token auth, search/sort list base, CRUD factory, direct uploads |
 
@@ -187,7 +187,7 @@ that were not obvious from the API modules alone:
 | Party | The ordering popup reads `data.title` and maps `data.data` (`id`, `item_name`, `party_id`), and does `.slice(0, -1)` on that list — so the menu carries a trailing sentinel entry to be dropped. `/find-party` publishes the viewer's own choice under `data`. |
 | Authorization | Scoping a list view is not enough. Every **mutation** and **by-id detail** route has to be gated too, because the client sends ids and flags in the body and the server trusted them. See `tests/smoke_authz.py`. |
 | Knowledge transfer | A two-sided workflow, so the gates are per role on the record, not per screen: only the sender writes, only the receiver accepts and completes, and content freezes on acceptance. A transfer you are not on is a **404**, not a 403 — whether two colleagues have one open is not a third party's business. |
-| Timesheet | Reviewing and writing are different powers: the employee owns the hours and HR owns the decision, so HR reads every sheet but gets a **403** on the write routes. Rows freeze on submission; a rejected month is editable again, because that is what rejecting it was for. Somebody else's sheet is a **404**. |
+| Timesheet | Nobody approves a timesheet — the employee shares the finished month with HR and can take it back to fix it. HR reads every sheet and gets a **403** on every write route, sharing included: reading and writing a record are different powers. Rows freeze while shared. Somebody else's sheet is a **404**. |
 | Salary slips | The only files in the system that never touch `MEDIA_ROOT`. They are written to `PRIVATE_ROOT`, which nothing serves, and come back through `salary-slip-download` after a permission check — `/media/` has no authentication and a payslip is the one file where that is unacceptable. Only the employee may acknowledge their own. |
 | Authorization | `is_admin` unlocks every other permission gate, so no endpoint may let a user set it on themselves — `PUT /user/{id}` and `/user-flag-manage/{id}` both allowed exactly that. |
 | Authorization | Project work (boards, tasks, the activity feed) is fenced to the people on that project, via `core.permissions.may_see_project`. |

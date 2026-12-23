@@ -8188,7 +8188,7 @@
      }
     },
     {
-     "name": "PUT /timesheet-submit/{pk}",
+     "name": "PUT /timesheet-share/{pk}",
      "request": {
       "method": "PUT",
       "header": [
@@ -8202,12 +8202,12 @@
        }
       ],
       "url": {
-       "raw": "{{base_url}}/timesheet-submit/:pk",
+       "raw": "{{base_url}}/timesheet-share/:pk",
        "host": [
         "{{base_url}}"
        ],
        "path": [
-        "timesheet-submit",
+        "timesheet-share",
         ":pk"
        ],
        "variable": [
@@ -8217,7 +8217,7 @@
         }
        ]
       },
-      "description": "Send the month for review. Rows freeze from here.",
+      "description": "Share the month with HR. Rows freeze while it is shared.\n\nThere is nothing to approve: this hands HR a finished month, and the\nemployee can take it back if they spot a mistake.",
       "body": {
        "mode": "raw",
        "raw": "{}",
@@ -8230,7 +8230,7 @@
      }
     },
     {
-     "name": "PUT /timesheet-review/{pk}",
+     "name": "PUT /timesheet-unshare/{pk}",
      "request": {
       "method": "PUT",
       "header": [
@@ -8244,12 +8244,12 @@
        }
       ],
       "url": {
-       "raw": "{{base_url}}/timesheet-review/:pk",
+       "raw": "{{base_url}}/timesheet-unshare/:pk",
        "host": [
         "{{base_url}}"
        ],
        "path": [
-        "timesheet-review",
+        "timesheet-unshare",
         ":pk"
        ],
        "variable": [
@@ -8259,49 +8259,7 @@
         }
        ]
       },
-      "description": "Approve or reject a submitted month. People access only.\n\n`action` is `approve` or `reject`; `note` is shown to the employee. A\nrejected sheet goes back to editable, which is the point of rejecting it.",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"action\": \"approve\",\n  \"note\": \"Looks right.\"\n}",
-       "options": {
-        "raw": {
-         "language": "json"
-        }
-       }
-      }
-     }
-    },
-    {
-     "name": "PUT /timesheet-reopen/{pk}",
-     "request": {
-      "method": "PUT",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "{{token}}"
-       },
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": {
-       "raw": "{{base_url}}/timesheet-reopen/:pk",
-       "host": [
-        "{{base_url}}"
-       ],
-       "path": [
-        "timesheet-reopen",
-        ":pk"
-       ],
-       "variable": [
-        {
-         "key": "pk",
-         "value": "1"
-        }
-       ]
-      },
-      "description": "Put an approved month back into draft. People access only.",
+      "description": "Take the month back so it can be corrected, then share it again.\n\nThe owner's own escape hatch. With no approver in the loop, a sheet that\nfroze permanently on sharing would strand anybody who mistyped an hour.",
       "body": {
        "mode": "raw",
        "raw": "{}",

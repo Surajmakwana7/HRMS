@@ -7,12 +7,16 @@ three weeks while the real effort went to a production incident nobody opened
 a card for.
 
 The unit is a month, not a day, because that is the unit the sheet is
-reviewed, exported and filed in. Entries are day-wise rows inside it.
+shared, exported and filed in. Entries are day-wise rows inside it.
 
-The lifecycle is deliberately one-way until somebody with people access
-reopens it: once a sheet is submitted, its rows freeze. A sheet an employee
-could keep editing after review is not a record, it is a draft that happens to
-have a signature on it.
+There is no approval step. At the end of the month the employee shares the
+sheet with HR and that is the end of it -- a timesheet is a report of what
+happened, not a request for permission, and routing it through an approver
+would only add a queue nobody asked for.
+
+Sharing does freeze the rows, so what HR is looking at stops moving. The
+employee can take it back, fix it and share again; the share timestamp moves
+with it, so the record stays honest without anybody having to adjudicate.
 """
 
 from django.db import models
@@ -29,19 +33,15 @@ MAX_HOURS_PER_DAY = 24
 
 class Timesheet(TimeStamped):
     DRAFT = "draft"
-    SUBMITTED = "submitted"
-    APPROVED = "approved"
-    REJECTED = "rejected"
+    SHARED = "shared"
     STATUS_CHOICES = [
         (DRAFT, "Draft"),
-        (SUBMITTED, "Submitted"),
-        (APPROVED, "Approved"),
-        (REJECTED, "Rejected"),
+        (SHARED, "Shared with HR"),
     ]
 
-    # Statuses in which rows may still be written. A rejected sheet is open
-    # again on purpose — the reviewer sent it back to be fixed.
-    EDITABLE = (DRAFT, REJECTED)
+    # Rows may only be written while the sheet is the employee's own draft.
+    # Taking it back from HR puts it here again.
+    EDITABLE = (DRAFT,)
 
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE,
                                  related_name="timesheets")
@@ -51,12 +51,7 @@ class Timesheet(TimeStamped):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=DRAFT)
     note = models.TextField(blank=True, default="")
 
-    submitted_at = models.DateTimeField(null=True, blank=True)
-    reviewed_at = models.DateTimeField(null=True, blank=True)
-    reviewed_by = models.ForeignKey(Employee, null=True, blank=True,
-                                    on_delete=models.SET_NULL,
-                                    related_name="timesheets_reviewed")
-    review_note = models.TextField(blank=True, default="")
+    shared_at = models.DateTimeField(null=True, blank=True)
 
     is_deleted = models.BooleanField(default=False)
 
