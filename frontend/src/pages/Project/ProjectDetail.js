@@ -1,3 +1,4 @@
+import { PRIORITIES } from "themes/colors";
 import Board from "components/Kanban/Board/Board";
 import React, { useEffect, useState } from "react";
 import { DragDropContext, Droppable } from "react-beautiful-dnd";
@@ -31,15 +32,11 @@ import { AI_employeeWithName, AI_getEmployeeByProjectList, AI_getEmployeeList } 
 import { useSelector } from "react-redux";
 const useStyle = makeStyles(() => ({
   app_boards: {
-    paddingright:"480px",
-    marginTop:"10px",
-    gap: "20px",
-    position:"absolute",
-    top:"-100px",
-    // right:"10px",
     "&>div": {
       display: "flex",
-      gap: "20px",
+      alignItems: "flex-start",
+      gap: "16px",
+      paddingBottom: "8px",
     },
   },
   hrDialog: {
@@ -56,15 +53,6 @@ const useStyle = makeStyles(() => ({
     top: 0,
     left: 0,
     zIndex: 13001,
-  },
-  addBtn: {
-    textAlign: "right",
-    position: "relative",
-    // position: "absolute",
-    padding: "10px",
-    overflowX: "visible",
-    marginTop: "95px",
-    alignItems: "center",
   },
   title: {
     gap: "10px",
@@ -106,7 +94,7 @@ const useStyle = makeStyles(() => ({
     // },
     "& .Mui-checked": {
       "& + .MuiSwitch-track": {
-        backgroundColor: "grey",
+        backgroundColor: "rgb(var(--color-muted))",
       },
     },
   },
@@ -125,7 +113,7 @@ const useStyle = makeStyles(() => ({
     marginTop:"5px",
     width: "100%",
     height: "8px",
-    background: "lightgrey",
+    background: "rgb(var(--color-border))",
     borderRadius: "10px",
     position: "relative",
     overflow: "hidden",
@@ -889,7 +877,7 @@ const onDragUpdate = (result) => {
             project_tasks: [
               {
                 ...newTask,
-                task_priority: { id: 2, title: "Medium", color: "#FFD873" },
+                task_priority: { id: 2, title: "Medium", color: PRIORITIES[2].color },
                 task_label_relations: [],
                 project_task_comments: [],
                 project_task_assignments: [],
@@ -1138,66 +1126,7 @@ const onDragUpdate = (result) => {
     <DragDropContext onDragEnd={onDragEnd}>
       {/* <DemoBoard /> */}
       <div className={classes.titleMainContainer}>
-        <div className={classes.title}>
-          {/* <div></div> */}
-          {/* <Typography variant="h4"> {boards[0]?.project?.title} </Typography> */}
-          <div className={classes.btnContainer}>
-            <div className={classes.toggleContainer}>
-              {/* <CommonToolTip
-                title={toggle ? "Show All tasks" : "Tasks Assigned to me"}
-              >
-                <Switch
-                  className={classes.switch}
-                  onChange={(event) => handleMyTasksToggle(event)}
-                  checked={toggle}
-                />
-              </CommonToolTip> */}
-            </div>
-            {/* Autocomplete */}
-            {/* <CommonAutocomplete
-              value={boards[0]?.project?.title}
-              name="board"
-              fullWidth
-              style={{
-                marginTop: "4px",
-                marginRight: "10px",
-                width: "200px",
-              }}
-              options={projectData?.data && projectList}
-              onChange={(event, newValue) => {
-                handleRedirect(newValue);
-                setChanegeBoard(true)          
-              }}
-              getOptionLabel={(option) => option.title}
-              inputPlaceholder="Select Project"
-            /> */}
-            {/* {getUserData?.data?.user?.is_admin ||
-            getUserData?.data?.user?.is_super_role ||
-            getUserData?.data?.user?.is_access_to_project ||
-            getUserData?.data?.user?.id === 84 ||
-            getUserData?.data?.user?.id === 56 ? (
-              <Button
-                variant="outlined"
-                startIcon={<AddIcon />}
-                onClick={addBoardAction}
-              >
-                Add Board
-              </Button>
-            ) : null} */}
-            {/* <Button
-              style={{
-                marginLeft: "10px",
-              }}
-                variant="outlined"
-                startIcon={<ArchiveOutlinedIcon />}
-                onClick={() =>setOpenArchivedDrawer(true)}
-              >
-                Archived items
-              </Button> */}
-          </div>
-        </div>
-
-        <div className={classes.addBtn}>
+        <div>
           <div className={classes.app_boards}>
             {/* <Droppable droppableId="board" type="row" direction="horizontal">
               {(provided) => (
@@ -1254,8 +1183,8 @@ const onDragUpdate = (result) => {
                 >
                   <div className={classes.loader}>
                     <label className={classes.label}>
-                      <p style={{fontSize:"22px",color:"#181818",fontWeight:"bold"}}>Getting things ready!</p>
-                      <p style={{width:"max-content",fontSize:"16px",color:"#6B6B6B",fontWeight:"normal"}}>Hang tight while we are loading tasks and teams, Almost there.</p>
+                      <p style={{fontSize:"22px",color:"rgb(var(--color-text))",fontWeight:"bold"}}>Getting things ready!</p>
+                      <p style={{width:"max-content",fontSize:"16px",color:"rgb(var(--color-muted))",fontWeight:"normal"}}>Hang tight while we are loading tasks and teams, Almost there.</p>
                     </label>
                     <div className={classes.loading}></div>
                   </div>

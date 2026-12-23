@@ -1,4 +1,4 @@
-# Handover — AskHR AI Assistant for SURHRMS
+# Handover — AskHR AI Assistant for eHR
 
 Paste the "PROMPT FOR THE NEW SESSION" block below into a fresh Claude Code
 session started in `~/SURHRMS`. Everything it needs is in this repo; this file
@@ -8,7 +8,7 @@ is the brief.
 
 ## PROMPT FOR THE NEW SESSION
 
-You are building an **in-app AI HR assistant** ("AskHR") into SURHRMS, an
+You are building an **in-app AI HR assistant** ("AskHR") into eHR, an
 existing Django + React HRMS at `~/SURHRMS`. This is a hackathon build — ship a
 working, demoable agent, not a research project. Be lazy in the right places:
 reuse existing endpoints and logic, add the minimum new code.
@@ -142,7 +142,7 @@ model string in one settings constant.
 - A floating chat widget (MUI) mounted in `layout/` — button bottom-right opens
   a drawer. Render: the reply text, citation chips, and action cards from
   `actions` (e.g. "Leave requested · 26 Dec · pending HR", linking to the leave
-  page). Keep the SURHRMS look (the orange/white theme).
+  page). Keep the eHR look (the orange/white theme).
 - Suggested prompts as chips: "leave balance?", "apply 2 days 26–27 Dec",
   "WFH policy?", "how many holidays in January?".
 
@@ -179,7 +179,7 @@ draft from the policy files.
 ### Out of scope for v1
 Payroll/statutory, multilingual (English only unless time), a separate
 classifier model, pgvector, Slack/WhatsApp channels. The agent lives inside
-SURHRMS.
+eHR.
 
 When done: short note of what shipped, what's stubbed, and the demo script.
 
@@ -191,5 +191,5 @@ When done: short note of what shipped, what's stubbed, and the demo script.
 - The IIH Global branding note that used to sit here is **out of date**: the
   branding was replaced on 22 Dec (logo, favicon, login screen, PDF footers,
   CSS class names), and a scan of the source, the built bundle and every text
-  column in the database returns no matches. The login screen reads SURHRMS.
+  column in the database returns no matches. The login screen reads eHR.
   The assistant is new original work on top of that.

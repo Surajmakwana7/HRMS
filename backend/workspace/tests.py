@@ -1,7 +1,9 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from accounts.models import Employee, User
+from accounts.models import Employee, Role, User
+
+from .models import Party
 
 
 class ScreenPayloadTests(TestCase):
@@ -44,3 +46,38 @@ class ScreenPayloadTests(TestCase):
                ["announcement"]["id"] for t in "ab"]
         self.send("delete", "publicAnnouncement", {"id": ids})
         self.assertEqual(self.send("get", "get-publicAnnouncement/")["count"], 0)
+
+
+class VoteAccessTests(TestCase):
+    def test_a_vote_needs_two_different_options(self):
+        boss = self.client_for("boss", admin=True)
+        for items in ({}, {"0": "  "}, [], ["Pizza"], ["Pizza", "pizza "]):
+            res = boss.post("/api/party", {"title": "Lunch", "items": items}, format="json")
+            self.assertEqual(res.status_code, 400)
+        self.assertEqual(Party.objects.count(), 0)
+
+    def client_for(self, name, admin=False, **flags):
+        user = User.objects.create(username=name, email=f"{name}@example.com", is_admin=admin)
+        Employee.objects.create(first_name=name, last_name="T", email=user.email, user=user,
+                                role=Role.objects.create(name=name, **flags))
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    def test_only_admins_start_and_close_a_vote_but_anyone_votes(self):
+        vote = {"title": "Lunch", "items": ["Pizza", "Thali"]}
+        staff = self.client_for("staff")
+        hr = self.client_for("hr", is_access_to_employee=True, is_access_to_settings=True)
+        for client in (staff, hr):
+            self.assertEqual(client.post("/api/party", vote, format="json").status_code, 403)
+        self.assertEqual(Party.objects.count(), 0)
+
+        for boss in (self.client_for("admin", admin=True), self.client_for("super", is_super_role=True)):
+            party = boss.post("/api/party", vote, format="json").json()["party"]
+            choice = {"party_id": party["id"], "item_id": party["items"][0]["id"]}
+            self.assertEqual(staff.post("/api/response-party", choice, format="json").status_code, 200)
+            for client in (staff, hr):
+                self.assertEqual(client.post("/api/close-party", {"id": party["id"]}, format="json").status_code, 403)
+            self.assertTrue(Party.objects.get(pk=party["id"]).is_open)
+            self.assertEqual(boss.post("/api/close-party", {"id": party["id"]}, format="json").status_code, 200)
+            self.assertFalse(Party.objects.get(pk=party["id"]).is_open)

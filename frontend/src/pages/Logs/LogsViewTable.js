@@ -24,7 +24,7 @@ const useStyles = makeStyles((theme) => ({
     justifyContent: "space-between",
     alignItems: "center",
     backgroundColor: theme.palette.primary.main,
-    color: "#fff",
+    color: "rgb(var(--color-on-primary))",
     padding: theme.spacing(2),
   },
   dialogContent: {
@@ -34,13 +34,13 @@ const useStyles = makeStyles((theme) => ({
     height: "max-content"
   },
   detailItem: {
-    border: "1px solid #e0e0e0",
+    border: "1px solid rgb(var(--color-border))",
     borderRadius: "4px",
     padding: theme.spacing(1.5),
-    backgroundColor: "#fff",
+    backgroundColor: "rgb(var(--color-surface))",
     transition: "box-shadow 0.3s",
     "&:hover": {
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+      boxShadow: "0 2px 8px rgb(var(--color-black) / 0.1)",
     },
     overflowWrap: "break-word",
     height: "100%"
@@ -51,7 +51,7 @@ const useStyles = makeStyles((theme) => ({
   },
   detailValue: {
     marginTop: theme.spacing(0.5),
-    color: "#555",
+    color: "rgb(var(--color-muted))",
     "& > p > pre": {
       margin: '0',
       fontSize: "0.875rem",
@@ -78,7 +78,7 @@ const useStyles = makeStyles((theme) => ({
   },
   dateBox: {
     padding: theme.spacing(1),
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "rgb(var(--color-page))",
     borderRadius: "4px",
     display: "flex",
     marginLeft: "auto",
@@ -92,7 +92,7 @@ const useStyles = makeStyles((theme) => ({
   },
   filesContainer: {
     position: "relative",
-    border: "1px solid #80808047",
+    border: "1px solid rgb(var(--color-border))",
     borderRadius: "8px",
     "& > .filedata": {
       width: "100%",
@@ -370,10 +370,10 @@ export default function LogsViewTable({ open, setOpen, logViewData }) {
               )}
               <div className="actionfilesbtn">
                 <IconButton onClick={() => openAttachmentViewer(index, arrayData)}>
-                  <FullScreen style={{ color: "white" }} />
+                  <FullScreen style={{ color: "rgb(var(--color-white))" }} />
                 </IconButton>
                 <IconButton onClick={() => window.open(url)}>
-                  <Download style={{ color: "white" }} />
+                  <Download style={{ color: "rgb(var(--color-white))" }} />
                 </IconButton>
               </div>
             </div>

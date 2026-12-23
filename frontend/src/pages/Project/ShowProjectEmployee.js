@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import RowActions from "components/common-component/RowActions";
 import {
   AI_setWorkingProject,
   AI_showProjectEmployeeList,
@@ -20,7 +21,7 @@ import { makeStyles } from "@mui/styles";
 import Loadable from "components/Loadable";
 import { ReactComponent as WorkingProject } from "assets/images/icons/WorkingProject.svg";
 import CommonToolTip from "components/common-component/Tooltip";
-import { IconButton, Checkbox } from "@mui/material";
+import { Checkbox } from "@mui/material";
 import ProjectEmployeeTreeView from "./ProjectEmployeeTreeView";
 import NotesIcon from "@mui/icons-material/Notes";
 import ProjectNotes from "./ProjectNotes";
@@ -47,6 +48,7 @@ const useStyle = makeStyles((theme) => ({
   hrmsProjectEmployeeContainer: {
     background: "rgb(var(--color-surface))",
     minHeight: "150px",
+    overflowX: "auto",
   },
   hrmsProjectEmployeeTable: {
     background: "rgb(var(--color-surface))",
@@ -57,8 +59,8 @@ const useStyle = makeStyles((theme) => ({
   },
   workingPgIcon:{
     "&> path":{
-      fill:"white",
-      stroke: "white", 
+      fill:"rgb(var(--color-on-primary))",
+      stroke: "rgb(var(--color-on-primary))", 
     }
   }
 }));
@@ -184,7 +186,7 @@ if(array){
             : getUserData?.data?.user?.employee_id,
           punchInOut: !getUserData?.data?.user?.is_login,
           // projectStartTime: selectedTime.format('HH:mm:ss') //for clock
-          projectStartTime: timeAfterFormat, // for dropdown
+          projectStartTime: newSelectedFieldTime.toISOString(), // for dropdown
           work_summary:summary
         },
       });
@@ -379,7 +381,7 @@ useEffect(()=>{
                         if (firstPunchIn) {
                           setOpenWorkingProject(true)
                           setOpenPunchInModule(true);
-                          setSelectedProject(employee.id);
+                          setSelectedProject(employee.project_id);
                         } else {
                           setOpenWorkingProject(true)
                           setSelectedProject(null);
@@ -389,7 +391,7 @@ useEffect(()=>{
                             setConfirmMessage(true);
                           } else {
                             setOpenWorkingProject(true)
-                            setIsWorking(employee.id);
+                            setIsWorking(employee.project_id);
                             setConfirmMessage(true);
                             localStorage.setItem('projectId',employee.project_id)
                           }
@@ -403,45 +405,29 @@ useEffect(()=>{
                 <TableCell>{employee?.role}</TableCell>
                 <TableCell>{employee?.project?.status}</TableCell>
                 <TableCell>
-                  <CommonToolTip title="Notes">
-                    <IconButton
-                      // onClick={() =>
-                      //   setOpenNotes({
-                      //     open: true,
-                      //     id: employee.id,
-                      //     notes: employee?.employee_notes,
-                      //   })
-                      // }
-                      onClick={() =>
-                        handleOpenNotes(
-                          employee.id,
-                          employee?.employee_notes,
-                          employee?.project?.title
-                        )
-                      }
-                      variant="outlined"
-                    >
-                      <NotesIcon width={20} height={20} />
-                    </IconButton>
-                  </CommonToolTip>
-                  <CommonToolTip title="Tasks">
-                    <IconButton
-                      onClick={
-                        () => {
-                          localStorage.setItem("projectId",employee?.project_id)
-                          navigate(`/projects/${employee?.project_id}/detail`)
-                        }
-                        // handleOpenNotes(
-                        //   employee.id,
-                        //   employee?.employee_notes,
-                        //   employee?.project?.title
-                        // )
-                      }
-                      variant="outlined"
-                    >
-                      <ViewKanbanOutlinedIcon width={20} height={20} />
-                    </IconButton>
-                  </CommonToolTip>
+                  <RowActions
+                    name={employee?.project?.title}
+                    actions={[
+                      {
+                        label: "Notes",
+                        icon: <NotesIcon fontSize="small" />,
+                        onClick: () =>
+                          handleOpenNotes(
+                            employee.id,
+                            employee?.employee_notes,
+                            employee?.project?.title
+                          ),
+                      },
+                      {
+                        label: "Tasks",
+                        icon: <ViewKanbanOutlinedIcon fontSize="small" />,
+                        onClick: () => {
+                          localStorage.setItem("projectId", employee?.project_id);
+                          navigate(`/projects/${employee?.project_id}/detail`);
+                        },
+                      },
+                    ]}
+                  />
                 </TableCell>
                 {/* TODO VIEW ICON FOR TREE VIEW */}
                 {/* <TableCell>
@@ -516,7 +502,7 @@ useEffect(()=>{
             className={classes.workingPgIcon}
             style={{
             
-            height:"100px",width:"100px",color:"white",border:"5px solid white",borderRadius:"50%",backgroundColor:"rgb(var(--color-primary))",padding:"5px"}} />}
+            height: "64px",width: "64px",color:"rgb(var(--color-on-primary))",border:"0 solid rgb(var(--color-surface))",borderRadius:"50%",backgroundColor:"rgb(var(--color-primary))",padding:"8px"}} />}
           btnLable="Submit"
           loading={setWorkingProject.loading}
           // onTimeChange={handleTimeChange}

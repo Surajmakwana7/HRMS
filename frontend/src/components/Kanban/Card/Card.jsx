@@ -1,3 +1,6 @@
+import { getColorFromId, isLightColor } from "utils/colors";
+import StatusPill from "pages/KnowledgeTransfer/StatusPill";
+import { assigneeName } from "utils/HelperFuncation";
 import CommonToolTip from "components/common-component/Tooltip";
 import React, { useEffect, useState } from "react";
 import { Draggable } from "react-beautiful-dnd";
@@ -53,25 +56,22 @@ const Card = (props) => {
 
   const navigate = useNavigate();
 
+  // A finished task is not late, whatever its due date.
+  const isOverdue =
+    !!props.card?.due_date &&
+    !props.card?.is_completed &&
+    new Date(props.card.due_date) < new Date();
   const useStyle = makeStyles((theme) => ({
     custom__card: {
       display: "flex",
       flexDirection: "column",
       alignItems: "flex-start",
-      background: "white",
-      boxShadow: "0 0.4rem 1rem rgba(47, 47, 47, 0.16)",
-      borderStyle: "solid",
-      border: props.card?.due_date && new Date(props.card.due_date) < new Date()
-        ? "1px solid #d32f2f"
-        : "0.5px solid white",
-      borderLeft: `3px solid ${props.card?.task_priority?.color || "#00000020"
-        }`,
-      borderLeftWidth: "8px",
-      borderRadius: "7px",
-      padding: "0px 10px",
-      backgroundColor: props.card?.due_date && new Date(props.card.due_date) < new Date()
-        ? "#fff5f5"
-        : "white",
+      background: "rgb(var(--color-surface))",
+      boxShadow: "0 1px 2px rgb(var(--color-black) / 0.08)",
+      border: `1px solid ${isOverdue ? theme.palette.error.light : theme.palette.divider}`,
+      borderLeft: `4px solid ${props.card?.task_priority?.color || theme.palette.divider}`,
+      borderRadius: "8px",
+      padding: "10px 12px",
       "&:hover": {
         cursor: "pointer",
       },
@@ -98,19 +98,17 @@ const Card = (props) => {
       fontSize: "13px",
       height: "20px",
       fontWeight: "600",
-      color: "#fff",
+      color: "rgb(var(--color-white))",
     },
     card__text: {
-      padding: "10px 0px",
       width: "100%",
-      borderBottom: "1px solid #f1f1f5",
+      gap: "6px",
       display: "flex",
       alignItems: "start",
       justifyContent: "space-between",
       textAlign: "left",
     },
     cardFooterStyle: {
-      borderBottom: "1px solid #f1f1f5",
       paddingTop: "3px",
       paddingBottom: "3px",
       display: "flex",
@@ -125,7 +123,6 @@ const Card = (props) => {
       alignItems: "center",
     },
     cardFooterStyleInnitial: {
-      borderBottom: "1px solid #f1f1f5",
       display: "flex",
       flexDirection: "row-reverse",
       flexWrap: "wrap",
@@ -158,7 +155,7 @@ const Card = (props) => {
       margin: "0px 5px 3px 0px",
       cursor: "pointer",
       "& >svg": {
-        fill: "red",
+        fill: "rgb(var(--color-tone-red))",
       },
     },
     multiItemFooter: {
@@ -178,29 +175,26 @@ const Card = (props) => {
       alignItems: "center",
       flexDirection: "row",
     },
-    createdAt: {
-      width: "100%",
-      borderBottom: "1px solid #f1f1f5",
-      display: "flex",
-      justifyContent: "end",
-      // border:"1px solid black"
-    },
-    createdAT: {
+    dates: {
       width: "100%",
       display: "flex",
-      justifyContent: "end",
-      borderBottom: "none",
-      // border:"1px solid black"
+      flexWrap: "wrap",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "6px",
+      marginTop: "4px",
+      fontSize: "12px",
+      color: "rgb(var(--color-muted))",
     },
     moreAvatars: {
-      color: "grey",
+      color: "rgb(var(--color-muted))",
       marginTop: "6px",
       alignItem: "center",
     },
     workingPgIcon: {
       "&> path": {
-        fill: "white",
-        stroke: "white",
+        fill: "rgb(var(--color-white))",
+        stroke: "rgb(var(--color-white))",
       },
     },
     playButtonContainer: {
@@ -218,25 +212,6 @@ const Card = (props) => {
 
   const classes = useStyle();
 
-  const isLightColor = (bgColor) => {
-    const lightColors = [
-      "#A3ED94",
-      "#6BD1A7",
-      "#FFED65",
-      "#FCCA85",
-      "#FFA79B",
-      "#E3A3FB",
-      "#9CC5FF",
-      "#ffd700",
-    ];
-
-    // Check if the color is in the predefined list of light colors
-    if (lightColors.includes(bgColor.toLowerCase())) {
-      return true;
-    }
-
-    return false;
-  };
 
   function hexToHSL(hex, darkenPercent) {
     let r = parseInt(hex?.slice(1, 3), 16) / 255;
@@ -293,40 +268,6 @@ const Card = (props) => {
   const [running, setRunning] = useState(false);
   const [isAssigned, setIsAssigned] = useState(false);
   const { project_id } = useParams();
-  const getColorFromId = (id) => {
-    id = String(id);
-
-    // Avtar Color Pallete
-    const colors = [
-      "#CDE8E5",
-      "#7AB2B2",
-      "#4D869C",
-      "#5BBCFF",
-      "#7EA1FF",
-      "#CAF4FF",
-      "#A0DEFF",
-      "#5AB2FF",
-    ];
-
-    // Get the index based on the employee ID
-    const index = id.charCodeAt(0) % colors.length;
-
-    // Background color
-    const bgColor = colors[index];
-
-    // Determine if the background color is light or dark
-    const isLight =
-      bgColor
-        .replace(/^#/, "")
-        .match(/.{2}/g)
-        .map((x) => parseInt(x, 16))
-        .reduce((a, b) => a + b) > 382.5;
-
-    // Text color
-    const textColor = isLight ? "#000000" : "#ffffff";
-
-    return { bgColor, textColor };
-  };
   const formatDate = (dateString) => {
     const date = new Date(dateString);
 
@@ -820,13 +761,11 @@ const Card = (props) => {
             </div> */}
 
             <div className={classes.card__text}>
-              <p style={{ fontWeight: 600, margin: 0, textDecoration: props.card?.is_completed ? "line-through" : "none", color: props.card?.is_completed ? "#8c8c8c" : "inherit" }}>
+              <p style={{ fontWeight: 600, margin: 0, textDecoration: props.card?.is_completed ? "line-through" : "none", color: props.card?.is_completed ? "rgb(var(--color-muted))" : "inherit" }}>
                 {props.title}
               </p>
               {props.card?.is_completed && (
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#fff", background: "#22c55e", borderRadius: "4px", padding: "1px 6px", letterSpacing: "0.4px", flexShrink: 0, marginLeft: "6px" }}>
-                  DONE
-                </span>
+<StatusPill color="success" label="Done" />
               )}
               <div className={classes.playButtonContainer}>
                 {
@@ -872,7 +811,7 @@ const Card = (props) => {
                 {props.card?.project_task_comments?.length > 0 && (
                   <CommonToolTip title="Comments">
                     <div className={classes.multiItemFooter}>
-                      <Typography style={{ color: "#44546f" }}>
+                      <Typography style={{ color: "rgb(var(--color-muted))" }}>
                         {" "}
                         {props.card?.project_task_comments?.length}{" "}
                       </Typography>
@@ -893,7 +832,7 @@ const Card = (props) => {
                 {props?.card?.task_files_url?.length > 0 && (
                   <CommonToolTip title="Attachments">
                     <div className={classes.multiItemFooter}>
-                      <Typography style={{ color: "#44546f" }}>
+                      <Typography style={{ color: "rgb(var(--color-muted))" }}>
                         {" "}
                         {props?.card?.task_files_url?.length}{" "}
                       </Typography>
@@ -937,7 +876,7 @@ const Card = (props) => {
                     return (
                       <CommonToolTip
                         key={index}
-                        title={item?.employee?.first_name}
+                        title={assigneeName(item)}
                       >
                         <div
                           style={{
@@ -955,21 +894,21 @@ const Card = (props) => {
                               height: "32px",
                               marginLeft: index !== 0 ? "-8px" : "0px",
                               zIndex: 3 - index,
-                              border: "2px solid white",
+                              border: "2px solid rgb(var(--color-surface))",
                               border:
                                 // getUserData?.data?.user?.is_login === true &&
                                 item?.is_working
-                                  ? "2.5px solid #22CE00"
-                                  : "2px solid white",
+                                  ? "2.5px solid rgb(var(--color-tone-green))"
+                                  : "2px solid rgb(var(--color-surface))",
                               transition:
                                 "transform 0.3s ease, box-shadow 0.3s ease",
                               "&:hover": {
                                 transform: "scale(1.1) rotate(1deg)",
-                                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
+                                boxShadow: "0 4px 12px rgb(var(--color-black) / 0.2)",
                               },
                             }}
                           >
-                            {item?.employee?.first_name && item?.employee?.first_name[0].toUpperCase()}
+                            {assigneeName(item)[0]?.toUpperCase()}
                           </Avatar>
 
                           {/* {item?.is_working && (
@@ -981,9 +920,9 @@ const Card = (props) => {
                                 right: "2px",
                                 width: "10px",
                                 height: "10px",
-                                backgroundColor: "green",
+                                backgroundColor: "rgb(var(--color-tone-green))",
                                 borderRadius: "50%",
-                                border: "2px solid white",
+                                border: "2px solid rgb(var(--color-surface))",
                               }}
                             ></span>
                           )} */}
@@ -1035,45 +974,17 @@ const Card = (props) => {
               )}
             </p>
 
-            {props?.card?.due_date && (() => {
-              const isOverdue = new Date(props.card.due_date) < new Date();
-              return (
-                <div
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    borderBottom: "1px solid #f1f1f5",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 600,
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      background: isOverdue ? "#d32f2f" : "#e8f5e9",
-                      color: isOverdue ? "#fff" : "#2e7d32",
-                      marginBottom: "3px",
-                    }}
-                  >
-                    {isOverdue ? "OVERDUE" : "Due"}: {formatDate(props.card.due_date)}
-                  </span>
-                </div>
-              );
-            })()}
-
-            {props?.card?.createdAt && (
-              <div
-                className={
-                  props?.card?.task_label_relations?.length > 0
-                    ? classes.createdAt
-                    : classes.createdAT
-                }
-              >
-                Created on: {formatDate(props?.card?.createdAt)}
-              </div>
-            )}
+            <div className={classes.dates}>
+              {props?.card?.createdAt && (
+                <span>Created {formatDate(props.card.createdAt)}</span>
+              )}
+              {props?.card?.due_date && (
+                <StatusPill
+                  color={isOverdue ? "error" : "default"}
+                  label={`${isOverdue ? "Overdue" : "Due"} ${formatDate(props.card.due_date)}`}
+                />
+              )}
+            </div>
             {props?.card?.task_label_relations?.length > 0 && (
               <div className={classes.tag_section}>
                 {props?.card?.task_label_relations?.map((item, index) => {
@@ -1124,13 +1035,13 @@ const Card = (props) => {
                 <WorkingProject
                   className={classes.workingPgIcon}
                   style={{
-                    height: "100px",
-                    width: "100px",
-                    color: "white",
-                    border: "5px solid white",
+                    height: "64px",
+                    width: "64px",
+                    color: "rgb(var(--color-white))",
+                    border: "0 solid rgb(var(--color-surface))",
                     borderRadius: "50%",
                     backgroundColor: "rgb(var(--color-primary))",
-                    padding: "5px",
+                    padding: "8px",
                   }}
                 />
               }

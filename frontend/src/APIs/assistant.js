@@ -42,7 +42,7 @@ export async function streamAskHR({ messages, conversationId, attachmentId, onEv
 
   if (!res.ok || !res.body) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message || body?.message || "AskHR is unavailable.");
+    throw new Error(body?.error?.message || body?.message || "EVA is unavailable.");
   }
 
   const reader = res.body.getReader();
@@ -76,7 +76,7 @@ export async function streamAskHR({ messages, conversationId, attachmentId, onEv
     }
   }
 
-  if (!done) throw new Error("AskHR stopped before it finished answering.");
+  if (!done) throw new Error("EVA stopped before it finished answering.");
   return {
     reply: done.reply || "",
     citations: done.citations || [],
@@ -106,10 +106,10 @@ export async function askHR({ messages, conversationId, attachmentId, signal }) 
   // Business failures come back 200 with `status: false` — a 401 here would
   // mean the session died, not that the question was bad.
   if (body?.status === false) {
-    throw new Error(body?.error?.message || body?.message || "AskHR could not answer.");
+    throw new Error(body?.error?.message || body?.message || "EVA could not answer.");
   }
   if (!res.ok) {
-    throw new Error("AskHR is unavailable at the moment.");
+    throw new Error("EVA is unavailable at the moment.");
   }
 
   return {

@@ -34,7 +34,7 @@ MAX_CHARS = 4000        # a single message longer than this is a paste, not a qu
 def chat(request):
     employee = employee_of(request)
     if employee is None:
-        return fail("Only an employee can use AskHR.", 403)
+        return fail("Only an employee can use EVA.", 403)
 
     raw = request.data.get("messages") or []
     if not isinstance(raw, list) or not raw:
@@ -73,7 +73,7 @@ def chat(request):
             conversation_id=conversation_id, employee=employee,
             role="error", content=f"{type(exc).__name__}: {exc}",
             latency_ms=int((time.time() - started) * 1000))
-        return fail("AskHR is unavailable at the moment. Please try again.", 200)
+        return fail("EVA is unavailable at the moment. Please try again.", 200)
 
     latency = int((time.time() - started) * 1000)
     AssistantMessage.objects.create(
@@ -200,7 +200,7 @@ def chat_stream(request):
         except Exception as exc:                                  # noqa: BLE001
             logger.exception("assistant stream failed")
             yield _sse({"type": "error",
-                        "message": f"AskHR could not answer: {type(exc).__name__}"})
+                        "message": f"EVA could not answer: {type(exc).__name__}"})
         finally:
             # Log whatever was reached, so a turn that broke halfway is still
             # on the record rather than vanishing.

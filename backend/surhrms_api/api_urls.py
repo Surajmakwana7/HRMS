@@ -124,6 +124,7 @@ urlpatterns = [
     path("excel-leave-employee/<str:pk>", lv.excel_leave_employee),
 
     path("excel-leave", lv.excel_leave),
+    path("excel-leave/upload", lv.excel_leave),
     path("excel-leave/<int:pk>", lv.excel_leave_row_update),
     path("excel-leave/uploads", lv.excel_leave_uploads),
     path("excel-leave/discrepancies", lv.excel_leave_discrepancies),

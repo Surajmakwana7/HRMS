@@ -78,10 +78,10 @@ const useStyle = makeStyles((theme) => ({
     fontSize: "1rem",
   },
   childTable: {
-    border: "1px solid #b8b8b8",
+    border: "1px solid rgb(var(--color-border))",
     marginTop: "10px",
     "& .MuiTableCell-root": {
-      borderColor: "#b8b8b8",
+      borderColor: "rgb(var(--color-border))",
       padding: "10px 12px",
     },
   },
@@ -90,7 +90,7 @@ const useStyle = makeStyles((theme) => ({
     height: 32,
   },
   active: {
-    backgroundColor: "blue",
+    backgroundColor: "rgb(var(--color-tone-blue))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -98,7 +98,7 @@ const useStyle = makeStyles((theme) => ({
     display: "inline-block",
   },
   inActive: {
-    backgroundColor: "red",
+    backgroundColor: "rgb(var(--color-tone-red))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -238,7 +238,7 @@ const useStyle = makeStyles((theme) => ({
   },
   border: {
     borderBottom: `1px solid ${theme.palette.grey[300]}`,
-    background: "white",
+    background: "rgb(var(--color-surface))",
   },
   // loading: {
   //   textAlign: "center",
@@ -247,14 +247,14 @@ const useStyle = makeStyles((theme) => ({
   // },
 
   hrLeaveinfoIcon: {
-    height:"30px",
-    width:"30px",
+    height:"20px",
+    width:"20px",
       fill: "rgb(var(--color-primary-strong))"
     
   },
   hrLeaveinfoIconBtn:{
-    height:"30px",
-    width:"45px",
+    height:"36px",
+    width:"36px",
   },
   cursor:{
     cursor:'pointer'
@@ -568,7 +568,7 @@ export default function ProjectWiseLogs() {
           />
         </div> */}
         <div className={classes.dropdown}>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", width: "100%", alignItems: "center", gap: "10px" }}>
               <div className={classes.dropdownInner}>
                 <CommonAutocomplete
                 //   value={projectName}
@@ -772,7 +772,7 @@ export default function ProjectWiseLogs() {
                           <Box sx={{ margin: 1 }}>
                             <TableContainer>
                               <Table className={classes.childTable}>
-                                <TableHead sx={{ backgroundColor: "#E6E6E6" }}>
+                                <TableHead sx={{ backgroundColor: "rgb(var(--color-border))" }}>
                                   <TableRow>
                                     <TableCell>Employee Name</TableCell>
                                     <TableCell>Total Time</TableCell>
@@ -782,7 +782,7 @@ export default function ProjectWiseLogs() {
                                   {project.projectemployees?.map((employee) => (
                                     <TableRow
                                       key={employee.id}
-                                      sx={{ border: "1px solid #b8b8b8" }}
+                                      sx={{ border: "1px solid rgb(var(--color-border))" }}
                                     >
                                       <TableCell>
                                         {employee?.first_name}{" "}

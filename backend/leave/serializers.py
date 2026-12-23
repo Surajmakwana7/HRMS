@@ -114,31 +114,74 @@ class HolidaySerializer(serializers.ModelSerializer):
 
 class ExcelLeaveUploadSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
+    filename = serializers.CharField(source="original_name", read_only=True)
+    financial_year = serializers.SerializerMethodField()
+    months_imported = serializers.IntegerField(source="row_count", read_only=True)
+    error_count = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
 
     class Meta:
         model = ExcelLeaveUpload
-        fields = ["id", "original_name", "file_url", "year", "row_count",
-                  "discrepancy_count", "createdAt"]
+        fields = ["id", "original_name", "filename", "file_url", "year", "financial_year",
+                  "row_count", "months_imported", "discrepancy_count", "error_count",
+                  "status", "createdAt"]
 
     def get_file_url(self, obj):
         return obj.file.url if obj.file else None
 
+    def get_financial_year(self, obj):
+        return f"{obj.year}-{str(obj.year + 1)[-2:]}" if obj.year else ""
+
+    def get_error_count(self, obj):
+        # A row that matched nobody, or a file that would not open.
+        return obj.discrepancies.filter(field__in=["employee", "file"]).count()
+
+    def get_status(self, obj):
+        if not obj.row_count:
+            return "failed"
+        return "partial" if self.get_error_count(obj) else "success"
+
 
 class ExcelLeaveRowSerializer(serializers.ModelSerializer):
+    employee = serializers.SerializerMethodField()
+    deficit = serializers.SerializerMethodField()
+
     class Meta:
         model = ExcelLeaveRow
-        fields = ["id", "upload_id", "employee_id", "employee_code", "employee_name",
-                  "year", "allotted", "used", "createdAt"]
+        fields = ["id", "upload_id", "employee_id", "employee", "employee_code",
+                  "employee_name", "year", "month", "allotted", "used",
+                  "prev_leave_balance", "leave_taken", "paid_leave", "extra_days",
+                  "leave_balance", "paid_days", "is_edited", "deficit", "createdAt"]
+
+    def get_employee(self, obj):
+        if obj.employee:
+            return {"id": obj.employee_id, "first_name": obj.employee.first_name,
+                    "last_name": obj.employee.last_name}
+        return {"id": None, "first_name": obj.employee_name or obj.employee_code,
+                "last_name": ""}
+
+    def get_deficit(self, obj):
+        return max(-obj.leave_balance, 0)
 
 
 class ExcelLeaveDiscrepancySerializer(serializers.ModelSerializer):
     employee_name = serializers.SerializerMethodField()
+    employee = serializers.SerializerMethodField()
+    excel_value = serializers.CharField(source="sheet_value", read_only=True)
+    db_value = serializers.CharField(source="system_value", read_only=True)
+    excel_leave_upload = ExcelLeaveUploadSerializer(source="upload", read_only=True)
 
     class Meta:
         model = ExcelLeaveDiscrepancy
-        fields = ["id", "upload_id", "employee_id", "employee_name", "field",
-                  "sheet_value", "system_value", "note", "resolved", "resolved_at",
-                  "createdAt"]
+        fields = ["id", "upload_id", "excel_leave_upload", "employee_id", "employee",
+                  "employee_name", "month", "year", "field", "sheet_value", "excel_value",
+                  "system_value", "db_value", "note", "resolved", "resolved_at", "createdAt"]
+
+    def get_employee(self, obj):
+        if obj.employee is None:
+            return None
+        return {"id": obj.employee_id, "first_name": obj.employee.first_name,
+                "last_name": obj.employee.last_name}
 
     def get_employee_name(self, obj):
         if obj.employee is None:

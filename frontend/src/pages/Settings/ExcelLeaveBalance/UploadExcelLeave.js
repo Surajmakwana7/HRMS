@@ -31,32 +31,32 @@ import moment from "moment";
 const useStyles = makeStyles((theme) => ({
   root: { padding: "20px", maxWidth: 900 },
   dropZone: {
-    border: "2px dashed #90caf9",
+    border: "2px dashed rgb(var(--color-tone-blue) / 0.5)",
     borderRadius: 8,
     padding: "40px 24px",
     textAlign: "center",
     cursor: "pointer",
-    background: "#f5f8ff",
+    background: "rgb(var(--color-tone-blue-soft))",
     transition: "border-color 0.2s",
     "&:hover": { borderColor: theme.palette.primary.main },
   },
   dropZoneActive: {
     borderColor: theme.palette.primary.main,
-    background: "#e8f0fe",
+    background: "rgb(var(--color-tone-blue-soft))",
   },
   fileName: {
     display: "flex",
     alignItems: "center",
     gap: 8,
     padding: "10px 16px",
-    background: "#e8f5e9",
+    background: "rgb(var(--color-tone-green-soft))",
     borderRadius: 6,
     marginTop: 12,
   },
   statRow: { display: "flex", gap: 16, flexWrap: "wrap", marginTop: 12 },
   th: {
     background: theme.palette.primary.main,
-    color: "#fff !important",
+    color: "rgb(var(--color-on-primary)) !important",
     fontWeight: "600 !important",
     padding: "8px 14px !important",
   },
@@ -229,10 +229,10 @@ export default function UploadExcelLeave() {
 
           <Box className={classes.statRow}>
             {[
-              { label: "Months Imported", value: result.summary.monthsImported, bg: "#e8f5e9" },
-              { label: "Skipped (already exist)", value: result.summary.skippedCount ?? 0, bg: "#f3f4f6" },
-              { label: "Discrepancies", value: result.summary.discrepancyCount, bg: "#fff8e1" },
-              { label: "Errors", value: result.summary.errorCount, bg: "#ffebee" },
+              { label: "Months Imported", value: result.summary.monthsImported, bg: "rgb(var(--color-tone-green-soft))" },
+              { label: "Skipped (already exist)", value: result.summary.skippedCount ?? 0, bg: "rgb(var(--color-page))" },
+              { label: "Discrepancies", value: result.summary.discrepancyCount, bg: "rgb(var(--color-tone-yellow-soft))" },
+              { label: "Errors", value: result.summary.errorCount, bg: "rgb(var(--color-tone-red-soft))" },
             ].map((s) => (
               <Box key={s.label} sx={{ textAlign: "center", p: "12px 20px", borderRadius: 2, background: s.bg, minWidth: 100 }}>
                 <Typography variant="h4">{s.value}</Typography>

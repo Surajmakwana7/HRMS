@@ -33,7 +33,7 @@ export default function CommonButton({
       {...props}
     >
       {loading && <CircularProgress size={15} />}
-      <span className={classes.hrText}>{children}</span>
+      <span className={loading ? classes.hrText : undefined}>{children}</span>
     </Button>
   );
 }

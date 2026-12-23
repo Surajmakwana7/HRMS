@@ -64,7 +64,7 @@ const useStyle = makeStyles((theme) => ({
   loadingText: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "rgb(var(--color-text))",
     textAlign: "center",
     padding: "10px",
     marginTop: "50px",
@@ -100,7 +100,7 @@ const useStyle = makeStyles((theme) => ({
   dateComponentStyle: {
     width: "100%",
     "& input[type='date']::-webkit-calendar-picker-indicator": {
-      fill: "#0000000A",
+      fill: "rgb(var(--color-text) / 0.04)",
       width: "20px",
       height: "20px",
       borderWidth: "thin",
@@ -188,7 +188,7 @@ const GeneralAttendance = () => {
     });
 
   useLayoutEffect(() => {
-    if (employeeid || userData) {
+    if (employeeid || userData?.data?.user?.employee_id) {
       AI_getEmployee.call({
         urlParams: {
           id: employeeid ? employeeid : userData?.data?.user?.employee_id,

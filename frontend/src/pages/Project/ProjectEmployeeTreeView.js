@@ -159,7 +159,7 @@ const ProjectEmployeeTreeView = (props) => {
         ) : (
           <Tree
             lineWidth={"2px"}
-            lineColor={"green"}
+            lineColor="rgb(var(--color-tone-green))"
             lineBorderRadius={"10px"}
             label="Root"
           >

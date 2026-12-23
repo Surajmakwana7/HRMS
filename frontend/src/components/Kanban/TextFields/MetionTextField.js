@@ -10,7 +10,7 @@ const useStyle = makeStyles((theme) => ({
     flexDirection: "row",
     width: "120%",
     alignItems: "center",
-    borderBottom: "1px solid #D3D3D3",
+    borderBottom: "1px solid rgb(var(--color-border))",
     "&>div": {
       width: "100%",
       display: "flex",
@@ -25,11 +25,11 @@ const useStyle = makeStyles((theme) => ({
       "&>div": {
         "&>p": {
           marginLeft: "0px",
-          color: "#FF0000",
+          color: "rgb(var(--color-tone-red))",
         },
         "&>div>ul": {
           // boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.7)",
-          backgroundColor: "white",
+          backgroundColor: "rgb(var(--color-surface))",
           maxHeight: "150px",
           overflow: "auto",
           fontSize: "14px",
@@ -49,13 +49,13 @@ const useStyle = makeStyles((theme) => ({
           border: "none !important",
           "&>input, &>textarea": {
             spellcheck: "false", // Disable spellcheck
-            backgroundColor: "orange",
+            backgroundColor: "rgb(var(--color-tone-orange-soft))",
             border: "none",
             outline: "none",
             borderRadius: "4px",
             resize: "none", // For textarea to prevent resizing
             fontSize: "1.131rem",
-            color: "black",
+            color: "rgb(var(--color-text))",
             lineHeight: "unset", // Unset global line-height
           },
           "&>input::placeholder, &>textarea::placeholder": {
@@ -85,11 +85,11 @@ const useStyle = makeStyles((theme) => ({
     marginBottom: "20px",
     marginTop: "10px",
     marginLeft: "10px",
-    backgroundColor: "orange",
+    backgroundColor: "rgb(var(--color-tone-orange-soft))",
   },
   handleOutline: {
     // border: "1px solid rgba(255, 165, 0, 0.7)",
-    borderBottom: "1px solid #D3D3D3",
+    borderBottom: "1px solid rgb(var(--color-border))",
     borderWidth: "2.5px",
     display: "flex",
     flexDirection: "row",
@@ -110,11 +110,11 @@ const useStyle = makeStyles((theme) => ({
       "&>div": {
         "&>p": {
           marginLeft: "0px",
-          color: "#FF0000",
+          color: "rgb(var(--color-tone-red))",
         },
         "&>div>ul": {
-          boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.7)",
-          backgroundColor: "white",
+          boxShadow: "0px 2px 4px rgb(var(--color-black) / 0.7)",
+          backgroundColor: "rgb(var(--color-surface))",
           maxHeight: "150px",
           overflow: "auto",
           fontSize: "14px",
@@ -134,13 +134,13 @@ const useStyle = makeStyles((theme) => ({
           border: "none !important",
           "&>input, &>textarea": {
             spellcheck: "false", // Disable spellcheck
-            backgroundColor: "orange",
+            backgroundColor: "rgb(var(--color-tone-orange-soft))",
             border: "none",
             outline: "none",
             borderRadius: "4px",
             resize: "none", // For textarea to prevent resizing
             fontSize: "1.131rem",
-            color: "black",
+            color: "rgb(var(--color-text))",
             lineHeight: "unset", // Unset global line-height
           },
           "&>input::placeholder, &>textarea::placeholder": {
@@ -235,7 +235,7 @@ const handlePasteFlag = () => {
                 control: {
                   fontSize: "1.131rem",
                   fontWeight: "600",
-                  color: "black",
+                  color: "rgb(var(--color-text))",
                   lineHeight: "unset", // Unset global line-height
                 },
                 highlighter: {

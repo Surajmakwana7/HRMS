@@ -1,4 +1,6 @@
+import { ConfirmIcon } from "components/common-component/ConfirmLayout";
 import * as React from "react";
+import RowActions from "components/common-component/RowActions";
 import PropTypes from "prop-types";
 import { alpha } from "@mui/material/styles";
 import {
@@ -37,7 +39,7 @@ import Loadable from "components/Loadable";
 import SearchTextField from "components/common-component/SearchTextField";
 import CommonToolTip from "components/common-component/Tooltip";
 import { AI_forgotPassword } from "APIs/login";
-import { ReactComponent as ApproveIcon } from "assets/images/icons/approve.svg";
+import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import { useDispatch, useSelector } from "react-redux";
 import { SET_PAGINATION } from "reducers/pageReducer";
 import { AI_getRoleList } from "APIs/role";
@@ -75,7 +77,7 @@ const useStyle = makeStyles((theme) => ({
     padding: "10px",
   },
   active: {
-    backgroundColor: "#00c04b",
+    backgroundColor: "rgb(var(--color-tone-green))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -83,7 +85,7 @@ const useStyle = makeStyles((theme) => ({
     display: "inline-block",
   },
   inActive: {
-    backgroundColor: "red",
+    backgroundColor: "rgb(var(--color-tone-red))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -100,6 +102,11 @@ const useStyle = makeStyles((theme) => ({
   },
   hrAction: {
     textAlign: "center",
+    [theme.breakpoints.up("md")]: {
+      position: "sticky",
+      right: 0,
+      background: "rgb(var(--color-page))",
+    },
   },
   hrAddBtn: {
     textAlign: "right",
@@ -110,9 +117,12 @@ const useStyle = makeStyles((theme) => ({
   },
   hrTableTitle: {
     minWidth: 750,
+    "& .MuiTableCell-root": { paddingLeft: 8, paddingRight: 8 },
+    "& .MuiTableCell-head": { whiteSpace: "normal" },
   },
   hrEmployee: {
     fontSize: "15px",
+    whiteSpace: "nowrap",
   },
   hrTechnologies: {
     maxWidth: "220px",
@@ -130,6 +140,12 @@ const useStyle = makeStyles((theme) => ({
   hrActionbtn: {
     textAlign: "right",
     paddingRight: "0px",
+    whiteSpace: "nowrap",
+    [theme.breakpoints.up("md")]: {
+      position: "sticky",
+      right: 0,
+      background: "inherit",
+    },
   },
   hrPointer: {
     cursor: "pointer",
@@ -144,29 +160,13 @@ const useStyle = makeStyles((theme) => ({
     // maxWidth: "200px",
     paddingBottom: "10px",
     display: "flex",
+    flexWrap: "wrap",
     gap: "10px",
+    [theme.breakpoints.down("sm")]: { width: "100%", "& > *": { flex: "1 1 100%" } },
   },
   filterMainContainer: {
     display: "flex",
     justifyContent: "space-between",
-  },
-  ArvhiceIcon: {
-    padding: 12,
-    borderRadius: 60,
-    border: `1px solid rgb(var(--color-border))`,
-    width: "fit-content",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgb(var(--color-page))",
-    margin: "auto",
-    "& > svg": {
-      width: 60,
-      height: 60,
-      "& path": {
-        fill: "#808080",
-      },
-    },
   },
   datePickerContainer: {
     display: "flex",
@@ -181,7 +181,7 @@ const useStyle = makeStyles((theme) => ({
     },
     "& > p": {
       width: 240,
-      color: "red",
+      color: "rgb(var(--color-tone-red))",
     },
     [theme.breakpoints.down("md")]: {
       "&>div": {
@@ -669,11 +669,8 @@ export default function EmployeeDetails(props) {
         },
       });
     }
-    setSendMailData({
-      status: false,
-      email: null,
-      name: null,
-    });
+    // Keep the name and email: the dialog still shows them while it fades out.
+    setSendMailData((prev) => ({ ...prev, status: false }));
   };
   useAIEventHandler(AI_changeUserFlag, {
     onSuccess: () => {
@@ -912,8 +909,10 @@ export default function EmployeeDetails(props) {
                       tabIndex={-1}
                       key={row.id}
                       selected={isItemSelected}
-                      style={{
-                        backgroundColor: row.in_probation ? "color-mix(in srgb, rgb(var(--color-surface)) 92%, #FAAD14)" : "none",
+                      sx={{
+                        backgroundColor: row.in_probation
+                          ? "color-mix(in srgb, rgb(var(--color-surface)) 92%, rgb(var(--color-tone-yellow)))"
+                          : "background.paper",
                       }}
                     >
                       <TableCell
@@ -929,7 +928,7 @@ export default function EmployeeDetails(props) {
                             marginLeft: "16px",
                           }}
                         >
-                          {row.index}
+                          {page * rowsPerPage + index + 1}
                         </span>
                       </TableCell>
 
@@ -994,7 +993,7 @@ export default function EmployeeDetails(props) {
                         </span>
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
-                        {row.contact_number}
+                        {row.contact_number || "-"}
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
                         {row.email}
@@ -1008,7 +1007,7 @@ export default function EmployeeDetails(props) {
                               .split(",")
                               .map((tech) => tech.split("-")[0])
                               .join(", ")
-                          : ""}
+                          : "-"}
                       </TableCell>
                       <TableCell
                         className={classes.hrPrimaryTechnology}
@@ -1019,10 +1018,10 @@ export default function EmployeeDetails(props) {
                               .split(",")
                               .map((Ptc) => Ptc.split("-")[0])
                               .join(", ")
-                          : ""}
+                          : "-"}
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
-                        {row.date_of_joining ? moment(row.date_of_joining).format("DD MMMM yyyy") : "-"}
+                        {row.date_of_joining ? moment(row.date_of_joining).format("DD MMM yyyy") : "-"}
                       </TableCell>
                       <TableCell className={classes.hrEmployee} align="left">
                         {row.employee_code}
@@ -1032,7 +1031,7 @@ export default function EmployeeDetails(props) {
                       </TableCell>
                       {tab == "delete" && (
                         <TableCell className={classes.hrEmployee} align="left">
-                          {moment(row.company_left_date).format("DD MMMM yyyy")}
+                          {moment(row.company_left_date).format("DD MMM yyyy")}
                         </TableCell>
                       )}
                       <TableCell className={classes.hrActionbtn}>
@@ -1058,54 +1057,6 @@ export default function EmployeeDetails(props) {
                               />
                             </CommonToolTip>
 
-                            <CommonToolTip title="Edit">
-                              <IconButton
-                                color="info"
-                                onClick={() => editEmployeeAction(row)}
-                              >
-                                <Link to={`/employee/${row.id}/details`}>
-                                  <EditIcon
-                                    height={18}
-                                    width={18}
-                                    color="primary"
-                                  />
-                                </Link>
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Archive">
-                              <IconButton
-                                onClick={() =>
-                                  deleteEmployeeAction(row.id, row)
-                                }
-                                color="error"
-                              >
-                                <ArchiveOutlinedIcon
-                                  className={classes.hrPointer}
-                                  htmlcolor="red"
-                                  height={18}
-                                  width={18}
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Send Invitation Mail">
-                              <IconButton
-                                onClick={() =>
-                                  setSendMailData({
-                                    status: true,
-                                    email: row.email,
-                                    name: `${row.first_name} ${row.last_name}`,
-                                  })
-                                }
-                                color="primary"
-                              >
-                                <ReSendMailIcon
-                                  className={classes.hrPointer}
-                                  color="primary"
-                                  height={50}
-                                  width={30}
-                                />
-                              </IconButton>
-                            </CommonToolTip>
                             <CommonToolTip
                               title={
                                 row?.user?.is_active === "0"
@@ -1129,6 +1080,35 @@ export default function EmployeeDetails(props) {
                             ) : (
                               <Box className={classes.hrLoadingPro}></Box>
                             )}
+                            <RowActions
+                              name={`${row.first_name} ${row.last_name}`}
+                              actions={[
+                                {
+                                  label: "Edit",
+                                  icon: <EditIcon height={20} width={20} />,
+                                  onClick: () => {
+                                    editEmployeeAction(row);
+                                    navigate(`/employee/${row.id}/details`);
+                                  },
+                                },
+                                {
+                                  label: "Send Invitation Mail",
+                                  icon: <ReSendMailIcon height={20} width={20} />,
+                                  onClick: () =>
+                                    setSendMailData({
+                                      status: true,
+                                      email: row.email,
+                                      name: `${row.first_name} ${row.last_name}`,
+                                    }),
+                                },
+                                {
+                                  label: "Archive",
+                                  icon: <ArchiveOutlinedIcon fontSize="small" />,
+                                  onClick: () => deleteEmployeeAction(row.id, row),
+                                  danger: true,
+                                },
+                              ]}
+                            />
                           </>
                         )}
                         {tab === "delete" && (
@@ -1173,9 +1153,7 @@ export default function EmployeeDetails(props) {
       <ConfirmDeleteDialog
         openStatus={deleteRecordData.deletePopupStatus}
         icon={
-          <div className={classes.ArvhiceIcon}>
-            <ArchiveOutlinedIcon />
-          </div>
+          <ConfirmIcon icon={ArchiveOutlinedIcon} tone="red" />
         }
         confirmAction={confirmDeleteEmployeeAction}
         contentJSX={
@@ -1212,9 +1190,19 @@ export default function EmployeeDetails(props) {
       <ConfirmDeleteBoard
         openStatus={sendMailData.status}
         confirmAction={handleInvitationMailAgain}
-        confirmText={`Are you sure you want to send mail to ${sendMailData.name} ? `}
-        icon={<ApproveIcon width="150px" height="150px" />}
-        btnLable="Submit"
+        icon={null}
+        contentJSX={
+          <div className="flex flex-col items-center gap-1 text-center">
+            <span className="mb-3 grid h-16 w-16 place-items-center rounded-full bg-primary-soft text-link">
+              <MailOutlineIcon fontSize="large" />
+            </span>
+            <Typography variant="h4">Send invitation mail?</Typography>
+            <Typography className="mt-2">{sendMailData.name}</Typography>
+            <Typography className="break-all text-muted">{sendMailData.email}</Typography>
+          </div>
+        }
+        confirmText="The mail has a link to set a new password."
+        btnLable="Send mail"
       />
       <ConfirmEditDialog
         openStatus={openDailog}

@@ -12,51 +12,27 @@ import {
 } from "@mui/material/index";
 import CommonToolTip from "components/common-component/Tooltip";
 // 
-import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { AI_deleteBoard } from "APIs/board";
 import { useInstance } from "easy-redux-http-call";
 import { store } from "store";
 import { SEND_NOTIFICATION } from "reducers/NotificationReducer";
 const useStyles = makeStyles((theme) => ({
   board: {
-    position: "relative",
     display: "flex",
     flexDirection: "column",
-    minWidth: "312px",
+    flexShrink: 0,
     width: "300px",
     wordWrap: "break-word",
-    // backgroundColor: "#ffffff",
-    // backgroundColor: "#E6E6E6",
-    // backgroundColor: "#e9e9e9",
-    backgroundColor: "#F5F5F5",
-    boxShadow: 
-    "0px 2px 5px -1px rgba(50, 50, 93, 0.25), " +  /* First shadow */
-    "0px 1px 3px -1px rgba(0, 0, 0, 0.3)",        /* Second shadow */
-    backgroundClip: "border-box",
-    // border: `1px solid ${theme.palette.primary.main}`,
-    // borderRadius: "0.25rem",
-    maxHeight: "554px",
-    minHeight:"65vh",
-    height: "fit-content",
+    backgroundColor: "rgb(var(--color-border) / 0.35)",
+    borderRadius: "12px",
+    maxHeight: "max(360px, calc(100vh - 240px))",
     color: theme.palette.text.primary,
-    '@media (max-height: 780px)': {
-      marginTop:"20px",
-      height: "400px",
-    
-},
-    borderRadius: "23px",
   },
   boardTop: {
-    display: "flex",
-    padding: "6px 8px 0px 12px",
+    padding: "12px 12px 8px",
     overflowWrap: "anywhere",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingInline: "0.5rem",
-    marginBottom: "0",
     cursor: "pointer",
-    marginBottom: "10px",
-    marginTop: "0.7rem",
   },
   textfield: {
     "&>div": {
@@ -69,10 +45,11 @@ const useStyles = makeStyles((theme) => ({
     display: "flex",
     flex: 1,
     flexDirection: "column",
-    gap: "15px",
-    margin: "0px 10px",
+    gap: "10px",
+    // Room to drop a card into an empty column.
+    minHeight: "60px",
+    padding: "2px 12px 8px",
     overflowY: "auto",
-    paddingBottom: "5px"
   },
   totalCards: {
     fontSize: "12px",
@@ -91,55 +68,30 @@ const useStyles = makeStyles((theme) => ({
     padding: "6px",
   },
   truncate_title: {
-    width: "100%",
-    textAlign: "left",
-    height: "40px",
-    padding: "5px 0px",
     display: "flex",
-    justifyContent: "space-between",
-    "&:hover": {
-      // border:"1px solid orange"
-    },
+    alignItems: "center",
+    gap: "8px",
     "&>p": {
-      fontSize: "1.131rem",
-      fontWeight: "600",
-      color: "black",
-      marginLeft: "10px",
+      fontSize: "0.9375rem",
+      fontWeight: 600,
     },
   },
   truncate_title_Count: {
-    color: "rgba(0, 0, 0, 0.54) !important",
-    fontWeight: "100 !important",
-    fontSize: "18px !important",
-    marginRight: "11px !important"
+    minWidth: "24px",
+    padding: "1px 8px",
+    boxSizing: "border-box",
+    borderRadius: "12px",
+    textAlign: "center",
+    fontSize: "0.75rem !important",
+    color: "rgb(var(--color-muted))",
+    backgroundColor: "rgb(var(--color-surface))",
   },
   board__footer: {
-    // border:"1px solid black",
-    width:"100%",
     display: "flex",
-    flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
+    padding: "4px 8px 8px",
   },
-  deleteIcon:{
-    display:"flex",
-    justifyContent:"start",
-    backgroundColor: 'transparent',
-    boxShadow: 'none',
-    '&:hover': {
-      backgroundColor: 'transparent',
-      boxShadow: 'none',
-    },
-    width:"50%"
-  },
-  deleteButtonDiv:{
-    marginLeft:"10px"
-    // width:"90px"
-  },
-  editable:{
-    width:"50%",
-    color:"grey",
-  }
 }));
 
 export default function Board(props) {
@@ -358,7 +310,7 @@ const handleScroll = (e) => {
                 <Typography>{truncateText(title, 20)}</Typography>
                 <Typography
                   className={classes.truncate_title_Count}
-                >{`(${card.length})`}</Typography>
+                >{card.length}</Typography>
               </div>
             )}
           </div>
@@ -396,7 +348,6 @@ const handleScroll = (e) => {
           </Droppable>
           <div className={classes.board__footer}>
             <Editable
-            className={classes.editable}
               name={"Add Task"}
               btnName={"Add Task"}
               placeholder={"Enter Title"}
@@ -407,19 +358,11 @@ const handleScroll = (e) => {
             {allowAccess && boardCount > 1 && !show ? (
               <CommonToolTip title="Delete Board">
                 <IconButton
-                className={classes.deleteIcon}
+                  aria-label="Delete Board"
+                  size="small"
                   onClick={() => handleOpenConfirmDailog()}
-                // color="error"
                 >
-                  <RemoveCircleOutlineIcon
-                    height={18}
-                    width={18}
-                    htmlColor="grey"
-                    />
-                    <div className={classes.deleteButtonDiv}>
-
-                    Delete Board
-                    </div>
+                  <DeleteOutlineIcon fontSize="small" />
                 </IconButton>
               </CommonToolTip>
             ) : null}

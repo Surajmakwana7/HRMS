@@ -65,9 +65,8 @@ PRIORITIES = [
 ]
 
 
-# The employee form's location picker is hard-coded to these three slugs,
-# and the party widget compares `company_id === "ahmedabad"`, so the rows
-# must carry exactly these slugs.
+# The employee form's location picker is hard-coded to these three slugs, so
+# the rows must carry exactly these slugs.
 LOCATIONS = [
     ("ahmedabad", "Ahmedabad"),
     ("rajkot", "Rajkot"),

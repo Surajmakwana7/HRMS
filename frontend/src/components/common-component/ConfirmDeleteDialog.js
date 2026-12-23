@@ -1,14 +1,8 @@
 import * as React from "react";
-import { Button, Typography } from "@mui/material";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import { ReactComponent as DeleteIcon } from "assets/images/icons/deleteSvgIcon.svg";
-import { DialogTitle, Grid, IconButton } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
+import { Typography } from "@mui/material";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { makeStyles } from "@mui/styles";
-import CommonButton from "./Button";
+import ConfirmLayout, { ConfirmIcon } from "./ConfirmLayout";
 import AccessTimeFilledIcon from "@mui/icons-material/AccessTimeFilled";
 import { StaticTimePicker } from "@mui/x-date-pickers/StaticTimePicker";
 import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
@@ -24,35 +18,6 @@ import Autocomplete from '@mui/material/Autocomplete';
 import TextareaAutosize from '@mui/material/TextareaAutosize';
 
 const useStyle = makeStyles((theme) => ({
-  dialog: {
-    position: "absolute",
-    top: 280,
-    width: "403px",
-    Height:"278px !important",
-    borderRadius:"32px",
-    [theme.breakpoints.between("xs", "sm")]: {
-      width: "80%",
-    },
-    textAlign: "center",
-  },
-  hrClose: {
-    position: "absolute",
-    right: 8,
-    top: 8,
-    color: theme.palette.grey[500],
-  },
-  hrText: {
-    color: theme.palette.text.primary,
-    marginTop: 25,
-    textAlign: "center",
-  },
-  hrMargin: {
-    marginBottom: 20,
-  },
-  hrButton: {
-    marginBottom: "15px",
-    justifyContent: "center",
-  },
   hrMainText: {
     "& div": {
       display: "flex",
@@ -71,14 +36,6 @@ const useStyle = makeStyles((theme) => ({
     gap: "10px",
     textAlign: "center",
   },
-  hrIcon: {
-    // backgroundColor:"red",
-    position:"fixed",
-    top:"260px",
-    left:"47%",
-    textAlign: "center",
-    marginBottom:"10px",
-  },
   hrSpan: {
     textAlign: "center",
     fontWeight: "bold",
@@ -92,11 +49,6 @@ const useStyle = makeStyles((theme) => ({
     marginRight: "0.5rem",
     cursor: "pointer",
   },
-  hrSubDialog: {
-    display: "flex",
-    flexDirection: "column",
-    // alignItems: "center"
-  },
   hrTimePickerOverlay: {
     "& .css-ypiqx9-MuiDialogContent-root": {
       overflowY: "hidden",
@@ -105,13 +57,6 @@ const useStyle = makeStyles((theme) => ({
     "&.css-1opbptt-MuiPickersLayout-root .MuiPickersLayout-actionBar": {
       display: "none",
     },
-  },
-  deleteIc:{
-     borderRadius:"50%" ,
-     borderWidth:"4px",
-     "& >path":{
-       fill:"#FFFFFF"
-      }
   },
   statusContainer:{
     display: "flex",
@@ -134,9 +79,7 @@ export default function ConfirmDeleteDialog(props) {
     showClockIcon = false,
     setProjectTime: externalSetProjectTime,
     btnLable = "Delete",
-    icon = <DeleteIcon 
-    className={classes.deleteIc}
-    />,
+    icon = <ConfirmIcon icon={DeleteOutlineIcon} tone="red" />,
     loading = false,
     contentJSX,
     onTimeChange,
@@ -217,13 +160,17 @@ export default function ConfirmDeleteDialog(props) {
   };
 
   return (
-    <Dialog
+    <ConfirmLayout
       open={openStatus}
-      aria-labelledby="alert-dialog-title"
-      aria-describedby="alert-dialog-description"
-      classes={{ paper: classes.dialog }}
-      >
-      <DialogTitle className={classes.hrMargin}>
+      onCancel={() => confirmAction(false)}
+      onConfirm={() => confirmAction(true)}
+      icon={openClock ? null : icon}
+      title={headingText}
+      text={confirmText}
+      confirmLabel={btnLable}
+      loading={loading}
+      disabled={component === "showProjectEmp" && getUserData?.data?.user?.is_login && localValue?.length < 10 ? true : false}
+    >
         {showClockIcon ? (
           <CommonToolTip title="When did you Start Working on this Project?">
             <span className={classes.hrSpan} onClick={handleOpenClock}>
@@ -232,22 +179,7 @@ export default function ConfirmDeleteDialog(props) {
             </span>
           </CommonToolTip>
         ) : null}
-        <IconButton
-          aria-label="close"
-          onClick={() => confirmAction(false)}
-          className={classes.hrClose}
-          color="error"
-          >
-          {/* <CloseIcon /> */}
-        </IconButton>
-      </DialogTitle>
-      <DialogContent className={classes.hrSubDialog}>
-        {openClock ? (
-          //  <BasicTimeClock
-          //  className={classes.hrTimePickerOverlay}
-          // //  value={selectedTime}
-          //  onChange={onTimeChange}
-          //  />
+        {openClock && (
           <LocalizationProvider dateAdapter={AdapterMoment}>
             <DemoContainer
               components={["StaticTimePicker"]}
@@ -261,14 +193,9 @@ export default function ConfirmDeleteDialog(props) {
               />
             </DemoContainer>
           </LocalizationProvider>
-        ) : (
-          <Grid className={classes.hrIcon}>{icon}</Grid>
         )}
-        {/* <Grid className={classes.hrIcon}>{icon}</Grid> */}
         {contentJSX}
-
-        <Grid className={classes.hrMainText}>
-          <DialogContentText className={classes.hrText}>
+        <div className={`mt-4 ${classes.hrMainText}`}>
             {showPunchInDropdown && flagFordropdown && (
               <>
                 {(projectStartTime && logout === true && openWorkingProject) ? (
@@ -329,8 +256,6 @@ export default function ConfirmDeleteDialog(props) {
               )
               : null
             }
-            <Typography  style={{marginBottom:"10px"}} variant="h2">{headingText}</Typography>
-            <Typography style={{marginBottom:"10px"}} variant="h6">{confirmText}</Typography>
             {
               component === "showProjectEmp" && getUserData?.data?.user?.is_login && (
                 <>
@@ -356,30 +281,13 @@ export default function ConfirmDeleteDialog(props) {
                   />
                       {
                         localValue.length < 10 && 
-                        <p style={{color:"red"}}>
+                        <p style={{color:"rgb(var(--color-tone-red))"}}>
                          Please describe your work properly in a statement with minimum 10 words.</p>
                       }
                 </>
               )
             }
-          </DialogContentText>
-        </Grid>
-      </DialogContent>
-      <DialogActions className={classes.hrButton}>
-        <Button 
-        style={{backgroundColor:"transparent"}}
-        variant="outlined" onClick={() => confirmAction(false)}>
-          Cancel
-        </Button>
-        <CommonButton
-          disabled={component === "showProjectEmp" && getUserData?.data?.user?.is_login && localValue?.length < 10 ? true : false  }
-          loading={loading}
-          variant="contained"
-          onClick={() => confirmAction(true)}
-        >
-          yes, {btnLable}
-        </CommonButton>
-      </DialogActions>
-    </Dialog>
+        </div>
+    </ConfirmLayout>
   );
 }

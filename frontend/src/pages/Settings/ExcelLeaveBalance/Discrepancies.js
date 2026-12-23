@@ -35,7 +35,7 @@ const useStyles = makeStyles((theme) => ({
   root: { padding: "20px" },
   th: {
     background: theme.palette.primary.main,
-    color: "#fff !important",
+    color: "rgb(var(--color-on-primary)) !important",
     fontWeight: "600 !important",
     padding: "8px 14px !important",
     whiteSpace: "nowrap",
@@ -100,7 +100,7 @@ export default function Discrepancies() {
       </Grid>
       <Divider sx={{ mb: 2 }} />
 
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, p: 1.5, mb: 2, background: "#fff8e1", borderRadius: 2, border: "1px solid #ffe082" }}>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, p: 1.5, mb: 2, background: "rgb(var(--color-tone-yellow-soft))", borderRadius: 2, border: "1px solid rgb(var(--color-tone-yellow) / 0.5)" }}>
         <HelpOutlineIcon color="warning" fontSize="small" sx={{ mt: 0.2 }} />
         <Typography variant="body2">
           A discrepancy is flagged when the Excel's <strong>Leave Balance</strong> doesn't match{" "}
@@ -158,7 +158,7 @@ export default function Discrepancies() {
                     </TableCell>
                     <TableCell className={classes.td}><strong>{rec.excel_value}</strong></TableCell>
                     <TableCell className={classes.td}>{rec.db_value}</TableCell>
-                    <TableCell className={classes.td} sx={{ color: Number(diff) !== 0 ? "#d32f2f" : "inherit" }}>
+                    <TableCell className={classes.td} sx={{ color: Number(diff) !== 0 ? "rgb(var(--color-tone-red))" : "inherit" }}>
                       {Number(diff) > 0 ? `+${diff}` : diff}
                     </TableCell>
                     <TableCell className={classes.td}>

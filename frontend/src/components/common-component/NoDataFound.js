@@ -1,27 +1,11 @@
-import { Grid } from "@mui/material";
-import { ReactComponent as NoDataIcon } from "assets/images/icons/noData.svg";
 import React from "react";
-import Typographys from "components/common-component/typography";
-import { makeStyles } from "@mui/styles";
-const useStyle = makeStyles((theme) => ({
-hrMainDiv:{
-  textAlign: "center", 
-  margin: "25px 0px" 
-},
-hrNODataIcon:{
-  width: "150px",
-  height: "150px" 
-}
- 
-}));
+import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 
-
-export default function NoDataFound({ props }) {
-  const classes = useStyle();
+export default function NoDataFound() {
   return (
-    <Grid className={classes.hrMainDiv}>
-      <NoDataIcon className={classes.hrNODataIcon} />
-      <Typographys>No Record Found</Typographys>
-    </Grid>
+    <div className="flex flex-col items-center py-12 text-center text-muted">
+      <InboxOutlinedIcon fontSize="large" />
+      <p className="m-0 mt-2 text-sm">No records found</p>
+    </div>
   );
 }

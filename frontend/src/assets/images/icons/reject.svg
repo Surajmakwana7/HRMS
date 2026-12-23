@@ -3,11 +3,11 @@
   <defs>
     <style>
       .cls-1 {
-        fill: #fff;
+        fill: rgb(var(--color-surface));
       }
 
       .cls-2 {
-        fill: #ff3e3e;
+        fill: rgb(var(--color-tone-red));
       }
     </style>
   </defs>

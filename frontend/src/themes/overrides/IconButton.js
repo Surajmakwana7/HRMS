@@ -5,7 +5,9 @@ export default function IconButton(theme) {
         MuiIconButton: {
             styleOverrides: {
                 root: {
-                    borderRadius: 4
+                    borderRadius: 4,
+                    // Inline SVGs sit on the text baseline, a few px above centre.
+                    '& svg': { display: 'block' }
                 },
                 sizeLarge: {
                     width: theme.spacing(5.5),

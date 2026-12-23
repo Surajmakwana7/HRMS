@@ -37,19 +37,19 @@ const useStyle = makeStyles((theme) => ({
   textStyle: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "rgb(var(--color-text))",
     textAlign: "center",
     padding: "10px",
-    backgroundColor: "#f0f0f0",
-    border: "1px solid #ccc",
+    backgroundColor: "rgb(var(--color-page))",
+    border: "1px solid rgb(var(--color-border))",
     borderRadius: "5px",
-    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+    boxShadow: "0 2px 4px rgb(var(--color-black) / 0.1)",
     marginTop: "50px",
   },
   loading: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "rgb(var(--color-text))",
     textAlign: "center",
     padding: "10px",
     marginTop: "50px",
@@ -123,7 +123,7 @@ const Attendance = () => {
     });
 
   useLayoutEffect(() => {
-    if (employeeid || userData) {
+    if (employeeid || userData?.data?.user?.employee_id) {
       AI_getEmployee.call({
         urlParams: {
           id: employeeid ? employeeid : userData?.data?.user?.employee_id,

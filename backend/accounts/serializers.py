@@ -8,8 +8,7 @@ class EmployeeBriefSerializer(serializers.ModelSerializer):
 
     user_id = serializers.IntegerField(source="user.id", read_only=True, default=None)
     # The client treats `company_id` as a location **slug**, not a number:
-    # the party widget tests `company_id === "ahmedabad"` and the form's
-    # location picker offers ahmedabad / rajkot / work_from_home.
+    # the form's location picker offers ahmedabad / rajkot / work_from_home.
     company_id = serializers.SlugRelatedField(source="company", slug_field="slug",
                                               read_only=True)
     is_admin = serializers.BooleanField(source="user.is_admin", read_only=True, default=False)
@@ -124,14 +123,46 @@ class UserSerializer(serializers.ModelSerializer):
     is_super_role = serializers.SerializerMethodField()
     only_employee_view = serializers.SerializerMethodField()
     in_probation = serializers.SerializerMethodField()
+    # "Punched in", not "signed in": the header's punch button reads it. It
+    # follows today's last punch, so it always agrees with the punch endpoints.
+    is_login = serializers.SerializerMethodField()
+    punched_in_at = serializers.SerializerMethodField()
+    working_project = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "username", "email", "type", "employee", "employee_id", "image_url",
             "is_admin", "is_login", "is_forgot", "is_submit", "in_probation",
-            "is_super_role", "only_employee_view",
+            "is_super_role", "only_employee_view", "punched_in_at", "working_project",
         ]
+
+    def _open_punch(self, obj):
+        """Today's last punch when it is an "in", otherwise None."""
+        from attendance.models import DIRECTION_IN
+        from attendance.views import last_punch_today
+
+        employee = getattr(obj, "employee", None)
+        punch = last_punch_today(employee.id) if employee else None
+        return punch if punch and punch.direction == DIRECTION_IN else None
+
+    def get_is_login(self, obj):
+        return self._open_punch(obj) is not None
+
+    def get_punched_in_at(self, obj):
+        punch = self._open_punch(obj)
+        return punch.punched_at.isoformat() if punch else None
+
+    def get_working_project(self, obj):
+        """Title of the project being worked on, while punched in."""
+        from attendance.models import WorkingSession
+
+        if self._open_punch(obj) is None:
+            return None
+        session = WorkingSession.objects.filter(
+            employee_id=obj.employee.id, ended_at__isnull=True,
+            project__isnull=False).select_related("project").first()
+        return session.project.title if session else None
 
     def _role(self, obj):
         employee = getattr(obj, "employee", None)

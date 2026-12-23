@@ -87,6 +87,7 @@ const PartyResponsePopUp = (props) => {
   useAIEventHandler(AI_partyResponse, {
     onSuccess: () => {
       AI_findParty.call();
+      AI_getItem.refetchAction();
       handleCloseAction();
     },
   });
@@ -150,6 +151,7 @@ const PartyResponsePopUp = (props) => {
           <CommonButton
             variant="contained"
             loading={submitResponse.loading}
+            disabled={!selectedData}
             type="submit"
           >
             Submit

@@ -54,7 +54,7 @@ const Celebration = ({ first_login }) => {
         <Dialog open={open} className={classes.hrDialog}>
           <DialogTitle>
             <div>
-              <h1>Welcome to SURHRMS!</h1>
+              <h1>Welcome to eHR!</h1>
             </div>
           </DialogTitle>
           <DialogContent>

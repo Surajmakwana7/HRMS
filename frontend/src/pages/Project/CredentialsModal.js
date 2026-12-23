@@ -26,7 +26,7 @@ import {
 import { AI_employeeWithName } from "APIs/employee";
 import { AI_showProjectEmployeeList } from "APIs/projectEmployee";
 import CommonToolTip from "components/common-component/Tooltip";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import ShareIcon from "@mui/icons-material/Share";
 import PushPinIcon from "@mui/icons-material/PushPin";
 import PushPinOutlinedIcon from "@mui/icons-material/PushPinOutlined";
@@ -78,7 +78,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   hrDob: {
-    color: "gray",
+    color: "rgb(var(--color-muted))",
   },
   hrLeaveDate: {
     whiteSpace: "pre-line",
@@ -106,7 +106,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -246,7 +246,7 @@ const CredentialRow = ({
           }
         >
           <CommonToolTip title="View">
-            <VisibilitySharpIcon
+            <ViewIcon
               style={{ cursor: "pointer" }}
               color="primary"
             />

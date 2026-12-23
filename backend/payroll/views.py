@@ -187,6 +187,16 @@ def salary_slip_collection(request):
         if error:
             return fail(error, 400)
 
+    # Checked before the old file is dropped below: a typo in an amount must
+    # not cost the employee the slip they already have.
+    amounts = {}
+    for field in ("gross_pay", "deductions", "net_pay"):
+        value = request.data.get(field)
+        if value not in (None, ""):
+            amounts[field] = _amount(value)
+            if amounts[field] is None:
+                return fail(f"{field.replace('_', ' ').title()} must be a number.", 400)
+
     if slip is None:
         slip = SalarySlip(employee=employee, year=year, month=month)
     slip.is_deleted = False
@@ -201,13 +211,8 @@ def salary_slip_collection(request):
         slip.content_type = (getattr(upload, "content_type", "") or "")[:120]
         slip.size = upload.size
 
-    for field in ("gross_pay", "deductions", "net_pay"):
-        value = request.data.get(field)
-        if value not in (None, ""):
-            amount = _amount(value)
-            if amount is None:
-                return fail(f"{field.replace('_', ' ').title()} must be a number.", 400)
-            setattr(slip, field, amount)
+    for field, amount in amounts.items():
+        setattr(slip, field, amount)
 
     slip.note = (request.data.get("note") or "").strip()
     slip.published_by = employee_of(request)

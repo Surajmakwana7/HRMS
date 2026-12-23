@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useInstance,useAIEventHandler } from "easy-redux-http-call";
 import { makeStyles } from "@mui/styles";
 import { useStorePageName } from "utils/CustomHook";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import CloseIcon from "@mui/icons-material/Close";
 import {
   Dialog,
@@ -65,7 +65,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   hrDob: {
-    color: "gray",
+    color: "rgb(var(--color-muted))",
   },
   hrLeaveDate: {
     whiteSpace: "pre-line",
@@ -85,13 +85,13 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   hrLeaveinfoIcon: {
-    height: "30px",
-    width: "30px",
+    height: "20px",
+    width: "20px",
     fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
-    height: "30px",
-    width: "45px",
+    height: "36px",
+    width: "36px",
   },
 
   // Leave request details dailog styles
@@ -103,7 +103,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -176,7 +176,7 @@ const useStyle = makeStyles((theme) => ({
   },
   border: {
     borderBottom: `1px solid ${theme.palette.grey[300]}`,
-    background: "white",
+    background: "rgb(var(--color-surface))",
   },
   loading: {
     textAlign: "center",
@@ -252,9 +252,9 @@ const FeedbacksRow = ({ data }) => {
           className={classes.hrLeaveinfoIconBtn}
           onClick={() => handleOpenDialog(data.id)}
         >
-          <VisibilitySharpIcon
+          <ViewIcon
             className={classes.hrLeaveinfoIcon}
-          ></VisibilitySharpIcon>
+          ></ViewIcon>
         </IconButton>
       </div>
 
@@ -379,12 +379,13 @@ const ShowFeedbacks = ({ props }) => {
     },
   });
   return (
-    <>
+    <div style={{ overflowX: "auto" }}>
       <div
         className={classes.hrLeaveTable}
         style={{
-          gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr 1fr",
-          background: "white",
+          gridTemplateColumns: "repeat(6, minmax(140px, 1fr))",
+          minWidth: "max-content",
+          background: "rgb(var(--color-surface))",
         }}
       >
         <FeedBackHeading />
@@ -402,8 +403,9 @@ const ShowFeedbacks = ({ props }) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr 1fr",
-            background: "white",
+            gridTemplateColumns: "repeat(6, minmax(140px, 1fr))",
+            minWidth: "max-content",
+            background: "rgb(var(--color-surface))",
           }}
           className={classes.hrLeaveTable}
         >
@@ -416,13 +418,13 @@ const ShowFeedbacks = ({ props }) => {
         className={classes.border}
         rowsPerPageOptions={[10, 20, 50, 100]}
         component="div"
-        count={FeedbackList?.data?.feedback.count}
+        count={FeedbackList?.data?.feedback?.count || 0}
         rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handleChangePage}
         onRowsPerPageChange={handleChangeRowsPerPage}
       />
-    </>
+    </div>
   );
 };
 

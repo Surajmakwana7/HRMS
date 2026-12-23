@@ -14,6 +14,7 @@ import { Autocomplete } from "@mui/material";
 import CommonTexField from "components/common-component/textField";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import moment from "moment";
+import { printInLight } from "utils/pdf";
 import html2pdf from "html2pdf.js";
 import CloseIcon from "@mui/icons-material/Close";
 import CommonButton from "components/common-component/Button";
@@ -31,7 +32,7 @@ const useStyle = makeStyles((theme) => ({
     paddingRight: "30px !important",
     position: "sticky",
     right: 0,
-    background: "#FFFFFF",
+    background: "rgb(var(--color-surface))",
     zIndex: 1,
   },
   AutoComplete: {
@@ -91,7 +92,7 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "start",
     alignItems: "flex-start",
     flexDirection: "column",
-    background: "#f5f5f5",
+    background: "rgb(var(--color-page))",
     position: "relative",
     boxSizing: "border-box",
     height: "100%",
@@ -102,7 +103,7 @@ const useStyle = makeStyles((theme) => ({
       "& > hr": {
         margin: "0px",
         height: "2px",
-        background: "#000",
+        background: "rgb(var(--color-text))",
       },
     },
     "& div": {
@@ -196,7 +197,7 @@ export default function ActionLogs() {
       AI_getProjectNames.call({
         params: { employee_id: getUserData?.data?.user?.employee_id },
       });
-    } else {
+    } else if (getUserData?.data?.user) {
       AI_showProjectEmployeeList.call({
         urlParams: { id: getUserData?.data?.user?.employee_id },
       });
@@ -264,7 +265,7 @@ export default function ActionLogs() {
 
   React.useEffect(() => {
     if (!actionlogsReduxState.loading) {
-      const allactivities = actionlogsReduxState?.data?.all_activities.map(
+      const allactivities = (actionlogsReduxState?.data?.all_activities || []).map(
         (value, index) => ({
           id: index + 1,
           value: value,
@@ -273,7 +274,7 @@ export default function ActionLogs() {
       );
 
       setActivityList(allactivities);
-      const alltypes = actionlogsReduxState?.data?.all_types
+      const alltypes = (actionlogsReduxState?.data?.all_types || [])
         .filter(
           (value) => value !== null && value !== "" && value !== undefined
         )
@@ -391,7 +392,7 @@ export default function ActionLogs() {
         format: "a4",
         orientation: "landscape",
       },
-      html2canvas: { scale: 4 },
+      html2canvas: { scale: 4, onclone: printInLight },
       margin: 1,
       image: { type: "jpeg", quality: 1 },
     };

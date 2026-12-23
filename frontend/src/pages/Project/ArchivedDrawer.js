@@ -50,11 +50,11 @@ const useStyle = makeStyles((theme) => ({
       cursor: "pointer",
       fontSize: "13px",
       margin: "3px",
-      color: "rgb(68, 84, 111)",
+      color: "rgb(var(--color-muted))",
       fontWeight: "600",
       "&:hover": {
         textDecoration: "underline",
-        color: "#0c66e4",
+        color: "rgb(var(--color-tone-blue))",
       },
     },
   },
@@ -65,19 +65,19 @@ const useStyle = makeStyles((theme) => ({
   },
   details_btn: {
     height: "max-content",
-    background: "#545e6526",
-    color:"#172b4d",
+    background: "rgb(var(--color-muted) / 0.15)",
+    color:"rgb(var(--color-text))",
     fontWeight: "500",
     "&:hover": {
-      background: "#545e6540",
+      background: "rgb(var(--color-muted) / 0.25)",
     },
   },
   noArchived:{
     margin: "10px auto",
     maxWidth: "290px",
     textAlign: "center",
-    background: "#545e6526",
-    color: "rgb(68, 84, 111)",
+    background: "rgb(var(--color-muted) / 0.15)",
+    color: "rgb(var(--color-muted))",
     borderRadius: "6px",
     padding: "24px 12px"
   },
@@ -90,7 +90,7 @@ const useStyle = makeStyles((theme) => ({
     margin:"0px",
     textAlign:"center",
     fontSize: "13px",
-    color: "rgb(68, 84, 111)",
+    color: "rgb(var(--color-muted))",
     fontWeight: "600",
   },
   loaderDiv:{
@@ -305,7 +305,7 @@ export default function ArchivedDrawer({
       open={open}
     >
       <DrawerHeader>
-        <Title sx={{ marginLeft: "30px", color: "#172B4D" }} variant="h5">
+        <Title sx={{ marginLeft: "30px", color: "rgb(var(--color-text))" }} variant="h5">
           Archive
         </Title>
         <IconButton onClick={handleDrawerClose}>

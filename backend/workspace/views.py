@@ -13,8 +13,8 @@ from accounts.models import Employee
 from core.crud import ids_from, list_view
 from core.envelope import fail, ok
 from core.params import as_id
-from core.permissions import may_see_employees
-from core.views import filter_date_range
+from core.permissions import is_admin, may_see_employees, may_see_incidents
+from core.views import filter_date_range, sort_params
 
 from .models import (
     CredentialFile,
@@ -439,19 +439,38 @@ def all_announcements(request):
 # incidents
 # --------------------------------------------------------------------------
 
-incident_list = list_view(Incident, IncidentSerializer,
-                          search=["details", "category", "action_taken"],
-                          sort=["date_of_incident", "severity", "status", "createdAt"],
-                          base_filter={"is_deleted": False},
-                          filters={"employee_id": "employee_id", "status": "status",
-                                   "severity": "severity", "date": "date_of_incident",
-                                   "added_by": "added_by_id",
-                                   "category": lambda value: Q(category__in=value.split(","))})
+_incident_rows = list_view(Incident, IncidentSerializer,
+                           search=["details", "category", "action_taken"],
+                           sort=["date_of_incident", "severity", "status", "createdAt"],
+                           base_filter={"is_deleted": False},
+                           filters={"employee_id": "employee_id", "status": "status",
+                                    "severity": "severity", "date": "date_of_incident",
+                                    "added_by": "added_by_id",
+                                    "category": lambda value: Q(category__in=value.split(","))})
+
+
+def incident_list(request):
+    """The screen reads the rows from `data`; other callers use `rows`."""
+    response = _incident_rows(request)
+    if "rows" in (response.data or {}):
+        response.data["data"] = response.data["rows"]
+    return response
+
+
+def _incident_data(request):
+    """The form posts `Category` and `Severity`; the model uses lower case."""
+    data = {k: request.data[k] for k in request.data
+            if k in ("employee_id", "date_of_incident", "details", "action_taken",
+                     "category", "severity", "status")}
+    for name in ("Category", "Severity"):
+        if request.data.get(name):
+            data[name.lower()] = request.data[name]
+    return data
 
 
 @api_view(["POST"])
 def create_incident(request):
-    serializer = IncidentSerializer(data=request.data)
+    serializer = IncidentSerializer(data=_incident_data(request))
     serializer.is_valid(raise_exception=True)
     incident = serializer.save(added_by=me(request))
     return ok({"incident": IncidentSerializer(incident).data},
@@ -459,11 +478,16 @@ def create_incident(request):
 
 
 @api_view(["GET"])
-def incident_detail(_request, pk):
-    incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
-    if incident is None:
-        return fail("Incident not found.", 404)
-    return ok({"incident": IncidentSerializer(incident).data})
+def incident_detail(request, pk):
+    """The Incident tab of one employee: `pk` is the employee, not the incident."""
+    viewer = me(request)
+    if not (may_see_incidents(request) or may_see_employees(request)
+            or (viewer and viewer.id == pk)):
+        return fail("You do not have permission to view these incidents.", 403)
+    queryset = Incident.objects.filter(employee_id=pk, is_deleted=False).select_related(
+        "employee", "added_by")
+    rows = IncidentSerializer(queryset, many=True).data
+    return ok({"data": rows, "rows": rows, "count": len(rows)})
 
 
 @api_view(["PUT"])
@@ -471,7 +495,7 @@ def update_incident(request, pk):
     incident = Incident.objects.filter(pk=pk, is_deleted=False).first()
     if incident is None:
         return fail("Incident not found.", 404)
-    serializer = IncidentSerializer(incident, data=request.data, partial=True)
+    serializer = IncidentSerializer(incident, data=_incident_data(request), partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save(edited_by=me(request))
     return ok({"incident": serializer.data}, message="Incident updated successfully.")
@@ -506,46 +530,114 @@ def incident_employees(_request):
 # notice-period handover
 # --------------------------------------------------------------------------
 
+def _handovers(**filters):
+    return Handover.objects.filter(**filters).select_related(
+        "employee", "handover_to", "project").prefetch_related("files")
+
+
+def _own_handover(request, pk):
+    """The handover, if the caller gives it, receives it or has people access."""
+    handover = _handovers(pk=pk, is_deleted=False).first()
+    viewer = me(request)
+    if handover and (may_see_employees(request) or (
+            viewer and viewer.id in (handover.employee_id, handover.handover_to_id))):
+        return handover
+    return None
+
+
+def _handover_rows(request, queryset):
+    rows = HandoverSerializer(queryset, many=True, context={"request": request}).data
+    return ok({"data": rows, "rows": rows, "count": len(rows)})
+
+
 @api_view(["GET"])
 def handover_list(request):
-    queryset = Handover.objects.filter(is_deleted=False).select_related(
-        "employee", "handover_to").prefetch_related("files")
+    queryset = _handovers(is_deleted=False)
+    if not may_see_employees(request):
+        viewer = me(request)
+        queryset = queryset.filter(Q(handover_to=viewer) | Q(employee=viewer))
     emp_id = str(request.query_params.get("emp_id") or "")
     if emp_id.isdigit():
         queryset = queryset.filter(Q(handover_to_id=emp_id) | Q(employee_id=emp_id))
-    rows = HandoverSerializer(queryset, many=True).data
-    return ok({"rows": rows, "count": len(rows)})
+    project_id = str(request.query_params.get("project_id") or "")
+    if project_id.isdigit():
+        queryset = queryset.filter(project_id=project_id)
+    return _handover_rows(request, queryset)
 
 
 @api_view(["GET"])
-def handover_for_employee(_request, pk):
-    queryset = Handover.objects.filter(is_deleted=False, employee_id=pk).prefetch_related(
-        "files")
-    rows = HandoverSerializer(queryset, many=True).data
-    return ok({"rows": rows, "count": len(rows)})
+def handover_for_employee(request, pk):
+    """What `pk` received or, with `in_notice=true`, what they hand over."""
+    viewer = me(request)
+    if not may_see_employees(request) and (viewer is None or viewer.id != pk):
+        return fail("You do not have permission to view these handovers.", 403)
+    side = "employee_id" if request.query_params.get("in_notice") == "true" else "handover_to_id"
+    return _handover_rows(request, _handovers(is_deleted=False, **{side: pk}))
+
+
+def _attach_handover_files(request, handover):
+    for upload in request.FILES.getlist("task_files") + request.FILES.getlist("file"):
+        HandoverFile.objects.create(handover=handover, file=upload, original_name=upload.name)
 
 
 @api_view(["POST"])
 def create_handover_notes(request, pk):
-    """`pk` is the employee handing over."""
-    handover = Handover.objects.create(
-        employee_id=pk,
-        handover_to_id=request.data.get("handover_to_id") or None,
-        title=request.data.get("title") or "",
-        notes=request.data.get("notes") or "",
-    )
+    """Two screens post here.
+
+    The receiver answers with only `ack_by_handover_emp`, and `pk` is the
+    handover. The leaver sends a project, a person and notes; `pk` is then
+    their user id, so the author comes from the session instead.
+    """
+    if "ack_by_handover_emp" in request.data:
+        handover = _own_handover(request, pk)
+        answer = request.data["ack_by_handover_emp"]
+        if handover is None:
+            return fail("Handover not found.", 404)
+        if handover.handover_to != me(request):
+            return fail("Only the person receiving it can answer.", 403)
+        if answer not in ("Accept", "Reject"):
+            return fail("Answer with Accept or Reject.")
+        handover.ack_by_handover_emp = answer
+        handover.accepted, handover.rejected = answer == "Accept", answer == "Reject"
+        handover.pending = False
+        handover.save()
+        Notification.objects.create(
+            employee=handover.employee, title=f"Handover {answer.lower()}ed",
+            body=f"{handover.handover_to} answered your handover.",
+            link="/notice-period-handover")
+        return ok({"handover": HandoverSerializer(handover).data},
+                  message=f"Handover {answer.lower()}ed.")
+
+    employee = me(request)
+    if employee is None:
+        return fail("Only an employee can hand over work.", 403)
+    receiver = as_id(request.data.get("handover_employee_id")
+                     or request.data.get("handover_to_id"))
+    project = as_id(request.data.get("project_id"))
+    notes = request.data.get("notes") or ""
+    # Saving again for the same project and person edits the note.
+    handover = _handovers(employee=employee, project_id=project, handover_to_id=receiver,
+                          is_deleted=False).first() if receiver and project else None
+    if handover is None:
+        handover = Handover(employee=employee, project_id=project, handover_to_id=receiver)
+    handover.title = request.data.get("title") or handover.title
+    if notes not in ("", "undefined", "null"):
+        handover.notes = notes
+    handover.is_submit = True
+    handover.save()
+    _attach_handover_files(request, handover)
     return ok({"handover": HandoverSerializer(handover).data},
-              message="Handover note added successfully.")
+              message="Handover note saved successfully.")
 
 
 @api_view(["PUT"])
 def update_handover_notes(request, pk):
-    handover = Handover.objects.filter(pk=pk, is_deleted=False).first()
+    handover = _own_handover(request, pk)
     if handover is None:
         return fail("Handover not found.", 404)
 
     for field in ("title", "notes", "pending", "accepted", "rejected",
-                  "ack_by_handover_emp", "is_submit"):
+                  "ack_by_handover_emp", "is_submit", "is_deleted"):
         if field in request.data:
             setattr(handover, field, request.data[field])
     if request.data.get("handover_to_id"):
@@ -560,24 +652,25 @@ def update_handover_notes(request, pk):
 
 @api_view(["PUT"])
 def upload_handover_file(request, pk):
-    handover = Handover.objects.filter(pk=pk, is_deleted=False).first()
+    handover = _own_handover(request, pk)
     if handover is None:
         return fail("Handover not found.", 404)
-    uploaded = request.FILES.get("file")
-    if uploaded is None:
+    if not request.FILES:
         return fail("No file was uploaded.")
-    record = HandoverFile.objects.create(handover=handover, file=uploaded,
-                                         original_name=uploaded.name)
-    return ok({"file": HandoverFileSerializer(record).data},
+    _attach_handover_files(request, handover)
+    return ok({"files": HandoverFileSerializer(handover.files.all(), many=True).data},
               message="File uploaded successfully.")
 
 
 @api_view(["PUT"])
-def delete_handover_file(_request, pk):
-    record = HandoverFile.objects.filter(pk=pk).first()
-    if record is None:
+def delete_handover_file(request, pk):
+    """`pk` is the handover; the body gives the file's place in its list."""
+    handover = _own_handover(request, pk)
+    index = request.data.get("delete_file_path")
+    files = list(handover.files.all()) if handover else []
+    if not isinstance(index, int) or not 0 <= index < len(files):
         return fail("File not found.", 404)
-    record.delete()
+    files[index].delete()
     return ok(message="File deleted successfully.")
 
 
@@ -849,11 +942,8 @@ def get_party(request):
 
 @api_view(["POST"])
 def create_party(request):
-    party = Party.objects.create(
-        title=request.data.get("title") or "",
-        held_on=request.data.get("held_on") or None,
-        created_by=me(request),
-    )
+    if not is_admin(request):
+        return fail("Only an admin can start a vote.", 403)
     # The create form keeps its item boxes in an object keyed by row index
     # — `{0: "Punjabi thali", 1: ...}` — so iterating it directly yields the
     # keys, not the names.
@@ -863,11 +953,21 @@ def create_party(request):
     else:
         entries = list(raw_items)
 
-    for entry in entries:
-        label = entry.get("name") if isinstance(entry, dict) else entry
-        label = str(label or "").strip()
-        if label:
-            PartyItem.objects.create(party=party, name=label)
+    labels = [str((e.get("name") if isinstance(e, dict) else e) or "").strip() for e in entries]
+    labels = [label for label in labels if label]
+    if len({label.lower() for label in labels}) != len(labels):
+        return fail("Each option must be different.")
+    if len(labels) < 2:
+        # With fewer there is nothing to choose between.
+        return fail("Add at least two options.")
+
+    party = Party.objects.create(
+        title=request.data.get("title") or "",
+        held_on=request.data.get("held_on") or None,
+        created_by=me(request),
+    )
+    for label in labels:
+        PartyItem.objects.create(party=party, name=label)
     return ok({"party": PartySerializer(party).data}, message="Party created successfully.")
 
 
@@ -892,6 +992,8 @@ def response_party(request):
 
 @api_view(["POST"])
 def close_party(request):
+    if not is_admin(request):
+        return fail("Only an admin can close a vote.", 403)
     party = Party.objects.filter(pk=request.data.get("party_id") or request.data.get("id")).first()
     if party is None:
         return fail("Party not found.", 404)
@@ -915,11 +1017,16 @@ def party_employee_list(_request):
 
 @api_view(["GET", "DELETE"])
 def user_logs(request):
+    if not is_admin(request):
+        return fail("Only an admin can see the user logs.", 403)
     if request.method == "DELETE":
-        before = request.data.get("before")
-        queryset = ActionLog.objects.all()
-        if before:
-            queryset = queryset.filter(createdAt__lt=before)
+        ids, before = ids_from(request, "ids"), request.data.get("before")
+        if ids:
+            queryset = ActionLog.objects.filter(id__in=ids)
+        elif before:
+            queryset = ActionLog.objects.filter(createdAt__lt=before)
+        else:
+            return fail("Select the logs to delete.")
         deleted, _ = queryset.delete()
         return ok({"deleted": deleted}, message="Logs cleared.")
 
@@ -939,6 +1046,11 @@ def user_logs(request):
         # Only completed actions are ever written to the log.
         queryset = queryset.none()
     queryset = filter_date_range(queryset, params, "createdAt__date")
+    field, descending = sort_params(params)
+    column = {"updatedAt": "updatedAt", "ip_address": "ip_address", "action_type": "action",
+              "target_type": "entity", "description": "detail"}.get(field)
+    if column:
+        queryset = queryset.order_by(f"{'-' if descending else ''}{column}", "-id")
 
     try:
         page = max(int(request.query_params.get("page", 0)), 0)
@@ -948,8 +1060,15 @@ def user_logs(request):
 
     total = queryset.count()
     rows = ActionLogSerializer(queryset[page * limit:(page + 1) * limit], many=True).data
-    # `UserLogs.js` maps over `data.all_activities` without guarding it.
-    return ok({"all_activities": rows, "rows": rows, "count": total})
+    # `UserLogs.js` fills its table from `all_actionLog` and its two filter
+    # lists from every value in use, not only those on this page.
+    def in_use(column):
+        return list(ActionLog.objects.exclude(**{column: ""}).order_by(column)
+                    .values_list(column, flat=True).distinct())
+
+    return ok({"all_activities": in_use("action"), "all_types": in_use("entity"),
+               "all_actionLog": {"rows": rows, "count": total},
+               "rows": rows, "count": total})
 
 
 def _log(request, action, entity, entity_id, detail=""):

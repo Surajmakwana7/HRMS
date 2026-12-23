@@ -22,7 +22,7 @@ export const AI_addBankDetails = apiBase.createInstance({
     middleware : notificationMiddleWare,
     onSuccess: (data) => {
         AI_getBankDetailsList.updateAction(
-            data.bank_details
+            data.bankdetail
         )
     }
 });
@@ -38,7 +38,7 @@ export const AI_updateBankDetails = apiBase.createInstance({
     onSuccess: (data) => {
         AI_getBankDetailsList.updateAction(
             [
-                data.bank_details
+                data.bankdetail
             ]
         )
     }

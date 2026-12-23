@@ -2,7 +2,11 @@ import * as React from "react";
 import { AI_deleteProject, AI_getProjectList } from "APIs/project";
 import { useInstance } from "easy-redux-http-call";
 import { Button } from "@mui/material";
-import { AI_deleteProjectEmployee } from "APIs/projectEmployee";
+import {
+  AI_addProjectEmployee,
+  AI_deleteProjectEmployee,
+  AI_updateProjectEmployee,
+} from "APIs/projectEmployee";
 import { ReactComponent as AddIcon } from "assets/images/icons/AddIcon.svg";
 import { debounce } from "lodash";
 import { useStorePageName } from "utils/CustomHook";
@@ -29,15 +33,20 @@ const useStyle = makeStyles((theme) => ({
     // marginTop: "30px",
   },
   projectSelectDropDown: {
-    maxWidth: "200px",
     paddingBottom: "10px",
     height: "auto",
     display: "flex",
+    flexWrap: "wrap",
     gap: "10px",
+    "& > *": { flex: "0 0 200px" },
+    [theme.breakpoints.down("sm")]: { width: "100%", "& > *": { flex: "1 1 100%" } },
   },
   filterMainContainer: {
     display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
     justifyContent: "space-between",
+    [theme.breakpoints.down("sm")]: { "& > *": { flex: "1 1 100%" } },
   },
 }));
 
@@ -102,11 +111,11 @@ export default function Project() {
       });
     }
   };
-  useAIEventHandler(AI_deleteProjectEmployee,{
-    onSuccess:()=>{
-      AI_getProjectList.call({ params: { q: "", page: 1000 } });
-    }
-  })
+  // Members are nested inside each project row, so reload the rows.
+  const reloadProjects = { onSuccess: () => getProjectList() };
+  useAIEventHandler(AI_addProjectEmployee, reloadProjects);
+  useAIEventHandler(AI_updateProjectEmployee, reloadProjects);
+  useAIEventHandler(AI_deleteProjectEmployee, reloadProjects);
   const confirmDeleteEmployeeProject = (status) => {
     if (status === true) {
       AI_deleteProjectEmployee.call({

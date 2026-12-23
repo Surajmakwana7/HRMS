@@ -58,7 +58,7 @@ export const AI_addAnnouncement = apiBase.createInstance({
     middleware : notificationMiddleWare,
     onSuccess: (data) => {
         AI_getAnnouncementList.updateAction(
-            data.publicAnnouncement
+            data.announcement
         )
     }
 });
@@ -74,7 +74,7 @@ export const AI_updateAnnouncement = apiBase.createInstance({
     onSuccess: (data) => {
         AI_getAnnouncementList.updateAction(
             [
-                data.publicAnnouncement
+                data.announcement
             ]
         )
     }

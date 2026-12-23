@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 // material-ui
 import { Box, CssBaseline, GlobalStyles, StyledEngineProvider } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { useLocation } from 'react-router-dom';
 
 // project import
 import Palette from './palette';
@@ -14,17 +13,8 @@ import componentsOverride from './overrides';
 import { buildCssVariables } from './cssVariables';
 import { ThemeSettingsProvider, useThemeSettings } from './ThemeSettings';
 
-// Pages that no longer hardcode light backgrounds. The content of the rest stays
-// light until they are converted; add a path here once its page is done.
-const DARK_READY_PATHS = [
-    '/', '/login', '/forgot-password',
-    '/emplyoee', '/emplyoee/add', '/project', '/projects', '/departments', '/roles',
-    '/leave', '/leave-request-details', '/holidays', '/live-attendance',
-    '/handover-dashboard', '/admin_handover_dashboard'
-];
-
-const buildTheme = (mode, themeName) => {
-    const { palette } = Palette(mode, themeName);
+const buildTheme = (mode) => {
+    const { palette } = Palette(mode);
     const theme = createTheme({
         breakpoints: {
             values: {
@@ -51,22 +41,20 @@ const buildTheme = (mode, themeName) => {
     return theme;
 };
 
-const useBuiltTheme = (mode, themeName) =>
+const useBuiltTheme = (mode) =>
     useMemo(
         () => ({
-            theme: buildTheme(mode, themeName),
-            cssVariables: { ...buildCssVariables(themeName, mode), colorScheme: mode }
+            theme: buildTheme(mode),
+            cssVariables: { ...buildCssVariables(mode), colorScheme: mode }
         }),
-        [mode, themeName]
+        [mode]
     );
 
 // ==============================|| DEFAULT THEME - MAIN  ||============================== //
 
 function ThemedApp({ children }) {
-    const { mode: savedMode, themeName } = useThemeSettings();
-    const { pathname } = useLocation();
-    const mode = DARK_READY_PATHS.includes(pathname.replace(/\/+$/, '') || '/') ? savedMode : 'light';
-    const { theme, cssVariables } = useBuiltTheme(mode, themeName);
+    const { mode } = useThemeSettings();
+    const { theme, cssVariables } = useBuiltTheme(mode);
 
     return (
         <StyledEngineProvider injectFirst>
@@ -91,8 +79,8 @@ ThemedApp.propTypes = {
 
 /** Sidebar and header: always in the chosen mode, even beside a light page. */
 export function ChromeTheme({ children }) {
-    const { mode, themeName } = useThemeSettings();
-    const { theme, cssVariables } = useBuiltTheme(mode, themeName);
+    const { mode } = useThemeSettings();
+    const { theme, cssVariables } = useBuiltTheme(mode);
 
     return (
         <ThemeProvider theme={theme}>

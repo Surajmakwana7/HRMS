@@ -1,3 +1,5 @@
+import { getColorFromId, isLightColor } from "utils/colors";
+import RowActions from "components/common-component/RowActions";
 import React, { useEffect, useState } from "react";
 import { makeStyles } from "@mui/styles";
 import { useStorePageName } from "utils/CustomHook";
@@ -30,7 +32,6 @@ import {
   Avatar,
   AvatarGroup,
   Chip,
-  TableSortLabel,
   Button,
   Table,
   TableBody,
@@ -40,16 +41,12 @@ import {
   Collapse,
   Box,
   Paper,
-  Grid,
 } from "@mui/material";
-import Loadable from "components/Loadable";
 import { ReactComponent as EditIcon } from "assets/images/icons/EditIcon.svg";
 import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg";
 import { AI_getUserData } from "APIs/user";
+import { assigneeName } from "utils/HelperFuncation";
 
-const NoDataFound = Loadable(
-  React.lazy(() => import("components/common-component/NoDataFound"))
-);
 
 const useStyle = makeStyles((theme) => ({
   marginLeft: {
@@ -179,9 +176,7 @@ const useStyle = makeStyles((theme) => ({
     alignSelf: "flex-start",
     padding: "5px 1px",
   },
-  empty_assignee: {
-    padding: "16px 16px",
-  },
+  empty_assignee: {},
 
   icon: {
     justifyContent: "end",
@@ -215,21 +210,17 @@ const useStyle = makeStyles((theme) => ({
     margin: "15px 0px",
   },
   childTable: {
-    border: "1px solid #b8b8b8",
-    marginTop: "30px",
-    marginBottom: "30px",
-    "& .MuiTableCell-root": {
-      borderColor: "#b8b8b8",
-      padding: "10px 12px",
-      width: "25%",
-    },
+    minWidth: 640,
+    tableLayout: "fixed",
+    "& th:last-child, & td:last-child": { width: 80, textAlign: "right" },
+    "& tr:last-child td": { borderBottom: 0 },
   },
   hrProfile: {
     width: 32,
     height: 32,
   },
   active: {
-    backgroundColor: "blue",
+    backgroundColor: "rgb(var(--color-tone-blue))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -237,7 +228,7 @@ const useStyle = makeStyles((theme) => ({
     display: "inline-block",
   },
   inActive: {
-    backgroundColor: "red",
+    backgroundColor: "rgb(var(--color-tone-red))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -298,7 +289,7 @@ const useStyle = makeStyles((theme) => ({
     // },
     "& .Mui-checked": {
       "& + .MuiSwitch-track": {
-        backgroundColor: "grey",
+        backgroundColor: "rgb(var(--color-muted))",
       },
     },
   },
@@ -319,40 +310,6 @@ const TaskRow = ({ data }) => {
     return navigate(`/projects/${project_id}/detail${id ? `/${id}` : ""}`);
   };
 
-  const getColorFromId = (id) => {
-    id = String(id);
-
-    // Avtar Color Pallete
-    const colors = [
-      "#CDE8E5",
-      "#7AB2B2",
-      "#4D869C",
-      "#5BBCFF",
-      "#7EA1FF",
-      "#CAF4FF",
-      "#A0DEFF",
-      "#5AB2FF",
-    ];
-
-    // Get the index based on the employee ID
-    const index = id.charCodeAt(0) % colors.length;
-
-    // Background color
-    const bgColor = colors[index];
-
-    // Determine if the background color is light or dark
-    const isLight =
-      bgColor
-        .replace(/^#/, "")
-        .match(/.{2}/g)
-        .map((x) => parseInt(x, 16))
-        .reduce((a, b) => a + b) > 382.5;
-
-    // Text color
-    const textColor = isLight ? "#000000" : "#ffffff";
-
-    return { bgColor, textColor };
-  };
 
   const truncateText = (text, maxLength) => {
     if (text.length > maxLength) {
@@ -425,7 +382,7 @@ const TaskRow = ({ data }) => {
               {data.project_task_assignments.map((item, index) => {
                 const avatarBgColor = getColorFromId(item?.employee_id);
                 return (
-                  <CommonToolTip key={index} title={item?.employee?.first_name}>
+                  <CommonToolTip key={index} title={assigneeName(item)}>
                     <Avatar
                       src={item?.employee?.image_url}
                       sx={{
@@ -435,7 +392,7 @@ const TaskRow = ({ data }) => {
                         height: 32,
                       }}
                     >
-                      {item?.employee?.first_name?.[0] ?? '-'}
+                      {assigneeName(item)[0]?.toUpperCase()}
                     </Avatar>
                   </CommonToolTip>
                 );
@@ -460,12 +417,13 @@ const TaskRow = ({ data }) => {
                 style={{
                   backgroundColor: data.task_priority.color,
                   color:
-                    data.task_priority.color === "#8B0000" ||
-                    data.task_priority.color === "#FF0000"
-                      ? "white"
-                      : "black",
-                  fontSize: "15px",
+                    !isLightColor(data.task_priority.color) && data.task_priority.color
+                      ? "rgb(var(--color-white))"
+                      : data.task_priority.color
+                      ? "rgb(var(--color-black))"
+                      : undefined,
                 }}
+                size="small"
               />
             </CommonToolTip>
           </div>
@@ -492,62 +450,16 @@ const TaskRow = ({ data }) => {
         <div className={classes.empty_assignee}> - </div>
       )} */}
       <TableCell>
-        <div>
-          {/* <IconButton
-          // onClick={() =>
-          // setOpenAddOrEditCredentialModal({
-          //   open: true,
-          //   data: credential,
-          //   is_read: true,
-          //   is_edit: false,
-          // })
-          // }
-          >
-            <CommonToolTip title="View">
-              <VisibilitySharpIcon
-                style={{ cursor: "pointer" }}
-                color="primary"
-              />
-            </CommonToolTip>
-          </IconButton> */}
-
-          <IconButton
-            color="info"
-            onClick={() => {
-              handleOpenDialog(data.id);
-            }}
-          >
-            <CommonToolTip title="Edit">
-              <EditIcon
-                style={{
-                  cursor: "pointer",
-                  height: "20px",
-                  width: "20px",
-                }}
-              />
-            </CommonToolTip>
-          </IconButton>
-
-          {/* <IconButton
-          // onClick={() =>
-          // setConfirmDeleteModal({
-          //   open: true,
-          //   id: credential.id,
-          // })
-          // }
-          color="error"
-        >
-          <CommonToolTip title="Delete">
-            <DeleteIcon
-              style={{
-                cursor: "pointer",
-                height: "20px",
-                width: "20px",
-              }}
-            />
-          </CommonToolTip>
-        </IconButton> */}
-        </div>
+        <RowActions
+          name={data?.title}
+          actions={[
+            {
+              label: "Edit",
+              icon: <EditIcon height={20} width={20} />,
+              onClick: () => handleOpenDialog(),
+            },
+          ]}
+        />
       </TableCell>
     </>
   );
@@ -570,8 +482,6 @@ const ProjectTaskListView = ({ props }) => {
 
   const [expandedRows, setExpandedRows] = React.useState({});
   const [toggle, setToggle] = useState(null);
-  const [order, setOrder] = React.useState("asc");
-  const [orderBy, setOrderBy] = React.useState("employee_id");
   // const [page, setPage] = React.useState(0);
   // const [rowsPerPage, setRowsPerPage] = React.useState(10);
   const [projectListForLocalStorage, setProjectListForLocalStorage] = useState(
@@ -595,18 +505,6 @@ const ProjectTaskListView = ({ props }) => {
   });
   const [isOpenArchivCard, setIsOpenArchivCard] = useState(false);
 
-  const headCellBoard = [
-    {
-      label: "Board",
-      isSortable: false,
-      disablePadding: true,
-    },
-    // {
-    //   label: "Description",
-    //   isSortable: false,
-    //   disablePadding: false,
-    // },
-  ];
 
   // const headCellTasks = [
   //   {
@@ -723,11 +621,6 @@ const ProjectTaskListView = ({ props }) => {
     }
   }, [allBoardsReduxData]);
 
-  const handleOrdering = (e, data) => {
-    const isAsc = orderBy === data && order === "asc";
-    setOrder(isAsc ? "desc" : "asc");
-    setOrderBy(data);
-  };
 
   const handleChange = (e, id) => {
     setExpandedRows((prevExpandedRows) => ({
@@ -1029,6 +922,10 @@ const ProjectTaskListView = ({ props }) => {
     }
   }, [project_id, toggle]);
 
+  const user = getUserData?.data?.user;
+  const canManageBoards =
+    user?.is_admin && user?.is_super_role && user?.is_access_to_project;
+
   const removeCard = (boardId, cardId, user_id, project_id, index) => {
     AI_deleteTask.call({
       urlParams: { id: cardId },
@@ -1043,270 +940,102 @@ const ProjectTaskListView = ({ props }) => {
 
   return (
     <>
-      <div className={classes.title}>
-        {/* <div></div> */}
-        {/* <Typography variant="h4"> {projectTitle} </Typography> */}
-        <div className={classes.btnContainer}>
-          {/* <div className={classes.toggleContainer}>
-            <CommonToolTip
-              title={toggle ? "Show All tasks" : "Tasks Assigned to me"}
-            >
-              <Switch
-                className={classes.switch}
-                onChange={(event) => handleMyTasksToggle(event)}
-                checked={toggle}
-              />
-            </CommonToolTip>
-          </div> */}
-          {/* {projectData?.data && <CommonAutocomplete
-            // value={projectTitle}
-            name="parent"
-            fullWidth
-            style={{
-              marginTop: "4px",
-              marginRight: "10px",
-              width: "200px",
-            }}
-            options={projectData?.data && projectList}
-            onChange={(event, newValue) => {
-              handleRedirect(newValue);
-            }}
-            getOptionLabel={(option) => option.title}
-            inputPlaceholder="Select Project"
-          /> } */}
-          {/* {getUserData?.data?.user?.is_admin ||
-          getUserData?.data?.user?.is_super_role ||
-          getUserData?.data?.user?.is_access_to_project ||
-          getUserData?.data?.user?.id === 84 ||
-          getUserData?.data?.user?.id === 56 ? (
-            <Button
-              variant="outlined"
-              startIcon={<AddIcon />}
-              onClick={addBoardAction}
-            >
-              Add Board
-            </Button>
-          ) : null} */}
-          {/* <Button
-              style={{
-                marginLeft: "10px",
-              }}
-                variant="outlined"
-                startIcon={<ArchiveOutlinedIcon />}
-                onClick={() =>setOpenArchivedDrawer(true)}
-              >
-                Archived items
-              </Button> */}
-        </div>
-      </div>
-      <Box sx={{ width: "98%" }}>
-        <Paper sx={{ width: "100%", mb: 2 }}>
-          <TableHead
-            sx={{
-              display: "flex",
-            }}
+      {allBoardsReduxData?.data?.board?.map((board) => {
+        const open = !!expandedRows[board.id];
+        return (
+          <Paper
+            key={board.id}
+            variant="outlined"
+            sx={{ mb: 2, borderRadius: 3, borderColor: "divider", overflow: "hidden" }}
           >
-            <TableRow
+            <Box
               sx={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: { xs: 0.5, sm: 1 },
+                px: 2,
+                py: 1,
               }}
             >
-              {headCellBoard.map((headCell) => (
-                <TableCell
-                  sx={{
-                    paddingLeft: "20px",
-                  }}
-                  key={headCell.id}
-                >
-                  {headCell.isSortable === false ? (
-                    headCell.label
-                  ) : (
-                    <TableSortLabel
-                      active={orderBy === headCell.id}
-                      direction={orderBy === headCell.id ? order : "asc"}
-                      onClick={(event) => {
-                        handleOrdering(event, headCell.id);
-                      }}
-                    >
-                      {headCell.label}
-                    </TableSortLabel>
-                  )}
-                </TableCell>
-              ))}
-              <TableCell
-                sx={{ textAlign: "right", paddingRight: "50px" }}
-              ></TableCell>
-            </TableRow>
-          </TableHead>
-          {/* <TableContainer sx={{ maxHeight: "calc(100vh - 230px)" }}> */}
-          <TableContainer sx={{ maxHeight: "calc(100vh - 325px)" }}>
-            <Table sx={{ minWidth: 750 }} aria-labelledby="tableTitle">
-              <TableBody>
-                {/* {loading ? (
-              <Grid>
-                <Typography variant="h6" className={classes.loading}>
-                  Fetching data...
-                </Typography>
-              </Grid>
-            ) : ( */}
-                {allBoardsReduxData?.data?.board?.map((board) => (
-                  <React.Fragment key={board.id}>
-                    <TableRow sx={{ marginTop: "10px" }}>
-                      <TableCell>
-                        <Grid style={{ display: "flex" }}>
-                          <span
-                            style={{
-                              marginLeft: "10px",
-                              marginTop: "5px",
-                              fontSize: "1.2rem",
-                            }}
-                          >
-                            {board.title}
-                          </span>
-                        </Grid>
-                      </TableCell>
-                      {/* <TableCell>
-                      <Grid style={{ display: "flex" }}>
-                        <span style={{ marginLeft: "10px", marginTop: "5px" }}>
-                          {board.description}
-                        </span>
-                      </Grid>
-                    </TableCell> */}
-                      <TableCell sx={{ textAlign: "right" }}>
-                        {
-                          <>
-                            <CommonToolTip title="Edit">
-                              {
-                                  !getUserData?.data?.user?.is_admin ||
-                                  !getUserData?.data?.user?.is_super_role ||
-                                  !getUserData?.data?.user?.is_access_to_project ? "" : 
-                              <IconButton
-                                onClick={() => editBoardAction(board)}
-                                color="info"
-                              >
-                                <EditIcon
-                                  height={18}
-                                  width={18}
-                                  color="primary"
-                                />
-                              </IconButton>
-                              }
-                            </CommonToolTip>
-                            <CommonToolTip title="Delete">
-                              {
-                                 !getUserData?.data?.user?.is_admin ||
-                                 !getUserData?.data?.user?.is_super_role ||
-                                 !getUserData?.data?.user?.is_access_to_project  ? "" : (
-
-                              <IconButton
-                              disabled = {
-                                !getUserData?.data?.user?.is_admin ||
-                                !getUserData?.data?.user?.is_super_role ||
-                                !getUserData?.data?.user?.is_access_to_project 
-                              }
-                                onClick={() => handleOpenConfirmDailog(board)}
-                                color="error"
-                              >
-                                <DeleteIcon
-                                  height={18}
-                                  width={18}
-                                  htmlcolor="red"
-                                />
-                              </IconButton>
-                                 )
-                              }
-                            </CommonToolTip>
-                          </>
-                        }
-                        <CommonToolTip
-                          title={
-                            expanded === board.id ? "Show Less" : "Show More"
-                          }
-                        >
-                          <IconButton
-                            onClick={(e) => handleChange(e, board.id)}
-                          >
-                            {expandedRows[board.id] ? (
-                              <KeyboardArrowUpIcon />
-                            ) : (
-                              <KeyboardArrowDownIcon />
-                            )}
-                          </IconButton>
-                        </CommonToolTip>
-                      </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell
-                        style={{ paddingBottom: 0, paddingTop: 0 }}
-                        colSpan={6}
-                      >
-                        <Collapse
-                          in={expandedRows[board.id]}
-                          timeout="auto"
-                          unmountOnExit
-                          classes={{
-                            wrapper: classes.collapseWrapper,
-                            wrapperInner: classes.collapseWrapperInner,
-                          }}
-                        >
-                          <Box sx={{ marginTop: 3 }}>
-                            <Grid sx={{ textAlign: "right" }}>
-                              <Button
-                                variant="outlined"
-                                startIcon={<AddIcon />}
-                                onClick={() => addTaskAction(board.id)}
-                              >
-                                Add Task
-                              </Button>
-                            </Grid>
-                            <TableContainer>
-                              <Table className={classes.childTable}>
-                                <TableHead sx={{ backgroundColor: "#E6E6E6" }}>
-                                  <TableRow>
-                                    <TableCell>Task</TableCell>
-                                    <TableCell>Description</TableCell>
-                                    <TableCell>Assignee</TableCell>
-                                    <TableCell>Priority</TableCell>
-                                    <TableCell>Actions</TableCell>
-                                    {/* {(project.employee_id ===
-                                    user.employee_id ||
-                                    user.is_admin) && (
-                                    <TableCell
-                                      sx={{
-                                        textAlign: "right",
-                                        paddingRight: "30px !important",
-                                      }}
-                                    >
-                                      Action
-                                    </TableCell>
-                                  )} */}
-                                  </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                  {board.project_tasks?.map((task) => (
-                                    <TableRow
-                                      key={task.id}
-                                      sx={{ border: "1px solid #b8b8b8" }}
-                                    >
-                                      <TaskRow key={task.id} data={task} boardTitle={board.title}/>
-                                    </TableRow>
-                                  ))}
-                                </TableBody>
-                              </Table>
-                              {board?.projectemployees?.length === 0 && (
-                                <NoDataFound />
-                              )}
-                            </TableContainer>
-                          </Box>
-                        </Collapse>
-                      </TableCell>
-                    </TableRow>
-                  </React.Fragment>
-                ))}
-              </TableBody>
-            </Table>
+              <Typography variant="h5" noWrap title={board.title}>
+                {board.title}
+              </Typography>
+              <Chip size="small" label={board.project_tasks?.length ?? 0} />
+              <Box sx={{ flexGrow: 1 }} />
+              <Button
+                size="small"
+                sx={{ flexShrink: 0 }}
+                startIcon={<AddIcon />}
+                onClick={() => addTaskAction(board.id)}
+              >
+                Add Task
+              </Button>
+              {canManageBoards && (
+                <RowActions
+                  name={board.title}
+                  actions={[
+                    {
+                      label: "Edit",
+                      icon: <EditIcon height={20} width={20} />,
+                      onClick: () => editBoardAction(board),
+                    },
+                    {
+                      label: "Delete",
+                      icon: <DeleteIcon height={20} width={20} />,
+                      onClick: () => handleOpenConfirmDailog(board),
+                      danger: true,
+                    },
+                  ]}
+                />
+              )}
+              <CommonToolTip title={open ? "Show Less" : "Show More"}>
+                <IconButton size="small" aria-expanded={open} onClick={(e) => handleChange(e, board.id)}>
+                  {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                </IconButton>
+              </CommonToolTip>
+            </Box>
+            <Collapse
+              in={open}
+              timeout="auto"
+              unmountOnExit
+              classes={{
+                wrapper: classes.collapseWrapper,
+                wrapperInner: classes.collapseWrapperInner,
+              }}
+            >
+              {/* The Box keeps the theme from drawing a second card around the table. */}
+              <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+                {board.project_tasks?.length > 0 ? (
+                  <TableContainer>
+                    <Table className={classes.childTable}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Task</TableCell>
+                          <TableCell>Description</TableCell>
+                          <TableCell>Assignee</TableCell>
+                          <TableCell>Priority</TableCell>
+                          <TableCell>Actions</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {board.project_tasks.map((task) => (
+                          <TableRow hover key={task.id}>
+                            <TaskRow data={task} boardTitle={board.title} />
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                ) : (
+                  <Typography color="text.secondary" align="center" sx={{ py: 3 }}>
+                    No tasks yet
+                  </Typography>
+                )}
+              </Box>
+            </Collapse>
+          </Paper>
+        );
+      })}
 
             {boardData.popupStatus && (
               <ProjectBoardAddEditPopup
@@ -1337,21 +1066,6 @@ const ProjectTaskListView = ({ props }) => {
                 taskCount={openStatusForBoard.taskCount}
               />
             )}
-
-            {/* {!loading && projectDetails?.length === 0 && <NoDataFound />} */}
-          </TableContainer>
-          {/* <TablePagination
-          // sx={{ marginTop: loading ? 5 : 0 }}
-          rowsPerPageOptions={[10, 20, 50, 100]}
-          component="div"
-          // count={count === undefined ? 0 : count}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handleChangePage}
-          onRowsPerPageChange={handleChangeRowsPerPage}
-        /> */}
-        </Paper>
-      </Box>
     </>
   );
 };

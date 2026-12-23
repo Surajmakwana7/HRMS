@@ -31,7 +31,7 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
         sx: {
           borderRadius: "16px",
           overflow: "hidden",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
+          boxShadow: "0 24px 64px rgb(var(--color-black) / 0.18)",
         },
       }}
     >
@@ -43,7 +43,7 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
           pt: 3,
           pb: 2.5,
           position: "relative",
-          color: "#fff",
+          color: "rgb(var(--color-on-primary))",
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
@@ -58,8 +58,8 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
               px: 1.25,
               py: 0.25,
               borderRadius: "20px",
-              background: "rgba(255,255,255,0.22)",
-              border: "1px solid rgba(255,255,255,0.35)",
+              background: "rgb(var(--color-on-primary) / 0.22)",
+              border: "1px solid rgb(var(--color-surface) / 0.35)",
               fontSize: 12,
               fontWeight: 700,
               letterSpacing: "0.4px",
@@ -92,7 +92,7 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
               {release.features.map((item, i) => (
                 <Box key={i} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
-                  <CheckCircleOutlineIcon sx={{ fontSize: 16, color: "#22c55e", flexShrink: 0, mt: "2px" }} />
+                  <CheckCircleOutlineIcon sx={{ fontSize: 16, color: "rgb(var(--color-tone-green))", flexShrink: 0, mt: "2px" }} />
                   <Typography sx={{ fontSize: 13.5, color: "text.primary", lineHeight: 1.55 }}>
                     {item}
                   </Typography>
@@ -109,15 +109,15 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
         {hasFixes && (
           <Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 1.25 }}>
-              <BugReportOutlinedIcon sx={{ fontSize: 17, color: "#6366f1" }} />
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#6366f1", textTransform: "uppercase", letterSpacing: "0.6px" }}>
+              <BugReportOutlinedIcon sx={{ fontSize: 17, color: "rgb(var(--color-tone-purple))" }} />
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "rgb(var(--color-tone-purple))", textTransform: "uppercase", letterSpacing: "0.6px" }}>
                 Bug Fixes &amp; Improvements
               </Typography>
             </Box>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
               {release.bug_fixes.map((item, i) => (
                 <Box key={i} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
-                  <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#a5b4fc", flexShrink: 0, mt: "6px" }} />
+                  <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "rgb(var(--color-tone-purple) / 0.5)", flexShrink: 0, mt: "6px" }} />
                   <Typography sx={{ fontSize: 13.5, color: "text.primary", lineHeight: 1.55 }}>
                     {item}
                   </Typography>
@@ -144,7 +144,7 @@ const WhatsNewModal = ({ open, release, onDismiss }) => {
           onClick={onDismiss}
           sx={{
             background: "linear-gradient(135deg, rgb(var(--color-primary)) 0%, rgb(var(--color-primary-strong)) 100%)",
-            color: "#fff",
+            color: "rgb(var(--color-on-primary))",
             borderRadius: "8px",
             px: 3,
             py: 0.9,

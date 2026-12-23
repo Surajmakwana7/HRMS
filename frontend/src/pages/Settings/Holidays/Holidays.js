@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { makeStyles } from "@mui/styles";
-import { Grid } from "@mui/material";
+import {
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
 import { useStorePageName } from "utils/CustomHook";
 import { useInstance } from "easy-redux-http-call";
 import {
@@ -8,7 +17,6 @@ import {
   AI_addHolidays,
   AI_updateHolidays,
 } from "APIs/holidays";
-import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
 import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -17,49 +25,11 @@ import { generateRandomString } from "utils/HelperFuncation";
 import CommonButton from "components/common-component/Button";
 import { useSelector } from "react-redux";
 import NoDataFound from "components/common-component/NoDataFound";
+import { printInLight } from "utils/pdf";
 import html2pdf from "html2pdf.js";
 import moment from "moment";
 
-const useStyle = makeStyles((theme) => ({
-  button: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    height: "100%",
-    marginTop: 10,
-  },
-  loadingText: {
-    fontSize: "24px",
-    fontWeight: "bold",
-    color: "rgb(var(--color-text))",
-    textAlign: "center",
-    padding: "10px",
-    marginTop: "50px",
-  },
-  datePickerStyle: {
-    marginTop: "10px !important",
-    width: "100%",
-    "& .MuiInputBase-input": {
-      padding: "8.5px 8px 7.5px 12px !important",
-    },
-  },
-  datePickerContainer: {
-    display: "flex",
-    gap: "5px",
-    width: "100%",
-    marginLeft: "15px",
-    [theme.breakpoints.down("md")]: {
-      "&>div": {
-        width: "100%",
-      },
-    },
-  },
-  fullNameStyle: {
-    cursor: "pointer",
-  },
-  holidaysListContainer: {
-    marginTop: 36,
-  },
+const useStyle = makeStyles(() => ({
   exportPDFTableStyle: {
     width: 786,
     height: 1112,
@@ -68,15 +38,15 @@ const useStyle = makeStyles((theme) => ({
     alignItems: "center",
     flexDirection: "column",
     // Exported as a PDF, so it stays dark-on-light in every mode.
-    background: "#f5f5f5",
-    color: "#262626",
+    background: "rgb(var(--color-page))",
+    color: "rgb(var(--color-text))",
     position: "relative",
     "& > h2": {
       margin: "200px auto 60px",
       "& > hr": {
         margin: "0px",
         height: "2px",
-        background: "#000",
+        background: "rgb(var(--color-text))",
       },
     },
     "& > table": {
@@ -228,7 +198,7 @@ const Holidays = () => {
       jsPDF: {
         format: "a4",
       },
-      html2canvas: { scale: 4 },
+      html2canvas: { scale: 4, onclone: printInLight },
       margin: 1,
       image: { type: "jpeg", quality: 1 },
     };
@@ -239,85 +209,86 @@ const Holidays = () => {
       .save(`List_of_holidays_for_${selectedYear.year()}.pdf`);
   };
 
+  const canEdit = !(user?.data?.user && user?.data?.user?.only_employee_view);
+
   return (
-    <Grid container>
-      <Grid item md={2.5} className={classes.datePickerContainer}>
-        <LocalizationProvider dateAdapter={AdapterMoment}>
-          <DemoContainer components={["DatePicker", "DatePicker"]}>
+    <div className="text-text">
+      <section className="overflow-hidden card-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-border/60 p-4">
+          <LocalizationProvider dateAdapter={AdapterMoment}>
             <DatePicker
-              className={classes.datePickerStyle}
+              label="Year"
               value={selectedYear}
               onChange={(e) => getCalenderData(e)}
               openTo="year"
               views={["year"]}
+              disabled={editMode}
+              slotProps={{ textField: { size: "small" } }}
+              sx={{ width: { xs: "100%", sm: 200 } }}
             />
-          </DemoContainer>
-        </LocalizationProvider>
-      </Grid>
-      <Grid
-        item
-        md={1}
-        style={{
-          display: "flex",
-          justifyContent: "start",
-          alignItems: "end",
-        }}
-      >
-        {!editMode &&
-          !(user?.data?.user && user?.data?.user?.only_employee_view) && (
-            <CommonButton onClick={() => setEditMode(true)}>Edit</CommonButton>
-          )}
-      </Grid>
-      <Grid
-        item={2}
-        style={{
-          display: "flex",
-          justifyContent: "start",
-          alignItems: "end",
-        }}
-      >
-        <CommonButton onClick={() => handleExportHolidays()} variant="outlined">
-          Export to PDF
-        </CommonButton>
-      </Grid>
-      <Grid md={8} item className={classes.holidaysListContainer}>
-        <HolidayRow type="heading" editMode={editMode} />
-        {holidayData?.holidays.map((data, index) => {
-          return (
-            <HolidayRow
-              type="edit"
-              errorData={errorData.find((a) => a.id == data.id)}
-              index={index}
-              key={data.id}
-              data={data}
-              editMode={editMode}
-              handleDeleteRow={handleDeleteRow}
-              handleUpdate={handleUpdate}
-              removeErrorOnFocus={removeErrorOnFocus}
-              selectedYear={selectedYear}
-            />
-          );
-        })}
-        <HolidayRow
-          type="add"
-          editMode={editMode}
-          handleAddNewRow={handleAddNewRow}
-          selectedYear={selectedYear}
-        />
-        <HolidayRow
-          type="submit"
-          editMode={editMode}
-          handleCancel={handleCancel}
-          handleSubmit={handleSubmit}
-        />
-        {holidayData?.holidays.length == 0 && (
-          <Grid container>
-            <Grid item md={9}>
-              <NoDataFound />
-            </Grid>
-          </Grid>
+          </LocalizationProvider>
+          <div className="flex flex-wrap gap-2">
+            {editMode ? (
+              <>
+                <CommonButton variant="outlined" onClick={handleCancel}>
+                  Cancel
+                </CommonButton>
+                <CommonButton onClick={handleSubmit}>Save</CommonButton>
+              </>
+            ) : (
+              <>
+                <CommonButton onClick={handleExportHolidays} variant="outlined">
+                  Export to PDF
+                </CommonButton>
+                {canEdit && (
+                  <CommonButton onClick={() => setEditMode(true)}>Edit</CommonButton>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Sr.</TableCell>
+                <TableCell>Date</TableCell>
+                <TableCell sx={{ display: { xs: editMode ? "none" : "table-cell", sm: "table-cell" } }}>
+                  Day
+                </TableCell>
+                <TableCell>Holiday name</TableCell>
+                {editMode && <TableCell align="right">Action</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {holidayData?.holidays.map((data, index) => (
+                <HolidayRow
+                  key={data.id}
+                  index={index}
+                  data={data}
+                  errorData={errorData.find((a) => a.id == data.id)}
+                  editMode={editMode}
+                  handleDeleteRow={handleDeleteRow}
+                  handleUpdate={handleUpdate}
+                  removeErrorOnFocus={removeErrorOnFocus}
+                  selectedYear={selectedYear}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        {editMode ? (
+          <div className="p-4">
+            <Button startIcon={<AddIcon />} onClick={handleAddNewRow}>
+              Add holiday
+            </Button>
+          </div>
+        ) : (
+          holidayData?.holidays.length === 0 && <NoDataFound />
         )}
-      </Grid>
+      </section>
 
       <div
         style={{
@@ -355,7 +326,7 @@ const Holidays = () => {
           </table>
         </div>
       </div>
-    </Grid>
+    </div>
   );
 };
 

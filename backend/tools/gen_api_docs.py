@@ -143,8 +143,8 @@ for r in rows:
         folders.setdefault(r["section"], []).append(req(m, r))
 
 coll = {
- "info": {"name": "SURHRMS API",
-   "description": ("Every endpoint on the SURHRMS backend (`/api`), grouped the way the URL "
+ "info": {"name": "eHR API",
+   "description": ("Every endpoint on the eHR backend (`/api`), grouped the way the URL "
      "file groups them.\n\n"
      "**Start with `Auth > POST /login`.** Its test script stores the token in the collection "
      "variable `token`, which every other request sends.\n\n"
@@ -163,21 +163,21 @@ coll = {
  "variable": [{"key": "base_url", "value": "http://localhost:8008/api"},
               {"key": "token", "value": ""}],
 }
-json.dump(coll, open(OUT + "/postman/SURHRMS.postman_collection.json", "w"), indent=1)
+json.dump(coll, open(OUT + "/postman/eHR.postman_collection.json", "w"), indent=1)
 
-env = {"name": "SURHRMS — local", "values": [
+env = {"name": "eHR — local", "values": [
  {"key": "base_url", "value": "http://localhost:8008/api", "enabled": True},
  {"key": "token", "value": "", "enabled": True},
  {"key": "username", "value": "admin", "enabled": True},
  {"key": "password", "value": "admin12345", "enabled": True},
 ], "_postman_variable_scope": "environment"}
-json.dump(env, open(OUT + "/postman/SURHRMS.local.postman_environment.json", "w"), indent=1)
+json.dump(env, open(OUT + "/postman/eHR.local.postman_environment.json", "w"), indent=1)
 
 # ---- API.md
-L = ["# SURHRMS API reference", "",
+L = ["# eHR API reference", "",
  "Base URL: `http://localhost:8008/api` (LAN: `http://192.168.1.179:8008/api`).",
  "", "Every path below is relative to that base. Import",
- "`postman/SURHRMS.postman_collection.json` to call them.", "",
+ "`postman/eHR.postman_collection.json` to call them.", "",
  "## Before anything else", "",
  "| Rule | Why it matters |",
  "|---|---|",

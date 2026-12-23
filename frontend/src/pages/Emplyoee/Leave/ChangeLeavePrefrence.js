@@ -31,7 +31,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -126,7 +126,7 @@ const ChangeLeavePrefrence = ({
     return (
       <CommonToolTip title="Delete">
         <IconButton onClick={() => handleDeleteDate(id, leave_id, date)} color="error" style={{height: "auto"}}>
-          <DeleteIcon height={18} width={18} htmlcolor="red" />
+          <DeleteIcon height={20} width={20} htmlcolor="rgb(var(--color-tone-red))" />
         </IconButton>
       </CommonToolTip>
     );

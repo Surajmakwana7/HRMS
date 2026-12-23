@@ -1,80 +1,29 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { Link } from "react-router-dom";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { useStorePageName } from "utils/CustomHook";
-import { Checkbox, FormControlLabel, Grid, Paper } from "@mui/material";
-import { makeStyles } from "@mui/styles";
-import CommonButton from "components/common-component/Button";
-import { AI_Admin_setting, AI_admin_setting_value } from "APIs/user";
-import { useAIEventHandler, useInstance } from "easy-redux-http-call";
 
-const useStyle = makeStyles((theme) => ({
-  settingItems: {
-    minHeight: "250px",
-    padding: "25px",
-  },
-  actionButton: {
-    display: "flex",
-    justifyContent: "center",
-    paddingBottom: "20px",
-  },
-}));
-const Settings = () => {
-  const classes = useStyle();
-  const [changeIp, setChangeIp] = useState({
-    id: null,
-    status: false,
-  });
+// The old "User can login from anywhere" box is gone: the backend never stored
+// it and login does not check the office IP. Bring it back with that support.
+export default function Settings() {
   useStorePageName({ data: "Settings" });
-  const adminSetting = useInstance(AI_Admin_setting);
-  useEffect(() => {
-    AI_admin_setting_value.call();
-  }, []);
-
-  const handleSetting = () => {
-    AI_Admin_setting.call({
-      params: {
-        remove_ip: changeIp.status,
-        id: changeIp.id,
-      },
-    });
-  };
-
-  useAIEventHandler(AI_admin_setting_value, {
-    onSuccess: (data) => {
-      if (data.data.length > 0) {
-        setChangeIp({
-          id: data.data[0].id,
-          status: data.data[0].remove_ip_address,
-        });
-      }
-    },
-  });
 
   return (
-    <Paper>
-      <Grid className={classes.settingItems}>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={changeIp.status}
-              onChange={(event) =>
-                setChangeIp({ ...changeIp, status: event.target.checked })
-              }
-            />
-          }
-          label="User can login from anywhere"
-        />
-      </Grid>
-      <Grid className={classes.actionButton}>
-        <CommonButton
-          loading={adminSetting.loading}
-          variant="contained"
-          onClick={() => handleSetting()}
-        >
-          Submit
-        </CommonButton>
-      </Grid>
-    </Paper>
+    <section className="flex flex-col items-center justify-center card-soft px-6 py-20 text-center text-text">
+      <span className="grid h-16 w-16 place-items-center rounded-full bg-primary-soft text-link">
+        <SettingsOutlinedIcon fontSize="large" />
+      </span>
+      <h1 className="m-0 mt-5 text-2xl font-bold">We&apos;re working on Settings</h1>
+      <p className="m-0 mt-2 max-w-md text-muted">
+        Soon you&apos;ll be able to choose where employees can log in from. For
+        now, everyone can log in from anywhere.
+      </p>
+      <p className="m-0 mt-2 max-w-md text-muted">
+        General Attendance and the other pages under Settings in the menu work as usual.
+      </p>
+      <Link to="/" className="mt-6 font-semibold text-link no-underline hover:underline">
+        Back to dashboard
+      </Link>
+    </section>
   );
-};
-
-export default Settings;
+}

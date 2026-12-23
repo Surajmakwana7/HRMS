@@ -104,7 +104,7 @@ const timeOptions = generateTimeOptions();
         <p>
           {label}{" "}
           {required && (
-            <span style={{ color: "red", marginLeft: "5px" }}>*</span>
+            <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "5px" }}>*</span>
           )}
         </p>
         <Select

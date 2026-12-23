@@ -135,14 +135,14 @@ const DraftEditor = ({
   // FOR INLINE STYLES
   const styleMap = {
     CODE: {
-      backgroundColor: "rgba(0, 0, 0, 0.05)",
+      backgroundColor: "rgb(var(--color-text) / 0.05)",
       fontFamily: '"Inconsolata", "Menlo", "Consolas", monospace',
       fontSize: 16,
       padding: 2,
     },
     HIGHLIGHT: {
-      backgroundColor: "#F7A5F7",
-      color: "#262626",
+      backgroundColor: "rgb(var(--color-tone-purple-soft))",
+      color: "rgb(var(--color-text))",
     },
     UPPERCASE: {
       textTransform: "uppercase",
@@ -153,8 +153,8 @@ const DraftEditor = ({
     CODEBLOCK: {
       fontFamily: '"fira-code", "monospace"',
       fontSize: "inherit",
-      background: "#ffeff0",
-      color: "#262626",
+      background: "rgb(var(--color-tone-red-soft))",
+      color: "rgb(var(--color-text))",
       fontStyle: "italic",
       lineHeight: 1.5,
       padding: "0.3rem 0.5rem",
@@ -236,7 +236,7 @@ const DraftEditor = ({
       }
     >
   <Editor
-    placeholder={readOnly ? '' : !component ? "Type something..." : "Please summarize your work before checking out."}
+    placeholder={readOnly ? '' : !component ? "Type something..." : "What did you work on? (optional)"}
     readOnly={readOnly}
     handleKeyCommand={handleKeyCommand}
     editorState={editorState}

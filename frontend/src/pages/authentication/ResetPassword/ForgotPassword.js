@@ -30,7 +30,7 @@ const useStyles = makeStyles({
     maxheight: "475px",
     minWidth: "300px",
     minHeight: "430px",
-    boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.15)",
+    boxShadow: "0px 2px 8px rgb(var(--color-black) / 0.15)",
   },
   form: {
     display: "flex",
@@ -47,7 +47,7 @@ const useStyles = makeStyles({
     marginTop: 35,
   },
   error: {
-    color: "red",
+    color: "rgb(var(--color-tone-red))",
     marginBottom: 10,
   },
   hrCard: {

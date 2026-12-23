@@ -9,6 +9,12 @@ export default function Paper() {
                     backgroundImage: 'none'
                 }
             }
+        },
+        MuiDialog: {
+            styleOverrides: {
+                paper: { borderRadius: 'var(--card-radius)' },
+                paperFullScreen: { borderRadius: 0 }
+            }
         }
     };
 }

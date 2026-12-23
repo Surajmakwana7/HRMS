@@ -1,4 +1,4 @@
-# Running SURHRMS on the office network
+# Running eHR on the office network
 
 Both services bind to all interfaces, so anyone on the same network can reach
 them. The LAN address of this machine is **192.168.1.179**.

@@ -156,8 +156,8 @@ const Toolbar = ({ editorState, setEditorState }) => {
         <button
           style={{
             color: isActive(item.style, item.method)
-              ? "rgba(0, 0, 0, 1)"
-              : "rgba(0, 0, 0, 0.3)",
+              ? "rgb(var(--color-text))"
+              : "rgb(var(--color-text) / 0.4)",
           }}
           key={`${item.label}-${idx}`}
           title={item.label}

@@ -22,7 +22,7 @@
 | 11 | Dependency versions | Not published anywhere, so inferred: React pinned to the 18.3.1 found in the bundle; the rest resolved to the newest version compatible with the recovered source (redux 4 / react-redux 8 are required by `easy-redux-http-call`). Builds clean. |
 | 12 | `assets/celebration.jpg` | Referenced only from a commented-out import; not present in the deployed build. |
 | 13 | `dummyFile.png` | Recovered by decoding the inlined base64 data URI from the bundle (CRA inlines assets under 10 KB), not from `/static/media`. Pixel-identical. |
-| 14 | Branding | The recovered UI still carries the original IIH Global logo and wordmark on the login screen. Only the project, package, document title and database were renamed to SURHRMS. Say the word and the in-app branding goes too. |
+| 14 | Branding | The recovered UI still carries the original IIH Global logo and wordmark on the login screen. Only the project, package, document title and database were renamed to eHR. Say the word and the in-app branding goes too. |
 
 ## Not verified
 

@@ -51,7 +51,7 @@ const useStyle = makeStyles((theme) => ({
   uploadCVStyle: {},
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -594,7 +594,7 @@ function getDisplayDate(value) {
   }
 
 function extractFileName(url) {
-  const match = url.match(/\/CV\/([^?]+)/);
+  const match = url.match(/\/cv\/([^?]+)/i);
   if (!match) return null;
 
   const filenameWithExtension = match[1];
@@ -874,7 +874,7 @@ function extractFileName(url) {
                     disabled={isAdmin() === true ? false : true}
                   />
                   {touched.interview_time && !!errors.interview_time && (
-                    <p style={{ color: "#ff4d4f", fontSize: "smaller" }}>
+                    <p style={{ color: "rgb(var(--color-danger))", fontSize: "smaller" }}>
                       {touched.interview_time && errors.interview_time}
                     </p>
                   )}

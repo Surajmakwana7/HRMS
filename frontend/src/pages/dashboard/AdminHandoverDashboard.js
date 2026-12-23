@@ -23,7 +23,7 @@ import {
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import CloseIcon from "@mui/icons-material/Close";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import NoDataFound from "components/common-component/NoDataFound";
 import NotesIcon from "@mui/icons-material/Notes";
 import { makeStyles } from "@mui/styles";
 import ProjectNotes from "pages/Project/ProjectNotes";
@@ -82,8 +82,8 @@ const AdminHandoverDashboard = () => {
     AI_getAllUserList.call();
   }, []);
   useEffect(() => {
-    if (getAllHandoverList?.error?.data?.rows) {
-      const users = getAllHandoverList?.error?.data?.rows
+    if (getAllHandoverList?.data?.rows) {
+      const users = getAllHandoverList?.data?.rows
         ?.filter((element) => element?.handoverEmployee !== null)
         ?.map((element) => ({
           id: element?.handoverEmployee?.id,
@@ -97,11 +97,11 @@ const AdminHandoverDashboard = () => {
       setAllUsers(uniqueUsers);
     }
 
-    if (getAllHandoverList?.error?.data?.rows) {
-      const projects = getAllHandoverList?.error?.data?.rows.map((element) => ({
+    if (getAllHandoverList?.data?.rows) {
+      const projects = getAllHandoverList?.data?.rows.map((element) => ({
         id: element?.project?.id,
         name: element?.project?.title,
-      }));
+      })).filter((project) => project.id);
       const uniqueProjects = Array.from(
         new Map(projects.map((item) => [item.name, item])).values()
       )
@@ -110,8 +110,8 @@ const AdminHandoverDashboard = () => {
   }, [getAllHandoverList]);
 
   useEffect(() => {
-    if (getAllHandoverList?.error?.data?.rows?.length) {
-      const grouped = getAllHandoverList?.error?.data?.rows?.reduce((acc, row) => {
+    if (getAllHandoverList?.data?.rows) {
+      const grouped = getAllHandoverList?.data?.rows?.reduce((acc, row) => {
         if(!row?.noticeEmployee?.notice_period_start_date && !row?.noticeEmployee?.notice_period_end_date ) return acc;
         const noticeEmployee =
           `${row?.noticeEmployee?.first_name} ${row?.noticeEmployee?.last_name}` ||
@@ -158,14 +158,14 @@ const AdminHandoverDashboard = () => {
 
   return (
     <div>
-      <Typography variant="h5" gutterBottom>
-        🛡️ Admin Handover Dashboard
+      <Typography variant="h5" sx={{ mb: 3 }}>
+        Handover Dashboard
       </Typography>
 
-      <Box display="flex" gap={2} mb={2}>
+      <Box display="flex" flexWrap="wrap" gap={2} mb={3}>
         {/* Employee Select */}
         <Autocomplete
-        sx={{width:300}}
+        sx={{ width: { xs: "100%", sm: 300 } }}
         options={allUsers}
         getOptionLabel={(option) => option.name}
         value={selectedEmployee}
@@ -195,7 +195,7 @@ const AdminHandoverDashboard = () => {
 
       {/* Project AutoComplete */}
       <Autocomplete
-        sx={{ width: 300 }}
+        sx={{ width: { xs: "100%", sm: 300 } }}
         options={allProjects}
         getOptionLabel={(option) => option.name}
         value={selectedProject}
@@ -239,19 +239,13 @@ const AdminHandoverDashboard = () => {
             {Object.keys(groupedData).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={2} align="center">
-                  <ErrorOutlineIcon sx={{ fontSize: 40, color: "#FB8C00" }} />
-                  <Typography
-                    variant="subtitle1"
-                    sx={{ color: "#FB8C00", fontWeight: 600 }}
-                  >
-                    Oops! No Record Found
-                  </Typography>
+                  <NoDataFound />
                 </TableCell>
               </TableRow>
             ) : (
               Object.entries(groupedData).map(([noticeEmployee, projects]) => (
                 <TableRow key={noticeEmployee}>
-                  <TableCell>{noticeEmployee}</TableCell>
+                  <TableCell sx={{ whiteSpace: { sm: "nowrap" } }}>{noticeEmployee}</TableCell>
                   <TableCell>
                     {Object.entries(projects).map(([projectName, rows]) => {
                       const totalUsers = rows.length;
@@ -265,7 +259,7 @@ const AdminHandoverDashboard = () => {
                         totalUsers - (acceptedUsers + rejectedUsers);
                       const acceptancePercentage =
                         totalUsers > 0
-                          ? ((acceptedUsers / totalUsers) * 100).toFixed(2)
+                          ? ((acceptedUsers / totalUsers) * 100).toFixed(0)
                           : 0;
 
                       return (
@@ -274,8 +268,11 @@ const AdminHandoverDashboard = () => {
                             <Box
                               sx={{
                                 display: "flex",
+                                flexWrap: "wrap",
                                 justifyContent: "space-between",
+                                gap: "8px 24px",
                                 width: "100%",
+                                pr: 2,
                               }}
                             >
                               <Typography>
@@ -284,11 +281,11 @@ const AdminHandoverDashboard = () => {
                               {totalUsers > 0 ? (
                                 <Typography>
                                   Out of <strong>{totalUsers}</strong> users,{" "}
-                                  <span style={{ color: "green" }}>
+                                  <span style={{ color: "rgb(var(--color-tone-green))" }}>
                                     {acceptedUsers} Accepted
                                   </span>
                                   ,{" "}
-                                  <span style={{ color: "red" }}>
+                                  <span style={{ color: "rgb(var(--color-tone-red))" }}>
                                     {rejectedUsers} Rejected
                                   </span>{" "}
                                   and{" "}
@@ -299,7 +296,7 @@ const AdminHandoverDashboard = () => {
                                   Acceptance Percentage:{" "}
                                   <span
                                     style={{
-                                      color: "blue",
+                                      color: "rgb(var(--color-tone-blue))",
                                       fontWeight: "bold",
                                     }}
                                   >
@@ -325,13 +322,13 @@ const AdminHandoverDashboard = () => {
                                 <Box
                                   key={index}
                                   display="flex"
-                                  flexDirection="row"
+                                  flexWrap="wrap"
                                   alignItems="center"
                                   justifyContent="space-between"
-                                  mb={1}
+                                  gap="4px 24px"
+                                  py={1}
                                 >
                                   <Typography>
-                                    🔹{" "}
                                     <strong>
                                       {row.handoverEmployee?.first_name}{" "}
                                       {row.handoverEmployee?.last_name}
@@ -344,7 +341,6 @@ const AdminHandoverDashboard = () => {
                                   <Box
                                     display="flex"
                                     alignItems="center"
-                                    style={{ width: "200px" }}
                                   >
                                     Note:
                                     <IconButton
@@ -367,10 +363,10 @@ const AdminHandoverDashboard = () => {
                                       sx={{
                                         color:
                                           row.ack_by_handover_emp === "Accept"
-                                            ? "green"
+                                            ? "rgb(var(--color-tone-green))"
                                             : row.ack_by_handover_emp ===
                                               "Reject"
-                                            ? "red"
+                                            ? "rgb(var(--color-tone-red))"
                                             : "rgb(var(--color-muted))",
                                         fontWeight: 600,
                                         marginLeft: "8px",

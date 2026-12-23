@@ -90,7 +90,7 @@ const PersonalDetailsForm = ({ handleNext = () => {} }) => {
     const headers = {
       Authorization: `Bearer ${localStorage.getItem("token")}`,
     };
-    let id = getUserData?.data?.user?.id;
+    let id = getUserData?.data?.user?.employee_id;
     setImgLoading(true);
     fetch(`${process.env.REACT_APP_API}/upload-image/${id}`, {
       method: "PUT",

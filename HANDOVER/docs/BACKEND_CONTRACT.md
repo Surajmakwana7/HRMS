@@ -1,4 +1,4 @@
-# SURHRMS backend — Django reconstruction
+# eHR backend — Django reconstruction
 
 Rebuilt from the recovered client. Every path, payload key and response key is
 taken from `frontend/src/APIs/*.js` and the components that consume them; the
@@ -30,7 +30,7 @@ is an uncaught `TypeError` rather than an empty list:
 | `/get-all-announcement/` | `announcement` |
 | `/project-access-employee` | `employee_list` |
 | `/employee-with-name` | `employee` (with `first_name`/`last_name`) |
-| `/user-logs/` | `all_activities` |
+| `/user-logs/` | `all_activities`, `all_types`, `all_actionLog.{rows,count}` |
 | `/board` | `board`, `board_list` |
 | `/show-employee/{id}` | `employee`, `project_employee` |
 | `/project-wise-logs` | `EmployeeTotalTimeLogs` |

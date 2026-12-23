@@ -10,6 +10,10 @@ export default function Chip(theme) {
                         boxShadow: 'none'
                     }
                 },
+                ...(theme.palette.mode === 'dark' && {
+                    // The brand colour itself is too dim for text on a dark surface.
+                    outlinedPrimary: { color: 'rgb(var(--color-link))' }
+                }),
                 sizeLarge: {
                     fontSize: '1rem',
                     height: 40

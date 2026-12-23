@@ -135,9 +135,10 @@ export default function Education() {
 
   // get data from api
   useLayoutEffect(() => {
+    if (!employeeid && !getUserData?.data?.user?.employee_id) return;
     AI_getEducationList.call({
       urlParams: {
-        id: employeeid ? employeeid : getUserData?.data?.user?.id,
+        id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
       },
       params: {
         order_by: ordering.sort_by,

@@ -17,7 +17,7 @@ const useStyle = makeStyles((theme) => ({
       "&>div": {
         "&>p": {
           marginLeft: "0px",
-          color: "#FF0000",
+          color: "rgb(var(--color-tone-red))",
         },
         "&>div": {
           // borderRadius:"12px",
@@ -72,7 +72,7 @@ export default function CommonTexField({
           <p style={{ fontSize: "15px" }}>
             {label}{" "}
             {required && (
-              <span style={{ color: "red", marginLeft: "5px" }}>*</span>
+              <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "5px" }}>*</span>
             )}
           </p>
         </CommonToolTip>

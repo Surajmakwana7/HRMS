@@ -1,3 +1,5 @@
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import ConfirmLayout, { ConfirmIcon } from "components/common-component/ConfirmLayout";
 import React, { useEffect, useState } from "react";
 import { AI_technicalEmployeeView } from "APIs/employee";
 import CommonTable from "components/common-component/Table";
@@ -63,6 +65,7 @@ const useStyle = makeStyles((theme) => ({
   hrDeleteBtn: {
     display: "flex",
     flexDirection: "row-reverse",
+    flexWrap: "wrap",
     padding: "10px",
     alignItems: "center",
      "& > :last-child": {
@@ -72,15 +75,16 @@ const useStyle = makeStyles((theme) => ({
   forgotPunchButton: {
     marginTop: "20px",
     marginRight: "10px",
+    whiteSpace: "nowrap",
     backgroundColor: "rgb(var(--color-primary))",
-    color: "white",
+    color: "rgb(var(--color-on-primary))",
     height: "36px",
     "&:hover": {
-      backgroundColor: "red",
-      color: "white",
+      backgroundColor: "rgb(var(--color-tone-red))",
+      color: "rgb(var(--color-surface))",
     },
     "& > span > svg": {
-      fill: "white",
+      fill: "rgb(var(--color-on-primary))",
       height: "20px",
       width: "20px",
     },
@@ -602,55 +606,19 @@ const EmployeeWithProjectView = ({ props }) => {
         openStatus={openProjectView}
         handleCloseAction={() => setOpenProjectView(false)}
       />
-      <Dialog
+      <ConfirmLayout
         open={openPunchOutDialog}
-        onClose={() => setOpenPunchOutDialog(false)}
-        aria-labelledby="confirmation-dialog-title"
-        aria-describedby="confirmation-dialog-description"
-        PaperProps={{
-          style: { borderRadius: 12, padding: "16px" },
-        }}
-      >
-        <DialogTitle
-          id="confirmation-dialog-title"
-          sx={{ fontSize: 22, fontWeight: 600, textAlign: "center" }}
-        >
-          Punch-Out All Employees
-        </DialogTitle>
-        <DialogContent sx={{ textAlign: "center", paddingY: 2 }}>
-          <DialogContentText
-            id="confirmation-dialog-description"
-            sx={{ fontSize: 16 }}
-          >
-            Are you sure you want to punch out every employee ?
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: "center", paddingBottom: 2 }}>
-          <Button
-            onClick={() => setOpenPunchOutDialog(false)}
-            color="error"
-            variant="outlined"
-            sx={{ minWidth: 100 }}
-          >
-            No
-          </Button>
-          <Button
-            onClick={handleForgotPunch}
-            color="primary"
-            variant="contained"
-            sx={{ minWidth: 100, display: "flex", alignItems: "center", gap: 1 }}
-            disabled={punchOutAll?.loading} 
-          >
-            Yes
-            {punchOutAll?.loading && (
-              <CircularProgress size={18} color="inherit" />
-            )}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onCancel={() => setOpenPunchOutDialog(false)}
+        onConfirm={handleForgotPunch}
+        icon={<ConfirmIcon icon={LogoutOutlinedIcon} tone="red" />}
+        title="Punch out all employees?"
+        text="Everyone who is still punched in will be punched out."
+        confirmLabel="Punch out all"
+        loading={punchOutAll?.loading}
+      />
        <Snackbar
         open={successOpen}
-        autoHideDuration={3000}
+        autoHideDuration={2000} disableWindowBlurListener
         onClose={() => setSuccessOpen(false)}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
       >

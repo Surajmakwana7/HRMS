@@ -215,6 +215,15 @@ class ExcelLeaveRow(TimeStamped):
     year = models.PositiveIntegerField(null=True, blank=True)
     allotted = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     used = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    # The month's ledger, as the HR Leave Report shows it.
+    month = models.PositiveSmallIntegerField(null=True, blank=True)
+    prev_leave_balance = models.FloatField(default=0)
+    leave_taken = models.FloatField(default=0)
+    paid_leave = models.FloatField(default=0)
+    extra_days = models.FloatField(default=0)
+    leave_balance = models.FloatField(default=0)
+    paid_days = models.FloatField(default=0)
+    is_edited = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["id"]
@@ -237,6 +246,8 @@ class ExcelLeaveDiscrepancy(TimeStamped):
     note = models.TextField(blank=True, default="")
     resolved = models.BooleanField(default=False)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    month = models.PositiveSmallIntegerField(null=True, blank=True)
+    year = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["-createdAt"]

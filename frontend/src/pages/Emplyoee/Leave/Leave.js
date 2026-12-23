@@ -8,7 +8,7 @@ import {
 import { useInstance, useAIEventHandler } from "easy-redux-http-call";
 import { useLayoutEffect } from "react";
 import { Button } from "@mui/material";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { AI_getUserData } from "APIs/user";
 import { ReactComponent as AddIcon } from "assets/images/icons/AddIcon.svg";
 import { useStorePageName } from "utils/CustomHook";
@@ -56,6 +56,8 @@ export default function Leave() {
     order_by: "createdAt",
   });
   let { employeeid } = useParams();
+  // New on every navigation, so arriving here again reloads the list.
+  const { key: visit } = useLocation();
   //**  Leave data from api*/
   const leaveReduxState = useInstance(AI_getLeaveList);
 
@@ -145,6 +147,7 @@ export default function Leave() {
     page,
     rowsPerPage,
     employeeid,
+    visit,
   ]);
 
   //** table title*/

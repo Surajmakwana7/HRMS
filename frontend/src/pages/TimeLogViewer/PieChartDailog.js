@@ -25,7 +25,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -147,13 +147,13 @@ export default function PieChartDailog(
               faded: { 
                   innerRadius: 30, 
                   additionalRadius: -30, 
-                  color: 'gray' 
+                  color: "rgb(var(--color-muted))" 
               },
               },
             ]}
             sx={{
               [`& .${pieArcLabelClasses.root}`]: {
-                fill: 'white',
+                fill: "rgb(var(--color-white))",
                 fontSize: 14,
                 fontWeight:'bold'
               },

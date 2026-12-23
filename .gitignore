@@ -13,6 +13,7 @@ frontend/build/
 .env.local
 backend/.env
 frontend/.env
+secrets/
 
 # Uploaded files and local database
 backend/media/
@@ -29,3 +30,6 @@ postgres-data/
 
 # Self-signed LAN certificates — regenerate with the command in RUN.md
 certs/
+
+# Cloudflare tooling
+.wrangler/

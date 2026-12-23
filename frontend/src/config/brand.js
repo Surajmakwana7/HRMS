@@ -1,6 +1,6 @@
 /** Product name and login copy. */
 export const BRAND = {
-  name: "SURHRMS",
+  name: "eHR",
   headline: "Your people, projects and leave in one place.",
   tagline: "The HR portal for your whole team.",
   features: [

@@ -57,7 +57,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -131,13 +131,13 @@ const useStyle = makeStyles((theme) => ({
       top: 20,
       right: 4,
       backgroundColor: `${theme.palette.grey[200]}DD`,
-      boxShadow: "0px 0px 4px rgba(0,0,0,0.2)",
+      boxShadow: "0px 0px 4px rgb(var(--color-black) / 0.2)",
       "&:nth-child(2)": {
         right: 48,
       },
       "&:hover": {
         backgroundColor: `${theme.palette.grey[200]}`,
-        boxShadow: "0px 0px 8px rgba(0,0,0,0.4)",
+        boxShadow: "0px 0px 8px rgb(var(--color-black) / 0.4)",
       },
     },
   },
@@ -1041,7 +1041,7 @@ export default function AssetsAddandEditPopup(props) {
 
                   <CommonTexField
                     name="serial_number"
-                    label="Serial Number (provided by SURHRMS)"
+                    label="Serial Number (provided by eHR)"
                     required
                     placeholder="Enter Serial Number"
                     value={

@@ -59,6 +59,12 @@ def day_bounds(day):
     return start, start + timedelta(days=1)
 
 
+def last_punch_today(employee_id):
+    start, end = day_bounds(timezone.localdate())
+    return Punch.objects.filter(employee_id=employee_id, punched_at__gte=start,
+                                punched_at__lt=end).order_by("-punched_at").first()
+
+
 def pair_punches(punches):
     """Fold a day's punches into in/out pairs.
 
@@ -213,6 +219,20 @@ def day_summary(employee, day):
         "gap_excl_lunch_minutes": gap_excl_lunch,
         "out_of_office_minutes": gap_excl_lunch,
         "miss_punch_count": missed,
+        # The Punch Analysis popup maps both lists without a guard.
+        "miss_punches": [
+            {"time": (entry or exit_punch).punched_at.strftime("%H:%M"),
+             "type": "missing_out" if entry else "missing_in",
+             "terminal_alias": ((entry or exit_punch).device_type or "").capitalize()}
+            for entry, exit_punch in pairs if entry is None or exit_punch is None
+        ],
+        "timeline": [
+            {"time": p.punched_at.strftime("%H:%M"),
+             "device_type": p.direction,
+             "terminal_alias": (p.device_type or "").capitalize(),
+             "in_lunch": lunch_start <= p.punched_at < lunch_end}
+            for p in punches
+        ],
         "sessions": sessions,
         "session_count": len(sessions),
         "gaps": gaps,

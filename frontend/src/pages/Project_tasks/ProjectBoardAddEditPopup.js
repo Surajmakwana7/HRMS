@@ -40,7 +40,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -83,7 +83,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   loadingSpinner: {
-    color: "#007bff", // Loading spinner color
+    color: "rgb(var(--color-tone-blue))", // Loading spinner color
     marginLeft: theme.spacing(1), // Add some spacing to the left of the spinner
   },
 }));

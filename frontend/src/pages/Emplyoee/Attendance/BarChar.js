@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { Chart } from "chart.js/auto";
 import moment from "moment";
+import { alpha, useTheme } from "@mui/material/styles";
+import { TONES } from "themes/colors";
 
 function fmtMins(minutes) {
   if (minutes === null || minutes === undefined || minutes < 0) return "—";
@@ -15,6 +17,7 @@ function fmtMins(minutes) {
 const FULL_DAY_MINS = 525;
 
 function BarChart({ data }) {
+  const theme = useTheme();
   const chartRef = useRef(null);
   const chartInstance = useRef(null);
 
@@ -32,16 +35,16 @@ function BarChart({ data }) {
 
     // In-office bar colour: green if ≥ 8h 45m, red if less (and there was a punch)
     const inOfficeBg = data.map((d) => {
-      if (d.total_in_minutes === null) return "rgba(200, 200, 200, 0.15)";
+      if (d.total_in_minutes === null) return alpha(theme.palette.text.secondary, 0.15);
       return d.total_in_minutes >= FULL_DAY_MINS
-        ? "rgba(46, 125, 50, 0.75)"
-        : "rgba(198, 40, 40, 0.65)";
+        ? alpha(TONES.green.text, 0.75)
+        : alpha(TONES.red.text, 0.65);
     });
     const inOfficeBorder = data.map((d) => {
-      if (d.total_in_minutes === null) return "rgba(200, 200, 200, 0.3)";
+      if (d.total_in_minutes === null) return alpha(theme.palette.text.secondary, 0.3);
       return d.total_in_minutes >= FULL_DAY_MINS
-        ? "rgba(46, 125, 50, 1)"
-        : "rgba(198, 40, 40, 1)";
+        ? TONES.green.text
+        : TONES.red.text;
     });
 
     const ctx = chartRef.current.getContext("2d");
@@ -49,6 +52,10 @@ function BarChart({ data }) {
     if (chartInstance.current) {
       chartInstance.current.destroy();
     }
+
+    // A canvas cannot read CSS variables, so hand it the theme colours.
+    Chart.defaults.color = theme.palette.text.secondary;
+    Chart.defaults.borderColor = alpha(theme.palette.text.secondary, 0.3);
 
     chartInstance.current = new Chart(ctx, {
       type: "bar",
@@ -66,8 +73,8 @@ function BarChart({ data }) {
           {
             label: "Out of office",
             data: gapHours,
-            backgroundColor: "rgba(230, 81, 0, 0.45)",
-            borderColor: "rgba(230, 81, 0, 0.9)",
+            backgroundColor: alpha(TONES.orange.text, 0.45),
+            borderColor: alpha(TONES.orange.text, 0.9),
             borderWidth: 1,
             stack: "attendance",
           },
@@ -128,7 +135,7 @@ function BarChart({ data }) {
         },
       },
     });
-  }, [data]);
+  }, [data, theme]);
 
   return <canvas ref={chartRef} />;
 }

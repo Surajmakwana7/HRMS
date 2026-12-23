@@ -72,7 +72,7 @@ dispatch(AI_addHolidays.action({ name: "Republic Day", date: "2026-01-26" }));
 1. Add the backend route in `backend/surhrms_api/api_urls.py` and its view.
 2. Add an instance to the matching `src/APIs/*.js`.
 3. Dispatch it. If the reducer is new, register it in `src/reducers/`.
-4. Add the request to `HANDOVER/postman/SURHRMS.postman_collection.json` so the
+4. Add the request to `HANDOVER/postman/eHR.postman_collection.json` so the
    collection stays complete.
 
 ### Rules you cannot break

@@ -4,36 +4,71 @@
  * follow, because they read the CSS variables built from this file.
  */
 
-export const DEFAULT_THEME = "blue"; // a key of THEMES
 export const DEFAULT_MODE = "light"; // "light" or "dark"
 
-/** Brand colours. One hex per theme; lighter and darker shades are derived. */
-export const THEMES = {
-  blue: { label: "Blue", primary: "#2F6AAF" },
-  orange: { label: "Orange", primary: "#C2541A" },
-  green: { label: "Green", primary: "#1F7A4D" },
-  purple: { label: "Purple", primary: "#6D4BB5" },
-  rose: { label: "Rose", primary: "#B83262" },
+/** The one brand colour, for light and dark mode. Other shades are derived. */
+export const PRIMARY = "#6531D1";
+
+/** Main buttons, initials and the chat button run between these two, left to right. */
+export const GRADIENT = ["#7442E3", "#CB3B76"];
+
+/**
+ * The sidebar, login panel and leave table headers, top to bottom, in both modes.
+ * White text must stay readable on both ends.
+ */
+export const SIDEBAR = ["#7442E3", "#472390"]; // purple
+/** EVA's button and panel: its own colour, not the sidebar's. */
+export const EVA = ["#C4501C", "#AE2D24"]; // orange-red
+export const SIDEBAR_LABEL = "#FFFFFF";
+
+/** Number tiles, by the `card-*` class that uses them. White text must stay readable on both ends. */
+export const TILES = {
+  purple: ["#7442E3", "#472390"],
+  blue: ["#3565E2", "#2F7290"],
+  pink: ["#CB3B76", "#8F2450"],
+  orange: ["#CF5620", "#AE2D24"],
+  green: ["#27805A", "#1E5F5A"],
+  yellow: ["#A86100", "#7A4300"],
+  red: ["#C93A3A", "#8B2340"],
 };
+
+/** Progress bars take these in turn. */
+export const BARS = [["#7442E3", "#472390"], ["#3565E2", "#4EB2D1"], ["#CB3B76", "#EC7B34"]];
 
 /** Neutral colours for each mode. */
 export const MODES = {
   light: {
-    page: "#F5F7FA",
+    page: "#F2EFFE",
     surface: "#FFFFFF",
-    text: "#262626",
-    muted: "#5B6472",
-    border: "#D5DAE1",
+    track: "#ECE7FD", // unfilled part of rings and bars
+    text: "#141129",
+    muted: "#676477",
+    border: "#E1DCF0",
     danger: "#C62828",
   },
   dark: {
-    page: "#10151D",
-    surface: "#1A212C",
-    text: "#EDF1F6",
-    muted: "#A3AEBD",
-    border: "#3A4554",
+    page: "#110F1C",
+    surface: "#1C192B",
+    track: "#312D45",
+    text: "#F0EEF7",
+    muted: "#ACA7BF",
+    border: "#403B56",
     danger: "#FF8A80",
   },
+};
+
+/**
+ * Badge and label colours by hue: `text` on `soft` in light mode. Dark mode
+ * derives a light text and a dim background from the same two values.
+ * Used as rgb(var(--color-tone-green)) and rgb(var(--color-tone-green-soft)).
+ */
+export const TONES = {
+  green: { text: "#2E7D32", soft: "#E8F5E9" },
+  blue: { text: "#1565C0", soft: "#E3F2FD" },
+  purple: { text: "#6A1B9A", soft: "#F3E5F5" },
+  orange: { text: "#BF4400", soft: "#FFF3E0" },
+  yellow: { text: "#8A5A00", soft: "#FFF8E1" },
+  red: { text: "#C62828", soft: "#FFEBEE" },
 };
 
 /** Status colours; shades are derived the same way as the brand colour. */
@@ -42,4 +77,25 @@ export const STATUS = {
   warning: "#FAAD14",
   info: "#13C2C2",
   success: "#52C41A",
+};
+
+/** Fixed ends of the scale: shadows, dark overlays and the text on them. */
+export const BASE = { white: "#FFFFFF", black: "#000000", ink: "#141414" };
+
+/** Grey steps, light to dark. Dark mode reads them backwards. */
+export const GREY = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f0", "#d9d9d9", "#bfbfbf", "#8c8c8c", "#595959", "#262626", "#141414", "#000000"];
+export const GREY_ACCENT = ["#fafafa", "#bfbfbf", "#434343", "#1f1f1f"];
+
+/** Backgrounds for people without a photo. Text on them is chosen for contrast. */
+export const AVATARS = ["#CDE8E5", "#7AB2B2", "#4D869C", "#5BBCFF", "#7EA1FF", "#CAF4FF", "#A0DEFF", "#5AB2FF"];
+
+/** Colours offered for a new task tag. A saved tag keeps its colour in the database. */
+export const TAGS = ["#A3ED94", "#6BD1A7", "#FFED65", "#FCCA85", "#FFA79B", "#E3A3FB", "#9CC5FF"];
+
+/** Task priorities by id. The database holds the same values for its own rows. */
+export const PRIORITIES = {
+  1: { priority: "Low", color: "#74ABA4" },
+  2: { priority: "Medium", color: "#FFD873" },
+  3: { priority: "High", color: "#FF5555" },
+  4: { priority: "Critical", color: "#AB2E2E" },
 };

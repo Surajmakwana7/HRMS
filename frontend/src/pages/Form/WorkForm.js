@@ -82,7 +82,7 @@ const WokrForm = ({
       if (actionType === "add") {
         AI_addWork.call({
           params: {
-            employee_id: employeeid ? employeeid : getUserData?.data?.user?.id,
+            employee_id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
             job_title: work.job_title,
             company_name: work.company_name,
             from_date: work.from_date,
@@ -180,7 +180,7 @@ const WokrForm = ({
           id: editData.id,
         },
         params: {
-          employee_id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          employee_id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
           job_title: work.job_title,
           company_name: work.company_name,
           from_date: work.from_date,

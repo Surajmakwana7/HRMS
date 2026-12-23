@@ -147,10 +147,13 @@ export default function Address() {
   };
   // get data from api
   useLayoutEffect(() => {
-    if (!addressReduxState?.data?.length) {
+    if (
+      !addressReduxState?.data?.length &&
+      (employeeid || getUserData?.data?.user?.employee_id)
+    ) {
       AI_getAddressList.call({
         urlParams: {
-          id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
         },
         params: {
           order_by: ordering.sort_by,

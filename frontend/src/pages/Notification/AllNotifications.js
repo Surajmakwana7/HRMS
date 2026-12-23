@@ -28,7 +28,7 @@ const useStyle = makeStyles((theme) => ({
     paddingRight: "30px !important",
     position: "sticky",
     right: 0,
-    background: "#FFFFFF",
+    background: "rgb(var(--color-surface))",
     zIndex: 1,
   },
 }));

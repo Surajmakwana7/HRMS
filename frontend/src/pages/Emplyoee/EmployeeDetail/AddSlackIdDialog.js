@@ -31,7 +31,7 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "center",
   },
   dialogContentText: {
-    color: "#000",
+    color: "rgb(var(--color-text))",
     marginTop: 15,
   },
   hrCloseIcon: {

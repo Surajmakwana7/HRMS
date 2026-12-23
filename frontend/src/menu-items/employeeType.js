@@ -85,6 +85,7 @@ const employeeType = {
       type: "item",
       url: "/interview",
       icon: icons.interviewIcon,
+      locked: true,
     },
     {
       id: "credential",

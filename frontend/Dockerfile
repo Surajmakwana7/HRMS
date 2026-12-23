@@ -3,9 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-# Baked into the bundle at build time; the browser calls these URLs.
-ARG REACT_APP_API=http://localhost:8008/api
-ARG REACT_APP_URL=http://localhost:3000
+# Baked into the bundle at build time; same address as the app, nginx passes /api on.
+ARG REACT_APP_API=/api
+ARG REACT_APP_URL=
 # "true" shows one-click sample logins; local use only.
 ARG REACT_APP_DEMO_LOGIN=false
 ENV REACT_APP_API=$REACT_APP_API REACT_APP_URL=$REACT_APP_URL \

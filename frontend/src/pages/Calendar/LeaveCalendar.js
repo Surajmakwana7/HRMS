@@ -30,7 +30,7 @@ const useStyles = makeStyles((theme) => ({
   calendarGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(7, 1fr)",
-    border: "1px solid #e0e0e0",
+    border: "1px solid rgb(var(--color-border))",
     borderRight: "none",
     borderBottom: "none",
   },
@@ -42,26 +42,26 @@ const useStyles = makeStyles((theme) => ({
   cell: {
     minHeight: 110,
     padding: "4px 6px",
-    borderRight: "1px solid #e0e0e0",
-    borderBottom: "1px solid #e0e0e0",
+    borderRight: "1px solid rgb(var(--color-border))",
+    borderBottom: "1px solid rgb(var(--color-border))",
     overflow: "hidden",
     verticalAlign: "top",
   },
   emptyCell: {
-    background: "#fafafa",
+    background: "rgb(var(--color-page))",
   },
   weekendCell: {
-    background: "#f5f5f5",
+    background: "rgb(var(--color-page))",
   },
   sandwichWeekendCell: {
-    background: "#f3e5f5",
+    background: "rgb(var(--color-tone-purple-soft))",
   },
   todayNum: {
     width: 24,
     height: 24,
     borderRadius: "50%",
     background: theme.palette.primary.main,
-    color: "#fff",
+    color: "rgb(var(--color-on-primary))",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -115,20 +115,20 @@ function getChipStyle(status, leaveType) {
   const halfPrefix = isHalf ? "½ " : "";
 
   if (status === "sandwich") {
-    return { bg: "#e0e0e0", color: "#616161", border: "none", prefix: "", italic: true };
+    return { bg: "rgb(var(--color-border))", color: "rgb(var(--color-muted))", border: "none", prefix: "", italic: true };
   }
   if (status === "approved") {
     return isHalf
-      ? { bg: "#f57c00", color: "#fff", border: "none", prefix: halfPrefix, italic: false }
-      : { bg: "#2e7d32", color: "#fff", border: "none", prefix: "", italic: false };
+      ? { bg: "rgb(var(--color-tone-orange))", color: "rgb(var(--color-surface))", border: "none", prefix: halfPrefix, italic: false }
+      : { bg: "rgb(var(--color-tone-green))", color: "rgb(var(--color-surface))", border: "none", prefix: "", italic: false };
   }
   if (status === "approved_with_changes") {
-    return { bg: "#ed6c02", color: "#fff", border: "none", prefix: halfPrefix, italic: false };
+    return { bg: "rgb(var(--color-tone-orange))", color: "rgb(var(--color-surface))", border: "none", prefix: halfPrefix, italic: false };
   }
   // request (applied)
   return isHalf
-    ? { bg: "#fff3e0", color: "#e65100", border: "1px solid #f57c00", prefix: halfPrefix, italic: false }
-    : { bg: "#e8f5e9", color: "#2e7d32", border: "1px solid #4caf50", prefix: "", italic: false };
+    ? { bg: "rgb(var(--color-tone-orange-soft))", color: "rgb(var(--color-tone-orange))", border: "1px solid rgb(var(--color-tone-orange))", prefix: halfPrefix, italic: false }
+    : { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))", border: "1px solid rgb(var(--color-tone-green))", prefix: "", italic: false };
 }
 
 function LeaveChip({ entry }) {
@@ -160,11 +160,11 @@ function LeaveChip({ entry }) {
 }
 
 const LEGEND = [
-  { label: "Approved (Full Day)", bg: "#2e7d32", color: "#fff", border: "none" },
-  { label: "Approved (Half Day)", bg: "#f57c00", color: "#fff", border: "none" },
-  { label: "Partially Approved", bg: "#ed6c02", color: "#fff", border: "none" },
-  { label: "Applied", bg: "#e8f5e9", color: "#2e7d32", border: "1px solid #4caf50" },
-  { label: "Sandwich Leave", bg: "#e0e0e0", color: "#616161", border: "none" },
+  { label: "Approved (Full Day)", bg: "rgb(var(--color-tone-green))", color: "rgb(var(--color-surface))", border: "none" },
+  { label: "Approved (Half Day)", bg: "rgb(var(--color-tone-orange))", color: "rgb(var(--color-surface))", border: "none" },
+  { label: "Partially Approved", bg: "rgb(var(--color-tone-orange))", color: "rgb(var(--color-surface))", border: "none" },
+  { label: "Applied", bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))", border: "1px solid rgb(var(--color-tone-green))" },
+  { label: "Sandwich Leave", bg: "rgb(var(--color-border))", color: "rgb(var(--color-muted))", border: "none" },
 ];
 
 export default function LeaveCalendar() {
@@ -289,15 +289,15 @@ export default function LeaveCalendar() {
   const weeks = buildCalendarWeeks(month, year);
 
   const getCellBg = (day, colIdx, dateStr) => {
-    if (!day) return "#fafafa";
-    if (showHolidays && dateStr && holidayMap[dateStr]) return "#e3f2fd";
-    if (showBirthdays && dateStr && data.birthdays?.[dateStr]) return "#fce4ec";
+    if (!day) return "rgb(var(--color-page))";
+    if (showHolidays && dateStr && holidayMap[dateStr]) return "rgb(var(--color-tone-blue-soft))";
+    if (showBirthdays && dateStr && data.birthdays?.[dateStr]) return "rgb(var(--color-tone-red-soft))";
     const isWeekend = colIdx === 0 || colIdx === 6;
     const entries = data.leavesByDate[dateStr] || [];
     const hasSandwich = entries.some((e) => e.status === "sandwich");
-    if (isWeekend && hasSandwich) return "#f3e5f5";
-    if (isWeekend) return "#f5f5f5";
-    return "#fff";
+    if (isWeekend && hasSandwich) return "rgb(var(--color-tone-purple-soft))";
+    if (isWeekend) return "rgb(var(--color-page))";
+    return "rgb(var(--color-surface))";
   };
 
   return (
@@ -305,8 +305,8 @@ export default function LeaveCalendar() {
 
       {/* Notice Period Strip */}
       {data.noticePeriod.length > 0 && (
-        <Paper elevation={1} sx={{ p: 2, mb: 2, background: "#fff8e1", borderLeft: "4px solid #f9a825" }}>
-          <Typography variant="h6" sx={{ mb: 1, fontWeight: 600, color: "#f57f17" }}>
+        <Paper elevation={1} sx={{ p: 2, mb: 2, background: "rgb(var(--color-tone-yellow-soft))", borderLeft: "4px solid rgb(var(--color-tone-yellow))" }}>
+          <Typography variant="h6" sx={{ mb: 1, fontWeight: 600, color: "rgb(var(--color-tone-orange))" }}>
             On Notice Period This Month
           </Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
@@ -316,9 +316,9 @@ export default function LeaveCalendar() {
                 label={`${emp.name} — ${formatDisplayDate(emp.start)} to ${formatDisplayDate(emp.end)}`}
                 size="small"
                 sx={{
-                  background: "#fffde7",
-                  border: "1px solid #f9a825",
-                  color: "#5d4037",
+                  background: "rgb(var(--color-tone-yellow-soft))",
+                  border: "1px solid rgb(var(--color-tone-yellow))",
+                  color: "rgb(var(--color-tone-orange))",
                   fontWeight: 500,
                 }}
               />
@@ -367,7 +367,7 @@ export default function LeaveCalendar() {
                   color="primary"
                 />
               }
-              label={<Typography variant="caption" sx={{ color: "#616161" }}>Holidays</Typography>}
+              label={<Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>Holidays</Typography>}
               sx={{ mr: 0 }}
             />
             <FormControlLabel
@@ -379,7 +379,7 @@ export default function LeaveCalendar() {
                   color="secondary"
                 />
               }
-              label={<Typography variant="caption" sx={{ color: "#616161" }}>Birthdays</Typography>}
+              label={<Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>Birthdays</Typography>}
               sx={{ mr: 0 }}
             />
           </Box>
@@ -398,7 +398,7 @@ export default function LeaveCalendar() {
                 py: "6px",
                 fontSize: 12,
                 fontWeight: 600,
-                color: i === 0 || i === 6 ? "#9e9e9e" : "#424242",
+                color: i === 0 || i === 6 ? "rgb(var(--color-muted))" : "rgb(var(--color-text))",
               }}
             >
               {d}
@@ -435,7 +435,7 @@ export default function LeaveCalendar() {
                       {/* Date number */}
                       <Box sx={{ display: "flex", justifyContent: "flex-end", mb: "3px" }}>
                         <Box className={isToday ? classes.todayNum : classes.dateNum}
-                          sx={{ color: !isToday && (di === 0 || di === 6) ? "#9e9e9e" : undefined }}>
+                          sx={{ color: !isToday && (di === 0 || di === 6) ? "rgb(var(--color-muted))" : undefined }}>
                           {day}
                         </Box>
                       </Box>
@@ -446,7 +446,7 @@ export default function LeaveCalendar() {
                           sx={{
                             fontSize: "10px",
                             fontWeight: 600,
-                            color: "#1565c0",
+                            color: "rgb(var(--color-tone-blue))",
                             mb: "3px",
                             lineHeight: 1.3,
                             wordBreak: "break-word",
@@ -464,7 +464,7 @@ export default function LeaveCalendar() {
                             sx={{
                               fontSize: "10px",
                               fontWeight: 600,
-                              color: "#880e4f",
+                              color: "rgb(var(--color-tone-purple))",
                               mb: "2px",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -488,7 +488,7 @@ export default function LeaveCalendar() {
                           onClick={() => setExpandedDay(dateStr)}
                           sx={{
                             fontSize: "10px",
-                            color: "#1976d2",
+                            color: "rgb(var(--color-tone-blue))",
                             cursor: "pointer",
                             mt: "2px",
                             "&:hover": { textDecoration: "underline" },
@@ -502,7 +502,7 @@ export default function LeaveCalendar() {
                           onClick={() => setExpandedDay(null)}
                           sx={{
                             fontSize: "10px",
-                            color: "#757575",
+                            color: "rgb(var(--color-muted))",
                             cursor: "pointer",
                             mt: "2px",
                             "&:hover": { textDecoration: "underline" },
@@ -534,27 +534,27 @@ export default function LeaveCalendar() {
                 flexShrink: 0,
               }}
             />
-            <Typography variant="caption" sx={{ color: "#616161" }}>
+            <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
               {l.label}
             </Typography>
           </Box>
         ))}
         <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "#f3e5f5", flexShrink: 0 }} />
-          <Typography variant="caption" sx={{ color: "#616161" }}>
+          <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "rgb(var(--color-tone-purple-soft))", flexShrink: 0 }} />
+          <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
             Sandwich Weekend
           </Typography>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "#e3f2fd", border: "1px solid #90caf9", flexShrink: 0 }} />
-          <Typography variant="caption" sx={{ color: "#616161" }}>
+          <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "rgb(var(--color-tone-blue-soft))", border: "1px solid rgb(var(--color-tone-blue) / 0.5)", flexShrink: 0 }} />
+          <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
             Holiday
           </Typography>
         </Box>
         {!isRestricted && (
           <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "#fce4ec", border: "1px solid #f48fb1", flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: "#616161" }}>
+            <Box sx={{ width: 14, height: 14, borderRadius: "2px", background: "rgb(var(--color-tone-red-soft))", border: "1px solid rgb(var(--color-tone-red) / 0.5)", flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
               Birthday
             </Typography>
           </Box>

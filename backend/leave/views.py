@@ -25,6 +25,7 @@ from core.permissions import may_see_employees
 from core.params import as_id
 from core.views import SearchSortListView, parse_client_date
 
+from .balance import financial_year_of
 from .models import (
     STATUS_APPROVED,
     STATUS_REJECT,
@@ -538,7 +539,7 @@ def excel_leave_employee(request, pk):
     """
     from core.permissions import employee_of, may_see_employees
 
-    from .balance import financial_year_months, financial_year_of, recompute
+    from .balance import financial_year_months, recompute
 
     raw = str(pk).strip()
     if not raw.isdigit():
@@ -642,18 +643,26 @@ def holiday_detail(request, pk):
 # Excel balance import
 # --------------------------------------------------------------------------
 
+LEDGER_FIELDS = ("prev_leave_balance", "leave_taken", "paid_leave", "extra_days",
+                 "leave_balance", "paid_days")
+
+
 @api_view(["GET", "POST"])
 def excel_leave(request):
-    """GET lists parsed rows; POST accepts a workbook and parses it.
+    """GET lists one month of the HR Leave Report; POST imports a workbook.
 
-    Parsing is tolerant: a sheet with unexpected columns produces
-    discrepancies rather than a 500, because these files are maintained by
-    hand.
+    The first row names the columns: employee_code or employee_name, month,
+    year, prev_leave_balance, leave_taken, paid_leave, extra_days,
+    leave_balance, paid_days. A row that matches nobody is reported back
+    instead of failing the file, because these sheets are maintained by hand.
     """
+    if not may_see_employees(request):
+        return fail("You do not have access to the leave report.", 403)
     if request.method == "GET":
         queryset = ExcelLeaveRow.objects.select_related("employee")
-        if request.query_params.get("upload_id"):
-            queryset = queryset.filter(upload_id=request.query_params["upload_id"])
+        for param in ("upload_id", "month", "year"):
+            if as_id(request.query_params.get(param)):
+                queryset = queryset.filter(**{param: as_id(request.query_params[param])})
         if request.query_params.get("employee_name"):
             queryset = queryset.filter(
                 employee_name__icontains=request.query_params["employee_name"])
@@ -667,75 +676,86 @@ def excel_leave(request):
     upload = ExcelLeaveUpload.objects.create(
         file=uploaded,
         original_name=getattr(uploaded, "name", ""),
-        year=request.data.get("year") or timezone.localdate().year,
+        year=as_id(request.data.get("year")) or financial_year_of(timezone.localdate()),
         uploaded_by=current_employee(request),
     )
-    parsed, discrepancies = _parse_workbook(upload)
-    upload.row_count = parsed
-    upload.discrepancy_count = discrepancies
-    upload.save(update_fields=["row_count", "discrepancy_count", "updatedAt"])
+    imported, skipped, errors = _parse_workbook(upload)
+    upload.row_count = imported
+    upload.discrepancy_count = upload.discrepancies.exclude(
+        field__in=["employee", "file"]).count()
+    upload.save(update_fields=["year", "row_count", "discrepancy_count", "updatedAt"])
 
-    return ok({"data": ExcelLeaveUploadSerializer(upload).data},
-              message=f"Imported {parsed} rows with {discrepancies} discrepancies.")
+    data = ExcelLeaveUploadSerializer(upload).data
+    # Everything already on file is a successful repeat, not a failure.
+    status = "success" if skipped and not errors else data["status"]
+    return ok({"data": data, "errors": errors, "summary": {
+        "status": status, "financialYear": data["financial_year"],
+        "monthsImported": imported, "skippedCount": skipped,
+        "discrepancyCount": upload.discrepancy_count, "errorCount": len(errors)}},
+        message=f"Imported {imported} rows with {upload.discrepancy_count} discrepancies.")
 
 
 def _parse_workbook(upload):
+    """Returns (imported, skipped, errors)."""
     from openpyxl import load_workbook
 
-    try:
-        workbook = load_workbook(upload.file.path, data_only=True)
-    except Exception as exc:
+    def problem(reason, field="employee", **row):
         ExcelLeaveDiscrepancy.objects.create(
-            upload=upload, field="file", note=f"Could not read the workbook: {exc}")
-        return 0, 1
+            upload=upload, field=field, note=reason, resolved=True,
+            sheet_value=str(row.get("empId") or row.get("name") or "")[:60])
+        return {**row, "reason": reason}
 
-    sheet = workbook.active
-    rows = list(sheet.iter_rows(values_only=True))
+    try:
+        rows = list(load_workbook(upload.file.path, data_only=True).active.iter_rows(
+            values_only=True))
+    except Exception as exc:                                    # noqa: BLE001
+        return 0, 0, [problem(f"Could not read the workbook: {exc}", field="file")]
     if not rows:
-        return 0, 0
+        return 0, 0, [problem("The sheet is empty.", field="file")]
 
     headers = [str(h or "").strip().lower().replace(" ", "_") for h in rows[0]]
-    parsed = discrepancies = 0
-
+    imported = skipped = 0
+    errors = []
     for raw in rows[1:]:
         record = dict(zip(headers, raw))
         code = str(record.get("employee_code") or "").strip()
         name = str(record.get("employee_name") or "").strip()
         if not code and not name:
             continue
+        month = int(_to_number(record.get("month")))
+        year = int(_to_number(record.get("year")))
+        where = {"empId": code, "name": name, "month": month or "", "year": year or ""}
 
-        employee = Employee.objects.filter(employee_code=code).first() if code else None
-        if employee is None and name:
-            employee = Employee.objects.filter(
-                Q(display_name__iexact=name)
-                | Q(first_name__iexact=name.split(" ")[0])).first()
-
-        year = record.get("year") or upload.year
-        allotted = _to_number(record.get("allotted"))
-        used = _to_number(record.get("used"))
-
-        ExcelLeaveRow.objects.create(
-            upload=upload, employee=employee, employee_code=code, employee_name=name,
-            year=year, allotted=allotted, used=used)
-        parsed += 1
-
+        # A full match only: guessing by first name books leave to the wrong person.
+        employee = Employee.objects.filter(employee_code=code).first() if code else \
+            Employee.objects.filter(display_name__iexact=name).first()
         if employee is None:
-            ExcelLeaveDiscrepancy.objects.create(
-                upload=upload, field="employee",
-                sheet_value=code or name,
-                note="No employee matches this row.")
-            discrepancies += 1
+            errors.append(problem("No employee matches this row.", **where))
+            continue
+        if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+            errors.append(problem("Month and year are required.", **where))
+            continue
+        if ExcelLeaveRow.objects.filter(employee=employee, year=year, month=month).exists():
+            skipped += 1
             continue
 
-        balance = LeaveBalance.objects.filter(employee=employee, year=year).first()
-        if balance and float(balance.used) != used:
-            ExcelLeaveDiscrepancy.objects.create(
-                upload=upload, employee=employee, field="used",
-                sheet_value=str(used), system_value=str(balance.used),
-                note="The sheet disagrees with the computed usage.")
-            discrepancies += 1
+        figures = {f: _to_number(record.get(f)) for f in LEDGER_FIELDS}
+        ExcelLeaveRow.objects.create(
+            upload=upload, employee=employee, employee_code=employee.employee_code,
+            employee_name=employee.display_name or employee.full_name,
+            year=year, month=month, used=figures["leave_taken"], **figures)
+        imported += 1
+        upload.year = year if month >= 4 else year - 1
 
-    return parsed, discrepancies
+        expected = (figures["prev_leave_balance"] + figures["paid_leave"]
+                    + figures["extra_days"] - figures["leave_taken"])
+        if abs(expected - figures["leave_balance"]) > 0.01:
+            ExcelLeaveDiscrepancy.objects.create(
+                upload=upload, employee=employee, month=month, year=year,
+                field="leave_balance", sheet_value=f"{figures['leave_balance']:g}",
+                system_value=f"{expected:g}",
+                note="The closing balance does not add up.")
+    return imported, skipped, errors
 
 
 def _to_number(value):
@@ -747,27 +767,37 @@ def _to_number(value):
 
 @api_view(["PUT"])
 def excel_leave_row_update(request, pk):
+    if not may_see_employees(request):
+        return fail("You do not have access to the leave report.", 403)
     row = ExcelLeaveRow.objects.filter(pk=pk).first()
     if row is None:
         return fail("Row not found.", 404)
-    for field in ("allotted", "used", "year", "employee_code", "employee_name"):
+    for field in LEDGER_FIELDS:
         if field in request.data:
-            setattr(row, field, request.data[field])
+            setattr(row, field, _to_number(request.data[field]))
+    row.is_edited = True
     row.save()
-    return ok({"row": ExcelLeaveRowSerializer(row).data}, message="Row updated successfully.")
+    data = ExcelLeaveRowSerializer(row).data
+    return ok({"row": data, "data": data}, message="Row updated successfully.")
 
 
 @api_view(["GET"])
-def excel_leave_uploads(_request):
+def excel_leave_uploads(request):
+    if not may_see_employees(request):
+        return fail("You do not have access to the leave report.", 403)
     rows = ExcelLeaveUploadSerializer(ExcelLeaveUpload.objects.all(), many=True).data
     return ok({"data": rows, "rows": rows, "count": len(rows)})
 
 
 @api_view(["GET"])
 def excel_leave_discrepancies(request):
-    queryset = ExcelLeaveDiscrepancy.objects.select_related("employee")
-    if request.query_params.get("upload_id"):
-        queryset = queryset.filter(upload_id=request.query_params["upload_id"])
+    if not may_see_employees(request):
+        return fail("You do not have access to the leave report.", 403)
+    # Rows that matched nobody are shown on the upload screen, not here.
+    queryset = ExcelLeaveDiscrepancy.objects.select_related("employee", "upload").exclude(
+        field__in=["employee", "file"])
+    if as_id(request.query_params.get("upload_id")):
+        queryset = queryset.filter(upload_id=as_id(request.query_params["upload_id"]))
     if request.query_params.get("resolved") in ("true", "false"):
         queryset = queryset.filter(resolved=request.query_params["resolved"] == "true")
     rows = ExcelLeaveDiscrepancySerializer(queryset, many=True).data
@@ -776,18 +806,12 @@ def excel_leave_discrepancies(request):
 
 @api_view(["PUT"])
 def resolve_discrepancy(request, pk):
-    """Resolve by taking the sheet's figure, unless the caller says otherwise."""
+    """Mark a flagged difference as reviewed. The figures stay as imported."""
+    if not may_see_employees(request):
+        return fail("You do not have access to the leave report.", 403)
     discrepancy = ExcelLeaveDiscrepancy.objects.filter(pk=pk).first()
     if discrepancy is None:
         return fail("Discrepancy not found.", 404)
-
-    if request.data.get("accept_sheet_value", True) and discrepancy.employee_id:
-        balance = LeaveBalance.objects.filter(
-            employee_id=discrepancy.employee_id).order_by("-year").first()
-        if balance and discrepancy.field == "used":
-            balance.used = _to_number(discrepancy.sheet_value)
-            balance.save(update_fields=["used", "updatedAt"])
-
     discrepancy.resolved = True
     discrepancy.resolved_at = timezone.now()
     discrepancy.save(update_fields=["resolved", "resolved_at", "updatedAt"])

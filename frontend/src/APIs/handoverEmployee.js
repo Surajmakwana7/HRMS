@@ -8,7 +8,7 @@ export const AI_getHandoverEmpList = apiBase.createInstance({
   key: "id",
   reduxKey: "getHandoverData",
   action: "GET_HANDOVER_EMP_LIST",
-  onSuccess: (data) => data.data,
+  onSuccess: (data) => data,
 });
 export const AI_getAllHandoverList = apiBase.createInstance({
   endpoint: "/get_all_handover_emp_list",
@@ -17,7 +17,7 @@ export const AI_getAllHandoverList = apiBase.createInstance({
   key: "id",
   reduxKey: "getAllHandoverData",
   action: "GET_ALL_HANDOVER_LIST",
-  onSuccess: (data) => data.data,
+  onSuccess: (data) => data,
 });
 
 export const AI_addHandover = apiBase.createInstance({
@@ -27,7 +27,7 @@ export const AI_addHandover = apiBase.createInstance({
   reduxKey: "addHandoverData",
   action: "ADD_HANDOVER",
   // middleware : notificationMiddleWare,
-  onSuccess: (data) => data.data,
+  onSuccess: (data) => data,
 });
 export const AI_updateHandover = apiBase.createInstance({
   endpoint: "/update_handover_emp_notes/{id}",
@@ -36,7 +36,7 @@ export const AI_updateHandover = apiBase.createInstance({
   reduxKey: "updateHandoverData",
   action: "UPDATE_HANDOVER",
   // middleware : notificationMiddleWare,
-  onSuccess: (data) => data.data,
+  onSuccess: (data) => data,
 });
 
 export const AI_uploadHandoverFiles = apiBase.createInstance({

@@ -1,11 +1,11 @@
-# SURHRMS — handover
+# eHR — handover
 
 Everything a developer needs to run the system, call the API and keep the
 client working. Share this folder as-is.
 
 ## What this is
 
-SURHRMS is an HRMS: employees, leave, attendance, a Kanban project tool, a
+eHR is an HRMS: employees, leave, attendance, a Kanban project tool, a
 credential vault, interviews, inventory, and **AskHR**, an assistant that
 answers policy questions and performs tasks from chat.
 

@@ -11,7 +11,7 @@ const Wrapper = styled("div")({
   width: "100%",
   height: "100%",
   zIndex: 9999,
-  backgroundColor: "rgba(0, 0, 0, 0.5)",
+  backgroundColor: "rgb(var(--color-black) / 0.5)",
   display: "flex",
   justifyContent: "center",
   alignItems: "center",

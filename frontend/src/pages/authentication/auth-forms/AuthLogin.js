@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import * as Yup from "yup";
 import { useFormik } from "formik";
+import { EyeOutlined, EyeInvisibleOutlined } from "@ant-design/icons";
 import { useAIEventHandler, useInstance } from "easy-redux-http-call";
 import { AI_login } from "APIs/login";
 import { AI_getUserData } from "APIs/user";
@@ -131,9 +132,9 @@ const AuthLogin = () => {
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((shown) => !shown)}
-            className={`m-0 h-10 cursor-pointer rounded border-0 bg-transparent px-2 py-0 font-[inherit] text-sm font-semibold text-link ${focusRing}`}
+            className={`m-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-xl text-muted hover:text-link ${focusRing}`}
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? <EyeOutlined /> : <EyeInvisibleOutlined />}
           </button>
         }
       />
@@ -153,7 +154,7 @@ const AuthLogin = () => {
       <button
         type="submit"
         disabled={loginData.loading}
-        className={`m-0 h-[52px] w-full cursor-pointer rounded-full border-0 bg-primary font-[inherit] text-base font-semibold text-on-primary transition-colors hover:bg-primary-strong disabled:cursor-wait disabled:opacity-70 ${focusRing}`}
+        className={`m-0 h-[52px] w-full cursor-pointer rounded-full border-0 bg-brand font-[inherit] text-base font-semibold text-white hover:brightness-110 disabled:cursor-wait disabled:opacity-70 ${focusRing}`}
       >
         {loginData.loading ? "Signing in…" : "Sign in"}
       </button>

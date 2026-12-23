@@ -28,9 +28,9 @@ import moment from "moment";
 const AUTO_REFRESH_SECONDS = 120;
 
 const OFFICE_COLORS = {
-  "502":  { bg: "#e3f2fd", color: "#1565c0" },
-  "509":  { bg: "#e8f5e9", color: "#2e7d32" },
-  "503D": { bg: "#f3e5f5", color: "#6a1b9a" },
+  "502":  { bg: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" },
+  "509":  { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" },
+  "503D": { bg: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))" },
 };
 
 const useStyles = makeStyles(() => ({
@@ -101,12 +101,12 @@ function formatDuration(minutes) {
   return `${h}h ${m}m`;
 }
 
-function StatCard({ label, value, icon, color, bg }) {
+function StatCard({ label, value, icon, tone }) {
   const classes = useStyles();
   return (
     <Card className={classes.statCard} elevation={1}>
-      <Box className={classes.iconBox} sx={{ background: bg }}>
-        {React.cloneElement(icon, { sx: { color, fontSize: 26 } })}
+      <Box className={classes.iconBox} sx={{ background: `rgb(var(--color-tone-${tone}-soft))` }}>
+        {React.cloneElement(icon, { sx: { color: `rgb(var(--color-tone-${tone}))`, fontSize: 26 } })}
       </Box>
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
@@ -122,7 +122,7 @@ function StatCard({ label, value, icon, color, bg }) {
 
 function OfficeChip({ office }) {
   if (!office || office === "unknown") return <span style={{ color: "rgb(var(--color-muted))" }}>—</span>;
-  const c = OFFICE_COLORS[office] ?? { bg: "#f5f5f5", color: "#616161" };
+  const c = OFFICE_COLORS[office] ?? { bg: "rgb(var(--color-page))", color: "rgb(var(--color-muted))" };
   return (
     <span
       style={{
@@ -264,8 +264,7 @@ export default function LiveAttendance() {
             label="In Office Now"
             value={data?.total_in_office}
             icon={<LoginOutlinedIcon />}
-            color="#2e7d32"
-            bg="#e8f5e9"
+            tone="green"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -273,8 +272,7 @@ export default function LiveAttendance() {
             label="Checked Out"
             value={data?.total_checked_out}
             icon={<LogoutOutlinedIcon />}
-            color="#1565c0"
-            bg="#e3f2fd"
+            tone="blue"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -282,8 +280,7 @@ export default function LiveAttendance() {
             label="Absent Today"
             value={data?.total_absent_today}
             icon={<HourglassEmptyOutlinedIcon />}
-            color="#c62828"
-            bg="#ffebee"
+            tone="red"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -291,8 +288,7 @@ export default function LiveAttendance() {
             label="Total Office Staff"
             value={data?.total_office_employees}
             icon={<PeopleAltOutlinedIcon />}
-            color="#6a1b9a"
-            bg="#f3e5f5"
+            tone="purple"
           />
         </Grid>
       </Grid>
@@ -451,8 +447,8 @@ export default function LiveAttendance() {
                         size="small"
                         sx={{
                           fontSize: "11px", height: 22, fontWeight: 600,
-                          background: emp.last_device_type === "inside" ? "#fff8e1" : "#fce4ec",
-                          color:      emp.last_device_type === "inside" ? "#f57f17" : "#880e4f",
+                          background: emp.last_device_type === "inside" ? "rgb(var(--color-tone-yellow-soft))" : "rgb(var(--color-tone-red-soft))",
+                          color:      emp.last_device_type === "inside" ? "rgb(var(--color-tone-yellow))" : "rgb(var(--color-tone-red))",
                         }}
                       />
                     </td>
@@ -466,11 +462,11 @@ export default function LiveAttendance() {
                     )}
                     <td className={classes.td}>
                       {view === "in_office" ? (
-                        <span className={classes.badge} style={{ background: "#e8f5e9", color: "#2e7d32" }}>
+                        <span className={classes.badge} style={{ background: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" }}>
                           In Office
                         </span>
                       ) : (
-                        <span className={classes.badge} style={{ background: "#e3f2fd", color: "#1565c0" }}>
+                        <span className={classes.badge} style={{ background: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" }}>
                           Checked Out
                         </span>
                       )}

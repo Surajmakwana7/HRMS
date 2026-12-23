@@ -5,40 +5,45 @@ import {
   Avatar, Box, Chip, Divider, Drawer, Fab, IconButton,
   Stack, TextField, Tooltip, Typography,
 } from "@mui/material";
-import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
+import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import SendIcon from "@mui/icons-material/Send";
 import MicIcon from "@mui/icons-material/Mic";
+import MicNoneIcon from "@mui/icons-material/MicNone";
 import MicOffIcon from "@mui/icons-material/MicOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 
 import { streamAskHR, uploadAttachment } from "APIs/assistant";
+import { AI_getUserData } from "APIs/user";
 import TaskSteps from "./TaskSteps";
 import DoneCard from "./DoneCard";
+import WelcomeCard from "./WelcomeCard";
 import { useVoice } from "./useVoice";
+import { EVA } from "themes/colors";
+import { buildCssVariables } from "themes/cssVariables";
+import evaFace from "assets/images/eva-face.webp";
 
-const ORANGE = "#E27534";
-
-const STARTERS = [
-  "What's my leave balance?",
-  "Apply leave for 28–29 Dec",
-  "What's the WFH policy?",
-  "Punch me in",
-];
-
-const GREETING = {
-  role: "assistant",
-  content:
-    "Hello — I'm AskHR. Ask me about your leave, attendance or company policy, "
-    + "and I can apply for leave or punch you in. Anything personal I'll pass to a person.",
+// Header buttons sit on the brand colour, so they take its text colour.
+const onPanelButton = {
+  color: "inherit",
+  "&:hover": { bgcolor: "rgb(var(--color-white) / 0.16)", color: "inherit" },
 };
+
+// Decorative: EVA's name is always next to it, or on the button around it.
+const EvaAvatar = ({ size, sx }) => (
+  <Avatar src={evaFace} alt="" sx={{ width: size, height: size, flexShrink: 0,
+                                     bgcolor: "rgb(var(--color-primary-soft))", ...sx }} />
+);
 
 export default function AskHR() {
   const navigate = useNavigate();
+  const { mode } = useTheme().palette;
+  // EVA has its own colour: everything inside the panel reads these instead of the brand colour.
+  const evaColors = React.useMemo(() => buildCssVariables(mode, EVA[0]), [mode]);
   const [open, setOpen] = React.useState(false);
-  const [messages, setMessages] = React.useState([GREETING]);
+  const [messages, setMessages] = React.useState([]);
   const [draft, setDraft] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -68,9 +73,7 @@ export default function AskHR() {
 
     try {
       const result = await streamAskHR({
-        // The greeting is ours, not the model's — don't send it back.
-        messages: history.filter((m) => m !== GREETING)
-          .map(({ role, content }) => ({ role, content })),
+        messages: history.map(({ role, content }) => ({ role, content })),
         conversationId: conversationId.current,
         attachmentId: attached?.attachmentId,
         onEvent: (event) => {
@@ -93,6 +96,8 @@ export default function AskHR() {
         actions: result.actions,
         steps: stepsRef.current,
       }]);
+      // The header shows the punch button and clock from the user record.
+      if (result.actions?.some((action) => action.kind === "punch")) AI_getUserData.call();
       if (speakRef.current) voice.speak(result.reply);
       setAttached(null);
     } catch (err) {
@@ -125,62 +130,67 @@ export default function AskHR() {
 
   const close = () => { voice.stop(); voice.hush(); setOpen(false); };
 
+  // The panel covers the page, so get it out of the way of what it opened.
+  const goTo = (href) => { close(); navigate(href); };
+
   return (
     <>
-      <Tooltip title="AskHR" placement="left">
+      <Tooltip title="EVA" placement="left">
         <Fab
           onClick={() => setOpen(true)}
           sx={{
-            position: "fixed", bottom: 24, right: 24, zIndex: 1200,
-            bgcolor: ORANGE, color: "#fff", "&:hover": { bgcolor: "#c45f27" },
+            position: "fixed", zIndex: 1050,
+            bottom: { xs: 16, sm: 24 }, right: { xs: 16, sm: 24 },
+            width: { xs: 48, sm: 56 }, height: { xs: 48, sm: 56 },
+            backgroundImage: "var(--gradient-eva)", color: "common.white", boxShadow: "var(--card-shadow)",
+            "&:hover": { filter: "brightness(1.1)" },
           }}
-          aria-label="Open AskHR"
+          aria-label="Open EVA"
         >
-          <SmartToyOutlinedIcon />
+          <EvaAvatar size="100%" sx={{ border: "2px solid rgb(var(--color-white))", boxSizing: "border-box" }} />
         </Fab>
       </Tooltip>
 
       <Drawer anchor="right" open={open} onClose={close}
-              PaperProps={{ sx: { width: { xs: "100%", sm: 420 }, display: "flex" } }}>
-        <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1,
-                   borderBottom: "1px solid #eee" }}>
-          <Avatar sx={{ bgcolor: ORANGE, width: 32, height: 32 }}>
-            <SmartToyOutlinedIcon fontSize="small" />
-          </Avatar>
+              PaperProps={{ style: evaColors, sx: { width: { xs: "100%", sm: 420 }, display: "flex" } }}>
+        <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1.25,
+                   background: "var(--gradient-eva)", color: "common.white" }}>
+          <EvaAvatar size={44} sx={{ border: "2px solid rgb(var(--color-white))" }} />
           <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="subtitle1" fontWeight={600}>AskHR</Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="subtitle1" fontWeight={600}>EVA</Typography>
+            <Typography variant="caption" color="inherit">
               Leave, attendance and policy
             </Typography>
           </Box>
           {voice.canSpeak && (
             <Tooltip title={speakReplies ? "Stop reading replies" : "Read replies aloud"}>
-              <IconButton onClick={() => {
+              <IconButton sx={onPanelButton} aria-label={speakReplies ? "Stop reading replies" : "Read replies aloud"} onClick={() => {
                 if (speakReplies) voice.hush();
                 setSpeakReplies(!speakReplies);
               }}>
-                {speakReplies ? <VolumeUpIcon color="primary" /> : <VolumeOffIcon />}
+                {speakReplies ? <VolumeUpIcon /> : <VolumeOffIcon />}
               </IconButton>
             </Tooltip>
           )}
-          <IconButton onClick={close} aria-label="Close AskHR"><CloseIcon /></IconButton>
+          <IconButton onClick={close} aria-label="Close EVA" sx={onPanelButton}><CloseIcon /></IconButton>
         </Box>
 
-        <Box sx={{ flexGrow: 1, overflowY: "auto", p: 2, bgcolor: "#fafafa" }}>
+        <Box sx={{ flexGrow: 1, overflowY: "auto", p: 2, bgcolor: "background.default" }}>
           <Stack spacing={1.5}>
+            {messages.length === 0 && <WelcomeCard onAsk={send} />}
             {messages.map((message, index) => (
               <React.Fragment key={index}>
                 {/* The plan stays above the answer it produced. */}
                 {message.steps?.length > 0 && (
                   <TaskSteps steps={message.steps} finished />
                 )}
-                <Bubble message={message} navigate={navigate} />
+                <Bubble message={message} navigate={goTo} />
               </React.Fragment>
             ))}
             {voice.interim && (
               <Box sx={{ alignSelf: "flex-end", maxWidth: "85%" }}>
                 <Typography variant="body2" sx={{
-                  p: 1.25, borderRadius: 2, bgcolor: "#f1e3d8",
+                  p: 1.25, borderRadius: 2, bgcolor: "rgb(var(--color-primary-soft))",
                   color: "text.secondary", fontStyle: "italic" }}>
                   {voice.interim}…
                 </Typography>
@@ -192,18 +202,6 @@ export default function AskHR() {
           </Stack>
         </Box>
 
-        {messages.length <= 1 && (
-          <Box sx={{ px: 2, pb: 1 }}>
-            <Stack direction="row" flexWrap="wrap" gap={0.75}>
-              {STARTERS.map((text) => (
-                <Chip key={text} label={text} size="small" variant="outlined"
-                      onClick={() => send(text)}
-                      sx={{ borderColor: ORANGE, color: ORANGE, cursor: "pointer" }} />
-              ))}
-            </Stack>
-          </Box>
-        )}
-
         <Divider />
         {attached && (
           <Box sx={{ px: 1.5, pt: 1.5 }}>
@@ -212,7 +210,7 @@ export default function AskHR() {
               icon={<AttachFileIcon sx={{ fontSize: 16 }} />}
               label={`${attached.filename} — say what this is`}
               onDelete={() => setAttached(null)}
-              sx={{ maxWidth: "100%", bgcolor: "#fff3e8", color: "#8a4b12" }}
+              sx={{ maxWidth: "100%", bgcolor: "rgb(var(--color-primary-soft))", color: "rgb(var(--color-link))" }}
             />
           </Box>
         )}
@@ -238,6 +236,12 @@ export default function AskHR() {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); }
             }}
             disabled={busy}
+            sx={{
+              "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: "0 0 0 2px rgb(var(--color-primary) / 0.2)" },
+              "& .MuiOutlinedInput-root:hover fieldset, & .MuiOutlinedInput-root.Mui-focused fieldset": {
+                borderColor: "rgb(var(--color-primary))",
+              },
+            }}
           />
           {!voice.supported && voice.unavailableBecause === "insecure" && (
             <Tooltip title={"Voice needs a secure page. Open this app at "
@@ -256,15 +260,16 @@ export default function AskHR() {
                 <IconButton
                   onClick={() => (voice.listening ? voice.stop() : voice.start())}
                   disabled={busy}
-                  sx={{ color: voice.listening ? ORANGE : "inherit" }}
+                  aria-label={voice.listening ? "Stop listening" : "Speak"}
+                  sx={{ color: voice.listening ? "error.main" : "inherit" }}
                 >
-                  {voice.listening ? <MicIcon /> : <MicOffIcon />}
+                  {voice.listening ? <MicIcon /> : <MicNoneIcon />}
                 </IconButton>
               </span>
             </Tooltip>
           )}
           <IconButton onClick={() => send(draft)} disabled={busy || !draft.trim()}
-                      sx={{ color: ORANGE }} aria-label="Send">
+                      sx={{ color: "rgb(var(--color-link))" }} aria-label="Send">
             <SendIcon />
           </IconButton>
         </Box>
@@ -275,15 +280,16 @@ export default function AskHR() {
 
 function Bubble({ message, navigate }) {
   const mine = message.role === "user";
-  return (
-    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "88%" }}>
+  const body = (
+    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "88%", minWidth: 0 }}>
       <Typography
         variant="body2"
         sx={{
           p: 1.25, borderRadius: 2, whiteSpace: "pre-wrap",
-          bgcolor: mine ? ORANGE : "#fff",
-          color: mine ? "#fff" : "text.primary",
-          border: mine ? "none" : "1px solid #eee",
+          overflowWrap: "anywhere",
+          bgcolor: mine ? "rgb(var(--color-primary))" : "background.paper",
+          color: mine ? "rgb(var(--color-on-primary))" : "text.primary",
+          border: "1px solid", borderColor: mine ? "rgb(var(--color-primary))" : "divider",
         }}
       >
         {strip(message.content)}
@@ -293,7 +299,7 @@ function Bubble({ message, navigate }) {
         <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ mt: 0.5 }}>
           {message.citations.map((citation) => (
             <Chip key={citation} label={citation} size="small"
-                  sx={{ height: 20, fontSize: 11, bgcolor: "#f1e3d8", color: "#8a4b1f" }} />
+                  sx={{ height: 20, fontSize: 11, bgcolor: "rgb(var(--color-primary-soft))", color: "rgb(var(--color-link))" }} />
           ))}
         </Stack>
       )}
@@ -301,6 +307,13 @@ function Bubble({ message, navigate }) {
       {message.actions?.map((action, index) => (
         <DoneCard key={index} action={action} navigate={navigate} />
       ))}
+    </Box>
+  );
+  if (mine) return body;
+  return (
+    <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
+      <EvaAvatar size={32} />
+      {body}
     </Box>
   );
 }

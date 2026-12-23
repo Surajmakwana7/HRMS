@@ -61,7 +61,8 @@ export const useAuthenticate = () => {
     nominee:            u?.only_employee_view        && sub,
     "personal-details": u?.only_employee_view        && sub,
     projects:           u?.only_employee_view        && sub,
-    leave:              !checkInProbation && u?.only_employee_view && sub,
+    // Your own leaves. Managers and admins apply too (AskHR links here), so any employee can open it.
+    leave:              !checkInProbation && !!u?.employee_id && sub,
 
     // ── admin / role-gated pages ──────────────────────────────────────────────
     "admin_handover_dashboard":  u?.is_admin                                          && sub,
@@ -76,13 +77,15 @@ export const useAuthenticate = () => {
     "time-log-viewer":           u?.is_admin_role                                     && sub,
     setting:                     u?.is_access_to_settings                             && sub,
     announcements:               u?.is_access_to_settings                             && sub,
-    party:                       u?.is_access_to_settings                             && sub,
+    party:                       u?.is_admin_role                                     && sub,
     feedback:                    u?.is_access_to_settings                             && sub,
+    policies:                    u?.is_access_to_employee                             && sub,
     "leave-balance":             u?.is_access_to_employee                             && sub,
     "excel-leave-balance":       u?.is_access_to_employee                             && sub,
     "excel-leave-upload":        u?.is_access_to_employee                             && sub,
     "excel-leave-discrepancies": u?.is_access_to_employee                             && sub,
-    interview:                   u?.is_access_to_interview                            && sub,
+    // Locked "coming soon" page, open to everyone. On unlock, restore: u?.is_access_to_interview && sub
+    interview:                   sub,
     "user-logs":                 u?.is_admin_role                                     && sub,
   };
   const location = useLocation();

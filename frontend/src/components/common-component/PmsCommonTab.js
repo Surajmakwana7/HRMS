@@ -1,5 +1,8 @@
 import * as React from "react";
 import {
+  Autocomplete,
+  FormControlLabel,
+  TextField,
   Box,
   Typography,
   Switch,
@@ -21,16 +24,12 @@ import { AI_getEmployee, AI_getEmployeeList } from "APIs/employee";
 import { useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { makeStyles } from "@mui/styles";
-import { styled } from "@mui/material/styles";
-import { grey } from "@mui/material/colors";
 import Tab from "@mui/material/Tab";
 import { AI_getBoards, AI_updateBoard } from "APIs/board";
 import CommonToolTip from "./Tooltip";
 import SearchTextField from "./SearchTextField";
-import CommonButton from "./Button";
 import { AI_getUserData } from "APIs/user";
-import { ReactComponent as AddBoard } from "assets/images/icons/addBoard.svg";
-import PmsCommonAutoComplete from "./PmsCommonAutocomplete";
+import AddIcon from "@mui/icons-material/Add";
 import { AI_getProjectNames } from "APIs/project";
 import { AI_deleteTask, AI_getTasks } from "APIs/projectTask";
 import ArchiveIcon from "@mui/icons-material/Archive";
@@ -61,273 +60,49 @@ import {
 import { Avatar, Chip } from "../../../node_modules/@mui/material/index";
 import { convertFromRaw, convertToRaw, ContentState } from "draft-js";
 
-// Custom styles using MUI's styled
-const StyledTab = styled(Tab)(({ theme }) => ({
-  alignItems: "flex-start",
-  border: "1px solid",
-  borderColor: "#717171",
-  borderWidth: "2px",
-  textTransform: "none",
-  backgroundColor: grey[50],
-  borderRadius: "100px",
-  transition: "all 0.2s ease-in-out",
-  "& p": {
-    color: grey[600],
-  },
-  "& svg": {
-    fontSize: 30,
-  },
-  "&.Mui-selected, &:hover": {
-    color: "rgb(var(--color-primary))",
-    backgroundColor: "rgb(var(--color-primary-soft))",
-    border: "none",
-    "& p": {
-      color: "rgb(var(--color-primary))",
-    },
-    "& svg": {
-      color: "rgb(var(--color-primary))",
-    },
-  },
-  pmsCommonAutoComplete: {
-    display: "flex",
-    alignItems: "center",
-    "& >div": {
-      "& >div": {
-        marginRight: "90px",
-      },
-    },
-  },
-}));
-
-const useStyle = makeStyles((theme) => ({
-  hrTabAlign: {
-    height: "15px",
-    position: "relative",
-    display: "flex",
-    flexDirection: "row",
-    borderColor: "divider",
-    "& >div": {
-      "& >div": {
-        "& >span": {
-          display: "none",
-        },
-      },
-    },
-  },
-  projectTitle: {
-    height: "55px",
-    alignItems: "center",
-    width: "100%",
-    width: "-webkit-fill-available",
-    position: "absolute",
-    top: "74px",
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    zIndex: "1",
-  },
-  projectTitleDiffreBrowser: {
-    height: "55px",
-    alignItems: "center",
-    width: "100%",
-    width: "-moz-available",
-    position: "absolute",
-    top: "74px",
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    zIndex: "1",
-  },
-  tabContainer: {
-    width: "100%",
-    marginTop: "70px",
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  toggleContainer: {
-    display: "flex",
-    marginRight: "10px",
-    height: "10vh",
-  },
-  hrTabComponent: {
-    padding: "0px",
-    height: "75%",
-    overflowX: "auto",
-    width: "-webkit-fill-available",
-    position: "absolute",
-    top: "25%",
-  },
-  hrTabComponentDiffBrowser: {
-    padding: "0px",
-    height: "75%",
-    overflow: "scroll",
-    width: "-moz-available",
-    position: "absolute",
-    top: "25%",
-  },
-  projectMainTitle: {
-    display: "flex",
-    alignItems: "center",
-  },
-  commonAutoComplete: {
-    display: "flex",
-    alignItems: "center !important",
-  },
-  styledTab: {
-    maxHeight: "5px",
-    marginRight: "10px",
-  },
-  styledTabContainer: {
-    position: "relative",
-    bottom: "2.5px",
-    width: "15vw",
-    "& > div": {
-      // height: "10px !important",
-    },
-  },
-  ArchiveButton: {
-    left: "24px",
-    backgroundColor: "rgb(var(--color-primary))",
-    color: "white",
-    borderTopLeftRadius: "20px",
-    borderTopRightRadius: "0px",
-    borderBottomLeftRadius: "20px",
-    borderBottomRightRadius: "0px",
-    height: "40px",
-    "&:hover": {
-      color: "rgb(var(--color-primary))",
-    },
-    "& > span > svg": {
-      fill: "white",
-      height: "20px",
-      width: "20px",
-    },
-    "&:hover > span > svg": {
-      fill: "rgb(var(--color-primary))",
-    },
-  },
-  addBoardButton: {
-    marginTop: "3px",
-    marginRight: "10px",
-    "& > button": {
-      borderRadius: "25px",
-      color: "white",
-      backgroundColor: "#28AD45",
-      border: "1px solid #28AD45",
-      "&:hover": {
-        color: "rgb(var(--color-primary))",
-      },
-    },
-    "& > button > span > svg": {
-      fill: "white",
-      height: "20px",
-      width: "25px",
-    },
-    "& > button:hover > span > svg": {
-      fill: "rgb(var(--color-primary))",
-    },
-  },
-  addEmployeeButton: {
-    marginTop: "3px",
-    marginRight: "10px",
-    "& > button": {
-      borderRadius: "25px",
-      color: "white",
-      backgroundColor: "#2F4858",
-      border: "1px solid #2F4858",
-      "&:hover": {
-        color: "rgb(var(--color-primary))",
-      },
-    },
-    "& > button > span > svg": {
-      fill: "white",
-      height: "20px",
-      width: "25px",
-    },
-    "& > button:hover > span > svg": {
-      fill: "rgb(var(--color-primary))",
-    },
-  },
-  pmsSearchTextField: {
-    top: "3px",
-    "& div > div ": {
-      borderRadius: "25px !important",
-    },
-    "& div > div > input": {
-      height: "0.95rem",
-    },
-  },
+const useStyle = makeStyles({
   switch: {
-    top: "0.90px",
-    marginLeft: "2px",
     "& .MuiSwitch-thumb": {
-      backgroundImage: (props) => `url(${props && `${props?.imageUrl}`})`,
+      backgroundImage: (props) => (props.imageUrl ? `url(${props.imageUrl})` : "none"),
       backgroundSize: "cover",
     },
-    "& .Mui-checked": {
-      "& + .MuiSwitch-track": {
-        backgroundColor: "green",
-      },
-    },
   },
-  credentialNoteContainer: {
-    position: "relative",
-    right: "10px !important",
+});
+
+// One height for everything in the toolbar.
+const toolbarSx = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: 1,
+  my: 2,
+  "& .MuiButton-root": { height: 36, whiteSpace: "nowrap" },
+  "& .MuiButton-startIcon svg": { width: 18, height: 18 },
+};
+
+const tabsSx = {
+  minHeight: 36,
+  p: "3px",
+  borderRadius: 2,
+  border: "1px solid",
+  borderColor: "divider",
+  bgcolor: "background.paper",
+  "& .MuiTabs-indicator": { display: "none" },
+  "& .MuiTab-root": {
+    minHeight: 28,
+    minWidth: 0,
+    px: 1.5,
+    py: 0,
+    borderRadius: 1.5,
+    textTransform: "none",
+    color: "text.secondary",
   },
-  timeLogButton: {
-    marginTop: "3px",
-    marginRight: "10px",
-    "& > button": {
-      borderRadius: "25px",
-      color: "white",
-      backgroundColor: "rgb(var(--color-primary))",
-      border: "1px solid rgb(var(--color-primary))",
-      "&:hover": {
-        color: "rgb(var(--color-primary))",
-      },
-    },
-    "& > button > span > svg": {
-      fill: "white",
-      height: "20px",
-      width: "20px",
-    },
-    "& > button:hover > span > svg": {
-      fill: "rgb(var(--color-primary))",
-    },
+  "& .Mui-selected": {
+    bgcolor: "rgb(var(--color-primary-soft))",
+    fontWeight: 600,
   },
-  dialogContent: {
-    padding: "20px",
-    minWidth: "400px",
-  },
-  exportButton: {
-    position: "absolute",
-    top: "10px",
-    right: "10px",
-  },
-  psAdvanceDateRangeSelector: {
-    maxWidth: 250,
-    minWidth: 250,
-    borderRadius: 4,
-    border: `1px solid ${theme.palette.grey[300]}`,
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    cursor: "pointer",
-    position: "relative",
-    height: "2.3rem",
-    marginLeft: "1%",
-    "&>p": {
-      paddingLeft: 10,
-      paddingTop: "1px",
-    },
-    "&>svg": {
-      width: 20,
-      height: 20,
-      marginLeft: "40px",
-    },
-  },
-}));
+};
+
 function parseTaskTimeToMs(taskTimeString) {
   if (!taskTimeString) return 0;
 
@@ -662,23 +437,6 @@ function PmsCommonTab({ header, page, id, icons }) {
     }
   }, [projectData]);
 
-  const [browser, setBrowser] = React.useState("");
-
-  React.useEffect(() => {
-    const userAgent = navigator.userAgent;
-
-    if (userAgent.includes("Chrome")) {
-      setBrowser("Chrome");
-    } else if (userAgent.includes("Firefox")) {
-      setBrowser("Firefox");
-    } else if (userAgent.includes("Safari") && !userAgent.includes("Chrome")) {
-      setBrowser("Safari");
-    } else if (userAgent.includes("MSIE") || userAgent.includes("Trident")) {
-      setBrowser("Internet Explorer");
-    } else {
-      setBrowser("Unknown Browser");
-    }
-  }, []);
 
   React.useEffect(() => {
     if (ProjectEmployeeList?.data && !getUserData?.data?.user?.is_admin) {
@@ -1069,145 +827,129 @@ function handleOpenMergedNotes(empData, boards) {
   return (
     <>
       <Box
-        className={
-          browser === "Firefox"
-            ? classes.projectTitleDiffreBrowser
-            : classes.projectTitle
-        }
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.5,
+        }}
       >
-        <Typography className={classes.projectMainTitle} variant="h4">
-          {boards?.title}
-        </Typography>
-        <Box className={classes.pmsCommonAutoComplete}>
-          <PmsCommonAutoComplete
-            className={classes.commonAutoComplete}
-            value={boards?.title}
-            name="board"
-            fullWidth
-            style={{
-              marginTop: "-27px",
-              marginRight: "10px",
-              width: "200px",
-              display: "flex",
-              alignItems: "center",
+        <Typography variant="h4">{boards?.title}</Typography>
+        <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" } }}>
+          <Autocomplete
+            size="small"
+            disableClearable
+            sx={{
+              flex: { xs: 1, sm: "0 0 260px" },
+              minWidth: 0,
+              "& .MuiAutocomplete-endAdornment": { top: "50%", mt: 0, transform: "translateY(-50%)" },
             }}
-            options={projectData?.data && projectList}
-            onChange={(event, newValue) => {
-              handleRedirect(newValue);
-            }}
-            getOptionLabel={(option) => option.title}
-            inputPlaceholder={boards?.title}
+            options={projectList}
+            value={projectList.find(({ id }) => id === Number(project_id)) ?? null}
+            onChange={(event, newValue) => handleRedirect(newValue)}
+            getOptionLabel={(option) => option.title ?? ""}
+            isOptionEqualToValue={(option, selected) => option.id === selected.id}
+            renderOption={(props, option) => (
+              <li {...props} key={option.id}>
+                {option.title}
+              </li>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder="Switch project"
+                inputProps={{ ...params.inputProps, "aria-label": "Switch project" }}
+              />
+            )}
           />
+          {(getUserData?.data?.user?.is_admin ||
+            getUserData?.data?.user?.is_super_role ||
+            getUserData?.data?.user?.is_access_to_project) && (
+            <Button variant="contained" startIcon={<AddIcon />} sx={{ whiteSpace: "nowrap" }} onClick={addBoardAction}>
+              Add Board
+            </Button>
+          )}
         </Box>
       </Box>
 
-      <Box className={classes.tabContainer}>
+      <Box>
         <TabContext value={value}>
-          <Box className={classes.hrTabAlign}>
-            <TabList
-              variant="scrollable"
-              onChange={handleChange}
-              className={classes.styledTabContainer}
-            >
+          <Box sx={toolbarSx}>
+            <TabList onChange={handleChange} sx={tabsSx}>
               {header.map((val, index) => (
-                <StyledTab
-                  className={classes.styledTab}
+                <Tab
                   key={index}
-                  label={
-                    typeof val === "object" && val.icon ? (
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        {val.icon}
-                        <span style={{ marginLeft: 8 }}>{val.label}</span>
-                      </div>
-                    ) : (
-                      val
-                    )
-                  }
-                  value={typeof val === "object" ? val.label : val}
+                  icon={val.icon}
+                  iconPosition="start"
+                  label={val.label ?? val}
+                  value={val.label ?? val}
                 />
               ))}
             </TabList>
-            <div className={classes.addBoardButton}>
-              {getUserData?.data?.user?.is_admin ||
-              getUserData?.data?.user?.is_super_role ||
-              getUserData?.data?.user?.is_access_to_project ? (
-                <Button
-                  variant="outlined"
-                  startIcon={<AddBoard />}
-                  onClick={addBoardAction}
-                >
-                  Add Board
-                </Button>
-              ) : null}
-            </div>
-            <div className={classes.addEmployeeButton}>
-              <Button
-                style={{ marginLeft: "10px" }}
-                variant="outlined"
-                startIcon={<PersonAddIcon />}
-                onClick={() => handleAddEmployee(project_id)}
-              >
-                Add Employee
-              </Button>
-            </div>
-            <div className={classes.timeLogButton}>
-              <Button
-                variant="outlined"
-                startIcon={<AccessTimeIcon />}
-                onClick={handleOpenTimeLogDialog}
-              >
-                Time Logs
-              </Button>
-            </div>
-            <div className={classes.pmsSearchTextField}>
-              <SearchTextField
-                className={classes.pmsSearchTextField}
-                search={searchTasks}
-                handleSearch={(event) => setSearchTasks(event.target.value)}
+            <SearchTextField
+              search={searchTasks}
+              handleSearch={(event) => setSearchTasks(event.target.value)}
+              style={{ marginRight: 0 }}
+            />
+            <CommonToolTip
+              title={toggle ? "Show All tasks" : "Tasks Assigned to me"}
+            >
+              <FormControlLabel
+                sx={{ mx: 0 }}
+                label="My tasks"
+                control={
+                  <Switch
+                    className={classes.switch}
+                    onChange={(event) => handleMyTasksToggle(event)}
+                    checked={!!toggle}
+                  />
+                }
               />
-            </div>
-            <div className={classes.toggleContainer}>
-              <CommonToolTip
-                title={toggle ? "Show All tasks" : "Tasks Assigned to me"}
-              >
-                <Switch
-                  className={classes.switch}
-                  onChange={(event) => handleMyTasksToggle(event)}
-                  checked={toggle}
-                />
-              </CommonToolTip>
-            </div>
-            <div className={classes.credentialNoteContainer}>
-              {!getUserData?.data?.user?.is_admin && (
-                <CommonToolTip title="Notes">
-                  <IconButton
-                    onClick={() => handleOpenNotes()}
-                    variant="outlined"
-                  >
-                    <NotesIcon width={20} height={20} />
-                  </IconButton>
-                </CommonToolTip>
-              )}
-              <CommonToolTip title="Credentials">
-                <IconButton
-                  onClick={() => setOpenCredential(true)}
-                  variant="outlined"
-                >
-                  <HttpsIcon width={20} height={20} />
+            </CommonToolTip>
+
+            <Box sx={{ flexGrow: 1 }} />
+
+            {!getUserData?.data?.user?.is_admin && (
+              <CommonToolTip title="Notes">
+                <IconButton aria-label="Notes" onClick={() => handleOpenNotes()}>
+                  <NotesIcon />
                 </IconButton>
               </CommonToolTip>
-            </div>
+            )}
+            <CommonToolTip title="Credentials">
+              <IconButton aria-label="Credentials" onClick={() => setOpenCredential(true)}>
+                <HttpsIcon />
+              </IconButton>
+            </CommonToolTip>
+            <Button
+              variant="outlined"
+              startIcon={<ArchiveIcon />}
+              onClick={() => handleOpenArchivedDrawer(true)}
+            >
+              Archived
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<AccessTimeIcon />}
+              onClick={handleOpenTimeLogDialog}
+            >
+              Time Logs
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<PersonAddIcon />}
+              onClick={() => handleAddEmployee(project_id)}
+            >
+              Add Employee
+            </Button>
           </Box>
 
           {page.map((component, index) => (
             <TabPanel
               key={index}
               value={header[index].label ? header[index].label : header[index]}
-              className={
-                browser === "Firefox"
-                  ? classes.hrTabComponentDiffBrowser
-                  : classes.hrTabComponent
-              }
+              sx={{ p: 0, overflowX: "auto" }}
             >
               {component}
             </TabPanel>
@@ -1230,8 +972,8 @@ function handleOpenMergedNotes(empData, boards) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                backgroundColor: "#f5f5f5",
-                borderBottom: "1px solid #ddd",
+                backgroundColor: "rgb(var(--color-page))",
+                borderBottom: "1px solid rgb(var(--color-border))",
                 position: "sticky",
                 top: 0,
                 zIndex: 2,
@@ -1269,8 +1011,8 @@ function handleOpenMergedNotes(empData, boards) {
                 py: 2,
                 margin: "8px 24px",
                 borderRadius: 2,
-                backgroundColor: "#fff",
-                border: "1px solid #eee",
+                backgroundColor: "rgb(var(--color-surface))",
+                border: "1px solid rgb(var(--color-border))",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -1278,7 +1020,7 @@ function handleOpenMergedNotes(empData, boards) {
                 position: "sticky",
                 top: 57,
                 zIndex: 1,
-                "&:hover": { backgroundColor: "#f9f9f9" },
+                "&:hover": { backgroundColor: "rgb(var(--color-page))" },
               }}
             >
               <Typography>
@@ -1318,7 +1060,7 @@ function handleOpenMergedNotes(empData, boards) {
     pt: 2,
     maxHeight: "65vh",
     overflowY: "auto",
-    backgroundColor: "#fdfdfd",
+    backgroundColor: "rgb(var(--color-surface))",
   }}
 >
   {ProjectWiseTaskLogs?.data?.logs?.length ? (
@@ -1337,7 +1079,7 @@ function handleOpenMergedNotes(empData, boards) {
           color="primary"
           sx={{
             mb: 2,
-            borderBottom: "1px dashed #ddd",
+            borderBottom: "1px dashed rgb(var(--color-border))",
             pb: 0.5,
             fontSize: "1rem",
             textTransform: "uppercase",
@@ -1374,9 +1116,9 @@ function handleOpenMergedNotes(empData, boards) {
                 mb: 3,
                 p: 2.5,
                 borderRadius: 3,
-                background: "#fff",
-                boxShadow: "0px 2px 8px rgba(0,0,0,0.05)",
-                border: "1px solid #e0e0e0",
+                background: "rgb(var(--color-surface))",
+                boxShadow: "0px 2px 8px rgb(var(--color-black) / 0.05)",
+                border: "1px solid rgb(var(--color-border))",
               }}
             >
               <Box
@@ -1405,7 +1147,7 @@ function handleOpenMergedNotes(empData, boards) {
                     <Typography
                      variant="caption" color="text.secondary">
                       Total Time:{" "}
-                      <strong style={{ color: "green" }}>
+                      <strong style={{ color: "rgb(var(--color-tone-green))" }}>
                         {totalPunchTimeSec > 0
                           ? moment.utc(totalPunchTimeSec * 1000).format("HH:mm:ss")
                           : ""}
@@ -1445,7 +1187,7 @@ function handleOpenMergedNotes(empData, boards) {
                           alignItems: "flex-start",
                           pl: 3,
                           py: 0.7,
-                          backgroundColor: "#f9f9f9",
+                          backgroundColor: "rgb(var(--color-page))",
                           borderRadius: 1,
                           mb: 0.8,
                         }}
@@ -1458,7 +1200,7 @@ function handleOpenMergedNotes(empData, boards) {
                           style={{color:"rgb(var(--color-primary))"}}
                           fontWeight={500}
                           >
-                              <strong style={{ color: "green" }}>
+                              <strong style={{ color: "rgb(var(--color-tone-green))" }}>
                                 {totalPunchTimeSec > 0
                                   ? moment.utc(totalPunchTimeSec * 1000).format("HH:mm:ss")
                                   : "Currently working"}
@@ -1500,7 +1242,7 @@ function handleOpenMergedNotes(empData, boards) {
                       alignItems: "flex-start",
                       pl: 3,
                       py: 0.7,
-                      backgroundColor: "#f9f9f9",
+                      backgroundColor: "rgb(var(--color-page))",
                       borderRadius: 1,
                       mb: 0.8,
                     }}
@@ -1533,14 +1275,6 @@ function handleOpenMergedNotes(empData, boards) {
           </Dialog>
         </TabContext>
 
-        <CommonButton
-          className={classes.ArchiveButton}
-          startIcon={<ArchiveIcon />}
-          variant="outlined"
-          onClick={() => handleOpenArchivedDrawer(true)}
-        >
-          Archived Items
-        </CommonButton>
       </Box>
       {boardData.popupStatus && (
         <ProjectBoardAddEditPopup

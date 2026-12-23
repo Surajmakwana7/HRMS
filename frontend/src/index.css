@@ -3,12 +3,72 @@
 @tailwind utilities;
 
 @layer components {
+  /* Sideways scroller whose bar stays visible (macOS hides it by default). */
+  .scroll-x {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .scroll-x::-webkit-scrollbar {
+    height: 8px;
+  }
+  .scroll-x::-webkit-scrollbar-track {
+    background: rgb(var(--color-border) / 0.4);
+    border-radius: 4px;
+  }
+  .scroll-x::-webkit-scrollbar-thumb {
+    background: rgb(var(--color-primary));
+    border-radius: 4px;
+  }
+
   /* Chrome paints saved logins pale blue; keep the field on the card colour. */
   .field-input:-webkit-autofill {
     -webkit-text-fill-color: rgb(var(--color-text));
     box-shadow: 0 0 0 100px rgb(var(--color-surface)) inset;
     caret-color: rgb(var(--color-text));
   }
+}
+
+/*
+ * Cards: one radius and shadow everywhere. The `.MuiCard-root` selectors outrank
+ * MUI's own Card colours; flat cards (elevation 0) sit inside popovers and are
+ * left alone.
+ */
+.card-brand,
+.card-soft,
+.MuiCard-root:not(.MuiPaper-elevation0) {
+  border: 0;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+/* Older pages also put cards on white, where they need an outline. */
+.MuiCard-root:not(.MuiPaper-elevation0):not(.card-brand) {
+  border: 1px solid rgb(var(--color-border) / 0.6);
+}
+.card-soft,
+.MuiCard-root:not(.card-brand) {
+  background: rgb(var(--color-surface));
+}
+/* Number tiles: a gradient with two pale circles in the corner, white text and a glow. */
+.card-brand,
+.MuiCard-root.card-brand:not(.MuiPaper-elevation0) {
+  background:
+    radial-gradient(circle at calc(100% - 78px) calc(100% + 14px), rgb(var(--color-white) / 0.1) 0 48px, transparent 49px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 22px), rgb(var(--color-white) / 0.1) 0 58px, transparent 59px),
+    var(--tile-fill);
+  box-shadow: 0 10px 24px rgb(var(--tile-color) / 0.35);
+  color: rgb(var(--color-white));
+}
+.card-brand { --tile-fill: var(--tile-purple); --tile-color: var(--color-tile-purple); }
+.card-blue { --tile-fill: var(--tile-blue); --tile-color: var(--color-tile-blue); }
+.card-pink { --tile-fill: var(--tile-pink); --tile-color: var(--color-tile-pink); }
+.card-orange { --tile-fill: var(--tile-orange); --tile-color: var(--color-tile-orange); }
+.card-green { --tile-fill: var(--tile-green); --tile-color: var(--color-tile-green); }
+.card-yellow { --tile-fill: var(--tile-yellow); --tile-color: var(--color-tile-yellow); }
+.card-red { --tile-fill: var(--tile-red); --tile-color: var(--color-tile-red); }
+/* The white square behind a tile's icon. */
+.tile-icon {
+  background: rgb(var(--color-white));
+  color: rgb(var(--tile-color));
 }
 
 /* The leave date picker ships white; `div` outranks its own stylesheet. */

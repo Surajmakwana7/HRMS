@@ -13,10 +13,26 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { requestKnowledgeTransfer } from "APIs/knowledgeTransfer";
+
+/** Label above the control: it stays visible once the field is filled. */
+export function Field({ id, label, hint, children }) {
+  return (
+    <Box sx={{ width: "100%", minWidth: 0 }}>
+      <Typography component="label" htmlFor={id} sx={{ display: "block", mb: 0.75, fontWeight: 600 }}>
+        {label}
+        {hint && (
+          <Typography component="span" color="text.secondary"> ({hint})</Typography>
+        )}
+      </Typography>
+      {children}
+    </Box>
+  );
+}
 
 const EMPTY = {
   title: "",
@@ -33,6 +49,7 @@ export default function RequestKnowledgeTransfer({
   colleagues = [],
   projects = [],
 }) {
+  const isPhone = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const [form, setForm] = useState(EMPTY);
   const [receiver, setReceiver] = useState(null);
   const [project, setProject] = useState(null);
@@ -81,7 +98,7 @@ export default function RequestKnowledgeTransfer({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isPhone}>
       <DialogTitle sx={{ pr: 6 }}>
         Share knowledge
         <Typography variant="body2" color="text.secondary">
@@ -98,74 +115,89 @@ export default function RequestKnowledgeTransfer({
       <Divider />
       <DialogContent>
         <Stack spacing={2.5} sx={{ mt: 1 }}>
-          <Autocomplete
-            options={colleagues}
-            value={receiver}
-            onChange={(_event, value) => setReceiver(value)}
-            getOptionLabel={(option) =>
-              option.name || `${option.first_name || ""} ${option.last_name || ""}`.trim()
-            }
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            renderInput={(params) => (
-              <TextField {...params} required label="Share with" />
-            )}
-          />
-          <TextField
-            required
-            label="Title"
-            placeholder="Payments service — retries and reconciliation"
-            value={form.title}
-            onChange={set("title")}
-            fullWidth
-          />
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <TextField
-              label="Topic"
-              placeholder="Payments"
-              value={form.topic}
-              onChange={set("topic")}
-              fullWidth
-            />
+          <Field id="kt-receiver" label="Share with" hint="required">
             <Autocomplete
-              sx={{ width: "100%" }}
-              options={projects}
-              value={project}
-              onChange={(_event, value) => setProject(value)}
-              getOptionLabel={(option) => option.title || ""}
-              isOptionEqualToValue={(option, value) =>
-                (option.project_id || option.id) === (value.project_id || value.id)
+              id="kt-receiver"
+              options={colleagues}
+              value={receiver}
+              onChange={(_event, value) => setReceiver(value)}
+              getOptionLabel={(option) =>
+                option.name || `${option.first_name || ""} ${option.last_name || ""}`.trim()
               }
+              isOptionEqualToValue={(option, value) => option.id === value.id}
               renderInput={(params) => (
-                <TextField {...params} label="Related project (optional)" />
+                <TextField {...params} placeholder="Choose a colleague" />
               )}
             />
+          </Field>
+          <Field id="kt-title" label="Title" hint="required">
+            <TextField
+              id="kt-title"
+              placeholder="Payments service — retries and reconciliation"
+              value={form.title}
+              onChange={set("title")}
+              fullWidth
+            />
+          </Field>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <Field id="kt-topic" label="Topic" hint="optional">
+              <TextField
+                id="kt-topic"
+                placeholder="Payments"
+                value={form.topic}
+                onChange={set("topic")}
+                fullWidth
+              />
+            </Field>
+            <Field id="kt-project" label="Related project" hint="optional">
+              <Autocomplete
+                id="kt-project"
+                sx={{ width: "100%" }}
+                options={projects}
+                value={project}
+                onChange={(_event, value) => setProject(value)}
+                getOptionLabel={(option) => option.title || ""}
+                isOptionEqualToValue={(option, value) =>
+                  (option.project_id || option.id) === (value.project_id || value.id)
+                }
+                renderInput={(params) => (
+                  <TextField {...params} placeholder="Choose a project" />
+                )}
+              />
+            </Field>
           </Stack>
-          <TextField
-            label="What they need to know"
-            value={form.summary}
-            onChange={set("summary")}
-            multiline
-            minRows={4}
-            fullWidth
-          />
-          <TextField
-            label="Code explanation"
-            placeholder="Which files, which entry points, what to watch out for"
-            value={form.code_explanation}
-            onChange={set("code_explanation")}
-            multiline
-            minRows={4}
-            fullWidth
-          />
-          <TextField
-            label="Reference links"
-            placeholder="One per line — repos, dashboards, docs"
-            value={form.reference_links}
-            onChange={set("reference_links")}
-            multiline
-            minRows={2}
-            fullWidth
-          />
+          <Field id="kt-summary" label="What they need to know">
+            <TextField
+              id="kt-summary"
+              value={form.summary}
+              onChange={set("summary")}
+              multiline
+              minRows={4}
+              fullWidth
+            />
+          </Field>
+          <Field id="kt-code" label="Code explanation" hint="optional">
+            <TextField
+              id="kt-code"
+              placeholder="Which files, which entry points, what to watch out for"
+              value={form.code_explanation}
+              onChange={set("code_explanation")}
+              multiline
+              minRows={4}
+              fullWidth
+            />
+          </Field>
+          <Field id="kt-links" label="Reference links" hint="optional">
+            <TextField
+              id="kt-links"
+              placeholder="One per line — repos, dashboards, docs"
+              value={form.reference_links}
+              onChange={set("reference_links")}
+              multiline
+              minRows={2}
+              fullWidth
+            />
+          </Field>
 
           <Box>
             <Button

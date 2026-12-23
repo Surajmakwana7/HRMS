@@ -1,6 +1,0 @@
-<svg width="170" height="61" viewBox="0 0 170 61" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <title>SURHRMS</title>
-  <rect x="4" y="12" width="37" height="37" rx="11" fill="rgb(var(--color-primary))"/>
-  <path d="M14.5 23.5h12M14.5 30.5h12M14.5 37.5h12" stroke="rgb(var(--color-on-primary))" stroke-width="3" stroke-linecap="round"/>
-  <text x="50" y="38" font-family="Poppins, Inter, Public Sans, sans-serif" font-size="20" font-weight="700" fill="rgb(var(--color-text))" letter-spacing="0.5">SURHRMS</text>
-</svg>

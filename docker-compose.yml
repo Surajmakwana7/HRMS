@@ -5,7 +5,7 @@ services:
       POSTGRES_DB: surhrms
       POSTGRES_USER: surhrms
       POSTGRES_PASSWORD: surhrms
-    ports: ["5434:5432"]
+    ports: ["127.0.0.1:5434:5432"]
     volumes: ["surhrms_pg:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U surhrms"]
@@ -13,23 +13,34 @@ services:
       retries: 20
   backend:
     build: ./backend
+    # Optional local settings such as OPENAIKEY; the values below win.
+    env_file:
+      - path: ./backend/.env
+        required: false
+      # Holds SECRET_KEY. Not in git; make one with a long random value.
+      - path: ./secrets/app.env
+        required: false
     environment:
+      DEBUG: "0"
+      ALLOWED_HOSTS: localhost,127.0.0.1,.trycloudflare.com
+      CORS_ALLOW_ALL: "0"
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: surhrms
       DB_USER: surhrms
       DB_PASSWORD: surhrms
     ports: ["127.0.0.1:8008:8008"]
-    volumes: ["surhrms_media:/app/media"]
+    volumes: ["surhrms_media:/app/media", "surhrms_private:/app/private"]
     depends_on:
       db: { condition: service_healthy }
   frontend:
     build:
       context: ./frontend
-      args:
-        REACT_APP_DEMO_LOGIN: "true"
     ports: ["127.0.0.1:3000:80"]
+    volumes: ["surhrms_media:/srv/media:ro"]
     depends_on: [backend]
 volumes:
   surhrms_pg:
   surhrms_media:
+  # Salary slips. Kept apart from media, which is served without a login.
+  surhrms_private:

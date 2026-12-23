@@ -5,8 +5,10 @@ explicit `position` that the move endpoints rewrite. Every move is recorded in
 `TaskAction`, which is what the activity panel reads.
 """
 
+import json
 from datetime import datetime, timedelta
 
+from django.db import transaction
 from django.db.models import Count, Prefetch, Q, Sum, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
@@ -391,8 +393,8 @@ def start_working_on_project(request):
     direction follows the employee's current state, exactly as the header
     button does. Treating it as punch-in left people permanently punched in.
     """
-    from accounts.models import User
     from attendance.models import DIRECTION_IN, DIRECTION_OUT, Punch, WorkingSession
+    from attendance.views import last_punch_today
 
     employee_id = request.data.get("employee_id") or getattr(me(request), "id", None)
     if not employee_id:
@@ -401,37 +403,50 @@ def start_working_on_project(request):
     project_id = request.data.get("project_id") or None
     now = timezone.now()
 
-    # Close whatever was open and bank the minutes before switching.
-    _close_open_sessions(employee_id, now, request.data.get("work_summary") or "",
-                         task_id=request.data.get("working_task_id") or None)
-
     punched_direction = None
     if request.data.get("punchInOut"):
-        employee = Employee.objects.filter(pk=employee_id).first()
-        start, end = _day_bounds(now)
-        last = Punch.objects.filter(employee_id=employee_id, punched_at__gte=start,
-                                    punched_at__lt=end).order_by("-punched_at").first()
+        last = last_punch_today(employee_id)
         punched_direction = (DIRECTION_OUT if last and last.direction == DIRECTION_IN
                              else DIRECTION_IN)
+    if punched_direction == DIRECTION_OUT:
+        project_id = None
+
+    # Every check comes before the first write: a refused request must not
+    # leave a punch behind.
+    memberships = ProjectEmployee.objects.filter(
+        employee_id=employee_id, is_active=True).select_related("project")
+    membership = None
+    if project_id:
+        membership = memberships.filter(project_id=project_id).first()
+        if membership is None:
+            return fail("That employee is not assigned to this project.", 404)
+        if membership.project.status == "completed":
+            return fail(
+                "Kindly request the Project Manager to designate this project as In Progress.")
+    elif (punched_direction == DIRECTION_IN
+          and memberships.exclude(project__status__startswith="completed").exists()):
+        return fail("Select a project to punch in.")
+
+    summary = request.data.get("work_summary") or ""
+    if not isinstance(summary, str):
+        summary = json.dumps(summary)
+
+    # Close whatever was open and bank the minutes before switching.
+    _close_open_sessions(employee_id, now, summary,
+                         task_id=request.data.get("working_task_id") or None)
+
+    if punched_direction:
+        employee = Employee.objects.filter(pk=employee_id).first()
         Punch.objects.create(
             employee_id=employee_id, punched_at=now, direction=punched_direction,
             device_type="web",
             emp_code=(employee.easy_time_id or employee.employee_code) if employee else "")
-        User.objects.filter(employee__id=employee_id).update(
-            is_login=punched_direction == DIRECTION_IN)
 
-    if not project_id:
-        message = ("Punched out successfully." if punched_direction == DIRECTION_OUT
-                   else "Stopped working on the project.")
-        return ok({"project": None, "direction": punched_direction}, message=message)
-
-    membership = ProjectEmployee.objects.filter(
-        employee_id=employee_id, project_id=project_id, is_active=True).first()
     if membership is None:
-        return fail("That employee is not assigned to this project.", 404)
-    if membership.project.status == "completed":
-        return fail(
-            "Kindly request the Project Manager to designate this project as In Progress.")
+        message = {DIRECTION_OUT: "Punched out successfully.",
+                   DIRECTION_IN: "Punched in successfully."}.get(
+                       punched_direction, "Stopped working on the project.")
+        return ok({"project": None, "direction": punched_direction}, message=message)
 
     started_at = _parse_start_time(request.data.get("projectStartTime"), now)
     WorkingSession.objects.create(employee_id=employee_id, project_id=project_id,
@@ -439,16 +454,8 @@ def start_working_on_project(request):
 
     return ok({"project": ProjectSerializer(membership.project).data,
                "direction": punched_direction},
-              message="Working project updated successfully.")
-
-
-def _day_bounds(moment):
-    """The local calendar day containing `moment`."""
-    from datetime import datetime, time
-
-    day = timezone.localdate(moment)
-    start = timezone.make_aware(datetime.combine(day, time.min))
-    return start, start + timedelta(days=1)
+              message="Punched in successfully." if punched_direction
+              else "Working project updated successfully.")
 
 
 def _close_open_sessions(employee_id, when, summary="", task_id=None):
@@ -458,6 +465,10 @@ def _close_open_sessions(employee_id, when, summary="", task_id=None):
     punch-out dialog sends as `working_task_id`.
     """
     from attendance.models import WorkingSession
+
+    # The browser remembers the last card, which may have been deleted since.
+    if task_id and not Task.objects.filter(pk=task_id).exists():
+        task_id = None
 
     for session in WorkingSession.objects.filter(
             employee_id=employee_id, ended_at__isnull=True):
@@ -476,18 +487,26 @@ def _close_open_sessions(employee_id, when, summary="", task_id=None):
 
 
 def _parse_start_time(value, default):
-    """`projectStartTime` arrives as "HH:MM" or "HH:MM:SS" from the dropdown."""
+    """An ISO time with its offset, or a bare "HH:MM[:SS]". Never in the future:
+    a bare time is the browser's local one, which can be ahead of the server."""
     if not value:
         return default
     from datetime import datetime
+
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if moment.tzinfo:
+            return min(moment, default)
+    except ValueError:
+        pass
 
     for fmt in ("%H:%M:%S", "%H:%M"):
         try:
             parsed = datetime.strptime(str(value), fmt).time()
         except ValueError:
             continue
-        return timezone.make_aware(
-            datetime.combine(timezone.localdate(), parsed))
+        return min(default, timezone.make_aware(
+            datetime.combine(timezone.localdate(), parsed)))
     return default
 
 
@@ -551,8 +570,27 @@ def board_detail(request, pk):
         return fail("Board not found.", 404)
 
     if request.method == "DELETE":
-        board.is_archive = True
-        board.save(update_fields=["is_archive", "updatedAt"])
+        if not may_see_project(request, board.project_id):
+            return fail("You do not have access to this project.", 403)
+        # The dialog sends the board its tasks move to, or asks to archive them.
+        tasks = Task.objects.filter(board=board, is_archive=False, is_deleted=False)
+        target = None
+        if request.data.get("new_board_id"):
+            target = Board.objects.filter(
+                pk=as_id(request.data["new_board_id"]), project_id=board.project_id,
+                is_archive=False).exclude(pk=board.pk).first()
+            if target is None:
+                return fail("Choose another board to move the tasks to.")
+        with transaction.atomic():
+            if target:
+                start = Task.objects.filter(board=target).count()
+                for offset, task in enumerate(tasks.order_by("position", "id")):
+                    task.board, task.position = target, start + offset
+                    task.save(update_fields=["board", "position", "updatedAt"])
+            else:
+                tasks.update(is_archive=True)
+            board.is_archive = True
+            board.save(update_fields=["is_archive", "updatedAt"])
         return ok(message="Board deleted successfully.")
 
     # A drag gives the new index; everything between shifts to make room.
@@ -859,19 +897,19 @@ def _author_for(request, fallback):
 def _save_comment_files(request, comment):
     from .models import CommentFile
 
-    for uploaded in request.FILES.getlist("comment_file"):
-        CommentFile.objects.create(comment=comment, file=uploaded)
-
-    # An edit sends back the attachments it kept; drop anything missing.
+    # An edit sends back the attachments it kept, comma-joined by FormData;
+    # drop anything missing. Before adding the new ones, which it never lists.
     kept = request.data.getlist("old_comment_file") \
         if hasattr(request.data, "getlist") else []
-    if not kept:
-        return
-    kept_names = {k.split("/")[-1] for k in kept if k}
-    for row in comment.files.filter(is_deleted=False):
-        if row.file and row.file.name.split("/")[-1] not in kept_names:
-            row.is_deleted = True
-            row.save(update_fields=["is_deleted", "updatedAt"])
+    if kept:
+        kept_names = {k.split("/")[-1] for k in ",".join(kept).split(",") if k}
+        for row in comment.files.filter(is_deleted=False):
+            if row.file and row.file.name.split("/")[-1] not in kept_names:
+                row.is_deleted = True
+                row.save(update_fields=["is_deleted", "updatedAt"])
+
+    for uploaded in request.FILES.getlist("comment_file"):
+        CommentFile.objects.create(comment=comment, file=uploaded)
 
 
 def _set_mentions(request, comment):

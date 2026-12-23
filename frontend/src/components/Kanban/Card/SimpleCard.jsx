@@ -1,3 +1,4 @@
+import { getColorFromId, isLightColor } from "utils/colors";
 import CommonToolTip from "components/common-component/Tooltip";
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
@@ -31,13 +32,13 @@ const Card = (props) => {
       display: "flex",
       flexDirection: "column",
       alignItems: "flex-start",
-      background: "white",
-      boxShadow: "0 0.4rem 1rem rgba(47, 47, 47, 0.16)",
+      background: "rgb(var(--color-surface))",
+      boxShadow: "0 0.4rem 1rem rgb(var(--color-black) / 0.16)",
       border: "",
       borderStyle: "solid",
-      border: "0.5px solid white",
+      border: "0.5px solid rgb(var(--color-surface))",
       borderLeft: `3px solid ${
-        props.card?.task_priority?.color || "#00000020"
+        props.card?.task_priority?.color || "rgb(var(--color-border))"
       }`,
       borderLeftWidth: "8px",
       borderRadius: "7px",
@@ -67,7 +68,7 @@ const Card = (props) => {
       fontSize: "13px",
       height: "20px",
       fontWeight: "600",
-      color: "#fff",
+      color: "rgb(var(--color-white))",
     },
     card__text: {
       display: "flex",
@@ -76,8 +77,8 @@ const Card = (props) => {
       textAlign: "left"
     },
     cardFooterStyle: {
-      borderBottom: "1px solid #f1f1f5",
-      borderTop: "1px solid #f1f1f5",
+      borderBottom: "1px solid rgb(var(--color-border))",
+      borderTop: "1px solid rgb(var(--color-border))",
       paddingTop: "3px",
       paddingBottom: "3px",
       overflow:"none",
@@ -93,7 +94,7 @@ const Card = (props) => {
       alignItems: "center"
     },
     cardFooterStyleInnitial:{
-      borderTop: "1px solid #f1f1f5",
+      borderTop: "1px solid rgb(var(--color-border))",
       paddingTop: "3px",
       paddingBottom: "3px",
       overflow:"none",
@@ -111,7 +112,7 @@ const Card = (props) => {
     iconStyle: {
       height: "20px",
       width: "20px",
-      color: "#44546f",
+      color: "rgb(var(--color-muted))",
       margin: "0px 5px 3px 0px",
       cursor: "pointer",
     },
@@ -145,55 +146,7 @@ const Card = (props) => {
       year: "numeric",
     });
   };
-  const isLightColor = (bgColor) => {
-    const lightColors = [
-      "#f2d600",
-      "#ffeb3b",
-      "#ffff00",
-      "#ffffe0",
-      "#fffacd",
-      "#fafad2",
-      "#ffe4b5",
-      "#ffd700",
-    ];
-
-    // Check if the color is in the predefined list of light colors
-    if (lightColors.includes(bgColor.toLowerCase())) {
-      return true;
-    }
-
-    return false;
-  };
   
-  const getColorFromId = (id) => {
-    id = String(id);
-
-    // Avtar Color Pallete
-    const colors = [
-      "#CDE8E5",
-      "#7AB2B2",
-      "#4D869C",
-      "#5BBCFF",
-      "#7EA1FF",
-      "#CAF4FF",
-      "#A0DEFF",
-      "#5AB2FF"
-    ];
-  
-    // Get the index based on the employee ID
-    const index = id.charCodeAt(0) % colors.length;
-
-    // Background color
-    const bgColor = colors[index];
-
-    // Determine if the background color is light or dark
-    const isLight = bgColor.replace(/^#/, '').match(/.{2}/g).map(x => parseInt(x, 16)).reduce((a, b) => a + b) > 382.5;
-
-    // Text color
-    const textColor = isLight ? "#000000" : "#ffffff";
-
-    return { bgColor, textColor };
-  };
 
   const getProjectDetail = () => {
     const { id, project_id } = props.card;
@@ -246,7 +199,7 @@ const Card = (props) => {
                 {props.card?.project_task_comments?.length > 0 && (
                   <CommonToolTip title="Comments">
                     <div className={classes.multiItemFooter}>
-                      <Typography style={{ color: "#44546f" }}>
+                      <Typography style={{ color: "rgb(var(--color-muted))" }}>
                         {" "}
                         {props.card?.project_task_comments?.length}{" "}
                       </Typography>
@@ -259,7 +212,7 @@ const Card = (props) => {
                 {props?.card?.task_files_url?.length > 0 && (
                     <CommonToolTip title="Attachments">
                       <div className={classes.multiItemFooter}>
-                      <Typography style={{ color: "#44546f" }}>
+                      <Typography style={{ color: "rgb(var(--color-muted))" }}>
                         {" "}
                         {props?.card?.task_files_url?.length}{" "}
                       </Typography>
@@ -294,7 +247,7 @@ const Card = (props) => {
                             height: "32px",
                             marginLeft: index !== 0 ? "-8px" : "0px",
                             zIndex: 3 - index,
-                            border: "2px solid white",
+                            border: "2px solid rgb(var(--color-surface))",
                           }}
                         >
                           {item?.employee?.first_name[0].toUpperCase()}

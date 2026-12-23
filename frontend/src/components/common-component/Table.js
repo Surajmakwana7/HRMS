@@ -1,4 +1,5 @@
 import * as React from "react";
+import RowActions from "components/common-component/RowActions";
 import InterviewEmailStatus from "pages/Interview/InterviewEmailStatus";
 import PropTypes from "prop-types";
 import {
@@ -12,7 +13,6 @@ import {
   TableRow,
   Paper,
   Checkbox,
-  Chip,
   DialogContent,
   Dialog,
   DialogTitle,
@@ -46,11 +46,26 @@ import ShowLeaveDates from "pages/Emplyoee/Leave/ShowLeaveDates";
 import moment from "../../../node_modules/moment/moment";
 import RuleIcon from "@mui/icons-material/Rule";
 import ContentPasteGoContainedIcon from "@mui/icons-material/ContentPasteGoOutlined";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import StatusPill from "pages/KnowledgeTransfer/StatusPill";
 import CommonTexField from "components/common-component/textField";
 import AddSlackIdDialog from "pages/Emplyoee/EmployeeDetail/AddSlackIdDialog";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import { AI_sendNotificationToEmployee } from "APIs/employee";
+
+const LEAVE_STATUS = {
+  approved: ["Approved", "success"],
+  reject: ["Rejected", "error"],
+  request: ["Requested", "info"],
+};
+
+// "22 Dec 2026", "22 Dec – 24 Dec 2026", or both years when they differ.
+const formatDateRange = (from, to) => {
+  const start = moment(from);
+  const end = moment(to ?? from);
+  if (start.isSame(end, "day")) return end.format("DD MMM YYYY");
+  const startFormat = start.isSame(end, "year") ? "DD MMM" : "DD MMM YYYY";
+  return `${start.format(startFormat)} – ${end.format("DD MMM YYYY")}`;
+};
 
 const NoDataFound = Loadable(
   React.lazy(() => import("components/common-component/NoDataFound"))
@@ -99,9 +114,6 @@ const useStyle = makeStyles((theme) => ({
     maxWidth: "200px",
     wordWrap: "break-word",
   },
-  noContentTableStyle: {
-    paddingLeft: "50px",
-  },
   hrBtnAlign: {
     display: "inline-flex",
   },
@@ -111,18 +123,21 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   hrSortingIcon: {
-    minWidth: "170px",
+    minWidth: "140px",
   },
   hrActionRow: {
     textAlign: "right",
     paddingRight: "30px !important",
+    [theme.breakpoints.down("sm")]: { position: "static !important" },
     position: "sticky",
     right: 0,
-    background: "rgb(var(--color-surface))",
+    background: "rgb(var(--color-page))",
     zIndex: 1,
   },
   hrTable: {
     minWidth: 750,
+    // Collapsed borders vanish under pinned columns while scrolling.
+    borderCollapse: "separate",
   },
   hrViewBtn: {
     cursor: "pointer",
@@ -134,10 +149,10 @@ const useStyle = makeStyles((theme) => ({
     // width: "5%",
     // backgroundColor:'rgb(var(--color-primary))'
     // "& button": {
-    color: " #4681f4",
+    color: "rgb(var(--color-link))",
     // },
     "& button:hover": {
-      color: "#4669f4",
+      color: "rgb(var(--color-link))",
     },
   },
 
@@ -146,10 +161,10 @@ const useStyle = makeStyles((theme) => ({
     // width: "5%",
     // backgroundColor:'rgb(var(--color-primary))'
     // "& button": {
-    color: "#e82e38",
+    color: "rgb(var(--color-tone-red))",
     // },
     "& button:hover": {
-      color: "#ad282f",
+      color: "rgb(var(--color-tone-red))",
     },
   },
 
@@ -169,9 +184,11 @@ const useStyle = makeStyles((theme) => ({
   hrMap: {
     textAlign: "right",
     paddingRight: "26px",
+    whiteSpace: "nowrap",
+    [theme.breakpoints.down("sm")]: { position: "static !important" },
     position: "sticky",
     right: 0,
-    background: "rgb(var(--color-surface))",
+    background: "inherit",
     zIndex: 1,
   },
   chip: {
@@ -185,7 +202,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -242,9 +259,9 @@ const useStyle = makeStyles((theme) => ({
     display: "grid",
   },
   hrRejectRadio: {
-    color: "red",
+    color: "rgb(var(--color-tone-red))",
     "&.Mui-checked": {
-      color: "red",
+      color: "rgb(var(--color-tone-red))",
     },
   },
   loading: {
@@ -265,7 +282,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -332,9 +349,8 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   timeAgo: {
-    fontFamily: "Arial, sans-serif",
     fontSize: "small",
-    color: "#555",
+    color: "rgb(var(--color-muted))",
     margin: "0px",
   },
   actionViewLogs:{
@@ -368,7 +384,7 @@ function EnhancedTableHead(props) {
             style={{
               position: "sticky",
               left: 0,
-              background: "rgb(var(--color-surface))",
+              background: "rgb(var(--color-page))",
               zIndex: 10,
             }}
           >
@@ -392,7 +408,7 @@ function EnhancedTableHead(props) {
                 ? {
                     position: "sticky",
                     left: row === "" || projectTab ? 0 : 65,
-                    background: "rgb(var(--color-surface))",
+                    background: "rgb(var(--color-page))",
                     zIndex: 1,
                   }
                 : {}
@@ -653,13 +669,8 @@ export default function CommonTable({
                     <TableRow
                       key={row.id}
                       onClick={() => handleClick(row)}
-                      style={{
-                        cursor: "pointer",
-                        borderBottom: "1px solid rgb(var(--color-border))",
-                        ...(view === "technicalEmpView" && row?.is_absent !== null
-                          ? { backgroundColor: "color-mix(in srgb, rgb(var(--color-surface)) 88%, #F5222D)" }
-                          : {}),
-                      }}
+                      hover
+                      sx={{ cursor: "pointer", bgcolor: "background.paper" }}
                     >
                       {projectTab || (
                         <TableCell
@@ -667,7 +678,7 @@ export default function CommonTable({
                           style={{
                             position: "sticky",
                             left: 0,
-                            background: "rgb(var(--color-surface))",
+                            background: "inherit",
                           }}
                         >
                           <Checkbox
@@ -690,13 +701,13 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
                             }
                           >
-                            {moment(row[col.id]).format("DD MMMM yyyy")}
+                            {moment(row[col.id]).format("DD MMM yyyy")}
                           </TableCell>
                         ) : col.type === "dateRange" ? (
                           <TableCell
@@ -706,31 +717,18 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
                             }
                           >
-                            {`From ${moment(row[col.id]).format(
-                              "DD MMMM yyyy"
-                            )}`}
-                            <br />
-                            {`To  ${moment(row.to_date).format(
-                              "DD MMMM yyyy"
-                            )}`}
+                            {formatDateRange(row[col.id], row.to_date)}
                             {row?.is_sandwich == "1" && col?.tag && col?.tag}
                           </TableCell>
                         ) : col.type === "number" ? (
                           <TableCell
                             key={col.id}
-                            style={
-                              row[col.id] == 0
-                                ? {
-                                    paddingLeft: "65px",
-                                  }
-                                : { paddingLeft: "60px" }
-                            }
                           >
                             {row[col.id] === null
                               ? countLeaves(row.leavedates)
@@ -744,7 +742,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -769,14 +767,14 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
                             }
                           >
                             {moment(row[col.id]).format(
-                              "DD MMMM yyyy,  h:mm:ss a"
+                              "DD MMM yyyy,  h:mm:ss a"
                             )}
                             {col?.showFromNowDiff && (
                               <p className={classes.timeAgo}>
@@ -792,7 +790,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -814,7 +812,7 @@ export default function CommonTable({
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background: "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
                                   }
                                 : {}
@@ -847,35 +845,10 @@ export default function CommonTable({
                           </TableCell>
                         ) : col.type === "CHIP" ? (
                           <TableCell key={col.id}>
-                            {row[col.id] === "approved" ? (
-                              <Chip
-                                className={classes.chip}
-                                label={"Approved"}
-                                color="success"
-                                variant="contained"
-                              />
-                            ) : row[col.id] === "reject" ? (
-                              <Chip
-                                className={classes.chip}
-                                label={"Reject"}
-                                color="error"
-                                variant="contained"
-                              />
-                            ) : row[col.id] === "request" ? (
-                              <Chip
-                                className={classes.chip}
-                                label={"Request"}
-                                color="info"
-                                variant="contained"
-                              />
-                            ) : (
-                              <Chip
-                                className={classes.chip}
-                                label={"Approved with Changes"}
-                                color="warning"
-                                variant="contained"
-                              />
-                            )}
+                            <StatusPill
+                              label={LEAVE_STATUS[row[col.id]]?.[0] ?? "Approved with changes"}
+                              color={LEAVE_STATUS[row[col.id]]?.[1] ?? "warning"}
+                            />
                           </TableCell>
                         ) : col.type === "interview_email" ? (
                           <TableCell key={col.id}>
@@ -939,8 +912,8 @@ export default function CommonTable({
                               >
                                 <EditIcon
                                   color="primary"
-                                  height={18}
-                                  width={18}
+                                  height={20}
+                                  width={20}
                                 />
                               </IconButton>
                               {!row?.punch_in && (
@@ -978,20 +951,16 @@ export default function CommonTable({
                         (
                           <TableCell
                             className={
-                              row[col.id]
-                                ? classes.tableCellStyle
-                                : classes.noContentTableStyle
+                              row[col.id] ? classes.tableCellStyle : undefined
                             }
                             style={
                               i == 0
                                 ? {
                                     position: "sticky",
                                     left: row === "" || projectTab ? 0 : 65,
-                                    background:
-                                      row?.is_absent !== null && view === "technicalEmpView"
-                                        ? "color-mix(in srgb, rgb(var(--color-surface)) 88%, #F5222D)"
-                                        : "rgb(var(--color-surface))",
+                                    background: "inherit",
                                     zIndex: 1,
+                                    ...(view === "technicalEmpView" && { whiteSpace: "nowrap" }),
                                     ...col.style,
                                     cursor: isAdmin
                                       ? "pointer"
@@ -1013,10 +982,15 @@ export default function CommonTable({
                               ? `${row?.employee?.first_name} ${row?.employee?.last_name}`
                               : col.id === "createdAt" ||
                                 col.id === "interview_date"
-                              ? moment(row[col.id]).format("DD MMMM yyyy")
+                              ? moment(row[col.id]).format("DD MMM yyyy")
                               : row[col.id]
                               ? `${row[col.id]}`
                               : "-"}
+                            {i === 0 && view === "technicalEmpView" && row?.is_absent !== null && (
+                              <Box component="span" sx={{ ml: 1 }}>
+                                <StatusPill label="Absent" color="error" />
+                              </Box>
+                            )}
                             {istoday(row?.interview_date) &&
                               col?.tag &&
                               col?.tag}
@@ -1028,111 +1002,44 @@ export default function CommonTable({
                         <>
                           <TableCell className={classes.hrMap}>
                             <Box className={classes.hrBtnAlign}>
-                              {map && (
-                                <CommonToolTip title="Map link">
-                                  <IconButton
-                                    onClick={() =>
-                                      window.open(
-                                        row.row.google_map_link,
-                                        "_blank"
-                                      )
-                                    }
-                                  >
-                                    <LocationOnIcon
-                                      className={classes.hrlocation}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
-                              {handleLeaveApproveReject && (
-                                <CommonToolTip title="Leave Action">
-                                  <IconButton
-                                    // color="error"
-                                    onClick={() =>
-                                      setOpen({
-                                        status: true,
-                                        id: row.id,
-                                        type: row.type,
-                                      })
-                                    }
-                                  >
-                                    <RuleIcon
-                                      className={
-                                        row?.leave_status === "request"
-                                          ? classes.hrActionBtnForNotApproved
-                                          : classes.hrActionBtnForApproved
-                                      }
-                                      height={40}
-                                      width={40}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
-                              {handleViewOnly && (
-                                <CommonToolTip title="View">
-                                  <IconButton
-                                    color="info"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleViewOnly(row);
-                                    }}
-                                  >
-                                    <VisibilitySharpIcon
-                                      color="primary"
-                                      height={18}
-                                      width={18}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
-                              {handleEdit && (
-                                <CommonToolTip title="Edit">
-                                  <IconButton
-                                    color="info"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleEdit(row);
-                                    }}
-                                  >
-                                    <EditIcon
-                                      color="primary"
-                                      height={18}
-                                      width={18}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
-                              {handleClone && (
-                                <CommonToolTip title="Clone">
-                                  <IconButton
-                                    color="info"
-                                    onClick={() => handleClone(row)}
-                                  >
-                                    <ContentCopyOutlinedIcon
-                                      color="primary"
-                                      height={18}
-                                      width={18}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
-                              {handleDelete && (
-                                <CommonToolTip title="Delete">
-                                  <IconButton
-                                    color="error"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDelete(row.id);
-                                    }}
-                                  >
-                                    <DeleteIcon
-                                      htmlcolor="red"
-                                      height={18}
-                                      width={18}
-                                    />
-                                  </IconButton>
-                                </CommonToolTip>
-                              )}
+                              <RowActions
+                                name={row.title || row.name}
+                                actions={[
+                                  map && {
+                                    label: "Map link",
+                                    icon: <LocationOnIcon fontSize="small" />,
+                                    onClick: () =>
+                                      window.open(row.row.google_map_link, "_blank"),
+                                  },
+                                  handleLeaveApproveReject && {
+                                    label: "Leave Action",
+                                    icon: <RuleIcon fontSize="small" />,
+                                    onClick: () =>
+                                      setOpen({ status: true, id: row.id, type: row.type }),
+                                  },
+                                  handleViewOnly && {
+                                    label: "View",
+                                    icon: <ViewIcon height={20} width={20} />,
+                                    onClick: () => handleViewOnly(row),
+                                  },
+                                  handleEdit && {
+                                    label: "Edit",
+                                    icon: <EditIcon height={20} width={20} />,
+                                    onClick: () => handleEdit(row),
+                                  },
+                                  handleClone && {
+                                    label: "Clone",
+                                    icon: <ContentCopyOutlinedIcon fontSize="small" />,
+                                    onClick: () => handleClone(row),
+                                  },
+                                  handleDelete && {
+                                    label: "Delete",
+                                    icon: <DeleteIcon height={20} width={20} />,
+                                    onClick: () => handleDelete(row.id),
+                                    danger: true,
+                                  },
+                                ]}
+                              />
                               {(getUserData?.data?.user?.is_admin ||
                                 getUserData?.data?.user
                                   ?.is_access_to_interview) &&

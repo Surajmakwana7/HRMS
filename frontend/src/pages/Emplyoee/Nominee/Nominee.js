@@ -139,6 +139,7 @@ export default function Address() {
 
   // get data form api
   useLayoutEffect(() => {
+    if (!employeeid && !getUserData?.data?.user?.employee_id) return;
     AI_getNomineeList.call({
       urlParams: {
         id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,

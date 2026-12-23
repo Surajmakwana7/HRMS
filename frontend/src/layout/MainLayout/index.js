@@ -8,7 +8,9 @@ import { Box, Toolbar } from '@mui/material';
 // project import
 import Drawer from './Drawer';
 import Header from './Header';
-import { openDrawer } from 'store';
+import useOpenParty from './useOpenParty';
+import { openDrawer, store } from 'store';
+import { AI_getUserData } from 'APIs/user';
 import { ChromeTheme } from 'themes';
 import MissedPunchAlertModal from 'pages/MissedPunchAlert/MissedPunchAlertModal';
 import AskHR from 'components/AskHR/AskHR';
@@ -17,6 +19,13 @@ import AskHR from 'components/AskHR/AskHR';
 
 const MainLayout = () => {
     const dispatch = useDispatch()
+    useOpenParty();
+
+    // Straight after login nothing has loaded the user yet.
+    useEffect(() => {
+        const user = store.getState()?.userReducer?.userData;
+        if (!user?.data && !user?.loading) AI_getUserData.call();
+    }, []);
 
     const { drawerOpen } = useSelector((state) => state.menu);
 
@@ -37,14 +46,25 @@ const MainLayout = () => {
     }, [drawerOpen]);
     
     return (
-        <Box sx={{ display: 'flex', width: '100%' }}>
+        <Box sx={{ display: 'flex', width: '100%', minHeight: '100vh', bgcolor: 'background.paper' }}>
             <ChromeTheme>
                 <Header open={open} handleDrawerToggle={handleDrawerToggle} />
                 <Drawer open={open} handleMouseLeave={handleMouseLeave} handleDrawerToggle={handleDrawerToggle} />
             </ChromeTheme>
-            <Box component="main" sx={{ width: 'calc(100% - 60px)', minWidth: 0, flexGrow: 1, p: { xs: 2, sm: 3 } }}>
+            <Box sx={{ minWidth: 0, flex: '1 1 0', display: 'flex', flexDirection: 'column' }}>
                 <Toolbar />
-                <Outlet />
+                <Box
+                    component="main"
+                    sx={{
+                        flex: '1 0 auto',
+                        mt: { md: 1 }, // the desktop header is taller than its spacer
+                        p: { xs: 2, sm: 3 },
+                        pb: { xs: 10, sm: 11 },
+                        bgcolor: 'background.default'
+                    }}
+                >
+                    <Outlet />
+                </Box>
             </Box>
             <MissedPunchAlertModal />
             <AskHR />

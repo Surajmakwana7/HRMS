@@ -18,7 +18,7 @@ function authHeader() {
   return { Authorization: localStorage.getItem("token") };
 }
 
-async function request(path, { method = "GET", body, form, quiet } = {}) {
+export async function request(path, { method = "GET", body, form, quiet } = {}) {
   const options = { method, headers: { ...authHeader() } };
   if (form) {
     // No Content-Type: the browser sets the multipart boundary itself.

@@ -1,3 +1,4 @@
+import { BASE } from '../colors';
 // ==============================|| PRESET THEME - THEME SELECTOR ||============================== //
 
 const Theme = (colors) => {
@@ -21,7 +22,7 @@ const Theme = (colors) => {
         A700: grey[14],
         A800: grey[16]
     };
-    const contrastText = '#fff';
+    const contrastText = BASE.white;
 
     return {
         primary: {

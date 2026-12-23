@@ -10,13 +10,17 @@ const useStyle = makeStyles((theme) => ({
     transition: "all .5s ease-in-out",
     marginRight: "15px",
     [theme.breakpoints.up("lg")]: { width: "240px !important" },
+    // Touch screens cannot hover to widen the box, so keep it usable.
+    [theme.breakpoints.down("lg")]: { width: "200px !important" },
     "&>div": {
       height: "37px",
+      borderRadius: 999,
+      background: "rgb(var(--color-surface))",
     },
     borderColor: theme.palette.primary.main,
   },
   hrmsSearchIcon: {
-    color: theme.palette.primary.main,
+    color: "rgb(var(--color-text))",
   },
 }));
 

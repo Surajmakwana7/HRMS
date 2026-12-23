@@ -10,15 +10,17 @@ Response keys are dictated by the recovered client:
 
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
+from rest_framework.fields import ImageField
 from rest_framework.generics import ListAPIView
 
 from core.crud import ids_from
 from core.envelope import fail, ok
-from core.permissions import may_see_employees
+from core.permissions import employee_of, may_see_employees
 from core.views import SearchSortListView
 
 from .models import Company, Department, Employee, Role, User
@@ -163,9 +165,15 @@ def upload_image(request, pk):
     employee = active_employees().filter(pk=pk).first()
     if employee is None:
         return fail("Employee not found.", 404)
+    if not may_see_employees(request) and employee_of(request) != employee:
+        return fail("You may only change your own photo.", 403)
     image = request.FILES.get("image") or request.FILES.get("file")
     if image is None:
         return fail("No image was uploaded.")
+    try:
+        ImageField().to_internal_value(image)
+    except ValidationError:
+        return fail("Upload a PNG or JPG image.")
     employee.image = image
     employee.save(update_fields=["image", "updatedAt"])
     return ok({"employee": EmployeeSerializer(employee).data},

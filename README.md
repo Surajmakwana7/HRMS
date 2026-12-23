@@ -1,4 +1,4 @@
-# SURHRMS
+# eHR
 
 A working clone of the HRMS single-page app at `hrms.iihglobal.net`.
 

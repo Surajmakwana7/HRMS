@@ -152,6 +152,8 @@ class Handover(TimeStamped):
                                  related_name="handovers")
     handover_to = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name="handovers_received")
+    project = models.ForeignKey("projects.Project", null=True, blank=True,
+                                on_delete=models.SET_NULL, related_name="handovers")
     title = models.CharField(max_length=200, blank=True, default="")
     notes = models.TextField(blank=True, default="")
 
@@ -159,8 +161,8 @@ class Handover(TimeStamped):
     pending = models.BooleanField(default=True)
     accepted = models.BooleanField(default=False)
     rejected = models.BooleanField(default=False)
-    # Acknowledged by the leaver, as opposed to the receiver.
-    ack_by_handover_emp = models.BooleanField(default=False)
+    # The receiver's answer, in the screens' own words: "Accept", "Reject" or null.
+    ack_by_handover_emp = models.CharField(max_length=10, null=True, blank=True)
     is_submit = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 

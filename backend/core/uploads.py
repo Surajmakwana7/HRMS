@@ -43,14 +43,12 @@ def upload_cv(request):
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
 def document_upload(request, document_type, pk):
-    """`pk` here is the **user** id, not the employee id — `Document.js`
-    falls back to `user.id` when no employee is in context."""
+    """`pk` is the employee id, as on `/document/{id}`."""
     from accounts.models import Employee
     from employee_profile.models import Document
     from employee_profile.serializers import DocumentSerializer
 
-    employee = Employee.objects.filter(user_id=pk).first() \
-        or Employee.objects.filter(pk=pk).first()
+    employee = Employee.objects.filter(pk=pk).first()
     if employee is None:
         return fail("Employee not found.", 404)
 
@@ -58,7 +56,11 @@ def document_upload(request, document_type, pk):
     if uploaded is None:
         return fail("No file was uploaded.")
 
-    from employee_profile.views import DOCUMENT_SLOTS
+    from employee_profile.views import DOCUMENT_SLOTS, _document_guard
+
+    denied = _document_guard(request, employee.id, document_type)
+    if denied is not None:
+        return denied
 
     # Each of the seven fixed cards holds exactly one document, so a new
     # upload supersedes whatever was in that slot. "other" documents stack.

@@ -46,8 +46,17 @@ const useStyle = makeStyles((theme) => ({
   selectedContainer: {
     width: "100%",
     display: "flex",
-    flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "flex-end",
+    [theme.breakpoints.down("sm")]: {
+      "& > *": { flex: "1 1 100%", marginRight: "0 !important", maxWidth: "none !important" },
+    },
+  },
+  leftBar: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    rowGap: "8px",
   },
   actionsContainer: {
     width: "100%",
@@ -833,7 +842,6 @@ export default function Supplier() {
           renderInput={(params) => (
             <TextField
               {...params}
-              autoFocus
               margin="dense"
               fullWidth
               label="Select Columns to Hide"
@@ -1008,8 +1016,8 @@ export default function Supplier() {
             variant="contained"
             onClick={handleOpen}
             style={{
-              backgroundColor: "green",
-              color: "white",
+              backgroundColor: "rgb(var(--color-tone-green))",
+              color: "rgb(var(--color-surface))",
               textTransform: "none",
             }}
           >
@@ -1037,8 +1045,8 @@ export default function Supplier() {
               <DialogTitle
                 sx={{
 
-                  borderBottom: "2px solid #ddd", 
-                  color: "grey", 
+                  borderBottom: "2px solid rgb(var(--color-border))", 
+                  color: "rgb(var(--color-muted))", 
                   fontWeight: "bold",
                   paddingBottom: "10px",
                   marginBottom: "20px",
@@ -1100,9 +1108,9 @@ export default function Supplier() {
                     padding: "8px 16px",
                     fontSize: "16px",
                     borderRadius: "4px",
-                    backgroundColor: "#28a745",
-                    color: "#fff",
-                    border: "1px solid #28a745",
+                    backgroundColor: "rgb(var(--color-tone-green))",
+                    color: "rgb(var(--color-surface))",
+                    border: "1px solid rgb(var(--color-tone-green))",
                     cursor: "pointer",
                     marginBottom: "8px",
                     display: "inline-block",
@@ -1126,7 +1134,7 @@ export default function Supplier() {
                           style={{
                             position: "relative",
                             top: "3px",
-                            color: "red",
+                            color: "rgb(var(--color-tone-red))",
                             cursor: "pointer",
                             fontSize: "18px",
                           }}
@@ -1492,7 +1500,7 @@ export default function Supplier() {
                 <Button
                   onClick={handleSubmit}
                   color="primary"
-                  style={{ backgroundColor: "rgb(var(--color-primary))", color: "white" }}
+                  style={{ backgroundColor: "rgb(var(--color-primary))", color: "rgb(var(--color-on-primary))" }}
                 >
                   Upload
                 </Button>

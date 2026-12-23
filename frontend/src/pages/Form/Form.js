@@ -29,7 +29,7 @@ const useStyle = makeStyles({
     overflowY: 'auto',
     height: '100vh',
     width: "100%",
-    backgroundColor: "#fff",
+    backgroundColor: "rgb(var(--color-surface))",
   },
   formLogoSection: {
     display: "flex",

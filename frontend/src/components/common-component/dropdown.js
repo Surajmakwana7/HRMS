@@ -113,7 +113,7 @@ export default function CommonDropDown({
         <p className={classes.sur_selectbox_label}>
           {label}{" "}
           {required && (
-            <span style={{ color: "red", marginLeft: "5px" }}>*</span>
+            <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "5px" }}>*</span>
           )}
         </p>
         <Select

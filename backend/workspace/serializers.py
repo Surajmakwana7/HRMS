@@ -122,10 +122,17 @@ class IncidentSerializer(serializers.ModelSerializer):
     employee_id = serializers.IntegerField()
     employee_name = serializers.SerializerMethodField()
     added_by_id = serializers.IntegerField(required=False, allow_null=True)
+    # The names the Incident screen reads. It posts them capitalised too; the
+    # views map those onto the model's fields.
+    employee = EmployeeBriefSerializer(read_only=True)
+    addedBy = EmployeeBriefSerializer(source="added_by", read_only=True)
+    Category = serializers.CharField(source="category", read_only=True)
+    Severity = serializers.CharField(source="severity", read_only=True)
 
     class Meta:
         model = Incident
-        exclude = ["employee", "added_by", "edited_by", "deleted_by"]
+        exclude = ["added_by", "edited_by", "deleted_by"]
+        read_only_fields = ["is_deleted"]
 
     def get_employee_name(self, obj):
         return obj.employee.display_name or obj.employee.full_name
@@ -148,10 +155,29 @@ class HandoverSerializer(serializers.ModelSerializer):
     handover_to_id = serializers.IntegerField(required=False, allow_null=True)
     handover_to_name = serializers.SerializerMethodField()
     files = HandoverFileSerializer(many=True, read_only=True)
+    # The names the three handover screens read.
+    noticeEmployee = EmployeeBriefSerializer(source="employee", read_only=True)
+    handoverEmployee = EmployeeBriefSerializer(source="handover_to", read_only=True)
+    handover_employee_id = serializers.IntegerField(source="handover_to_id", read_only=True)
+    project_id = serializers.IntegerField(read_only=True)
+    project = serializers.SerializerMethodField()
+    path = serializers.SerializerMethodField()
+    path_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Handover
         exclude = ["handover_to"]
+
+    def get_project(self, obj):
+        return {"id": obj.project_id, "title": obj.project.title} if obj.project else None
+
+    def get_path(self, obj):
+        return [f.file.name for f in obj.files.all()]
+
+    def get_path_url(self, obj):
+        request = self.context.get("request")
+        return [request.build_absolute_uri(f.file.url) if request else f.file.url
+                for f in obj.files.all()]
 
     def get_handover_to_name(self, obj):
         if obj.handover_to is None:
@@ -236,10 +262,20 @@ class PartySerializer(serializers.ModelSerializer):
 class ActionLogSerializer(serializers.ModelSerializer):
     employee_id = serializers.IntegerField(required=False, allow_null=True)
     employee_name = serializers.SerializerMethodField()
+    # The names `UserLogs.js` reads.
+    user = serializers.SerializerMethodField()
+    action_type = serializers.CharField(source="action", read_only=True)
+    target_type = serializers.CharField(source="entity", read_only=True)
+    description = serializers.CharField(source="detail", read_only=True)
+    # Only completed actions are ever written to the log.
+    success_status = serializers.ReadOnlyField(default="success")
 
     class Meta:
         model = ActionLog
         exclude = ["employee"]
+
+    def get_user(self, obj):
+        return {"username": self.get_employee_name(obj)}
 
     def get_employee_name(self, obj):
         if obj.employee is None:

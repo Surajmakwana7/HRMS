@@ -1,26 +1,22 @@
 import { CheckOutlined } from "@ant-design/icons";
-import { ReactComponent as Logo } from "assets/surhrms-logo.svg";
+import { ReactComponent as Logo } from "assets/ehr-logo.svg";
 import { BRAND } from "config/brand";
 
-const HexPattern = () => (
-  <svg aria-hidden="true" className="absolute inset-0 h-full w-full text-on-panel opacity-[0.14]">
-    <defs>
-      <pattern id="login-hex" width="56" height="97" patternUnits="userSpaceOnUse">
-        <path
-          d="M28 0v16.2L56 32.3v32.4L28 80.8V97M28 16.2L0 32.3v32.4l28 16.1"
-          fill="none"
-          stroke="currentColor"
-        />
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#login-hex)" />
-  </svg>
+const ICON_TONES = ["card-blue", "card-pink", "card-orange", "card-green"];
+
+/** The pale corner circles of the dashboard tiles, at panel size. */
+const Circles = () => (
+  <div aria-hidden="true">
+    <span className="absolute -bottom-40 -right-32 h-[420px] w-[420px] rounded-full bg-white/[0.07]" />
+    <span className="absolute -bottom-28 right-40 h-64 w-64 rounded-full bg-white/[0.07]" />
+    <span className="absolute -left-24 -top-24 h-64 w-64 rounded-full bg-white/[0.05]" />
+  </div>
 );
 
 export default function LoginPanel() {
   return (
-    <aside className="relative hidden overflow-hidden bg-panel text-on-panel lg:block">
-      <HexPattern />
+    <aside className="relative hidden overflow-hidden rounded-r-[32px] bg-sidebar text-white lg:block">
+      <Circles />
       <div className="relative flex min-h-full items-center justify-center p-12">
         <div className="w-full max-w-lg">
           <div className="inline-flex rounded-xl bg-surface px-3">
@@ -31,9 +27,9 @@ export default function LoginPanel() {
           </h1>
           <p className="m-0 mt-5 text-lg">{BRAND.tagline}</p>
           <ul className="m-0 mt-9 list-none space-y-5 p-0">
-            {BRAND.features.map(({ title, text }) => (
+            {BRAND.features.map(({ title, text }, index) => (
               <li key={title} className="flex gap-4">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-on-panel text-xs text-panel">
+                <span className={`tile-icon ${ICON_TONES[index % ICON_TONES.length]} grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm`}>
                   <CheckOutlined />
                 </span>
                 <div>

@@ -58,7 +58,7 @@ export default function CommonAutocomplete({
           <p className={classes.commmonAutoComplete_label}>
             {label}
             {required && (
-              <span style={{ color: "red", marginLeft: "5px" }}>*</span>
+              <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "5px" }}>*</span>
             )}
           </p>
         </FormLabel>
@@ -85,7 +85,7 @@ export default function CommonAutocomplete({
           }
           {...rest}
         />
-        <FormHelperText sx={{ color: error ? "red" : "", margin: "3px 0 0" }}>
+        <FormHelperText sx={{ color: error ? "rgb(var(--color-tone-red))" : "", margin: "3px 0 0" }}>
           {helperText}
         </FormHelperText>
       </FormControl>

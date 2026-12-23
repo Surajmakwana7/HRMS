@@ -7,7 +7,7 @@ import { AI_getUserData } from "APIs/user";
 import { AI_getDocumentList, AI_updateDocument } from "APIs/document";
 import { Document as DocumentRender, Page, pdfjs } from "react-pdf";
 import SaveAltIcon from "@mui/icons-material/SaveAlt";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg";
 import { Link } from "react-router-dom";
 import { store } from "store";
 import { SEND_NOTIFICATION } from "reducers/NotificationReducer";
@@ -53,7 +53,7 @@ const useStyle = makeStyles((theme) => ({
     margin: "10px",
     width: "100%",
     "&>div": {
-      border: "2px solid black",
+      border: "2px solid rgb(var(--color-text))",
       display: "flex",
       justifyContent: "center",
     },
@@ -94,7 +94,9 @@ const useStyle = makeStyles((theme) => ({
   },
   mainContainer: {
     display: "grid",
-    background: "#fff",
+    // The tiles are 100% wide plus a margin; keep that inside the grid cell.
+    "& > *": { width: "calc(100% - 20px) !important", minWidth: 0 },
+    background: "rgb(var(--color-surface))",
     borderRadius: "10px",
     gridTemplateColumns: "repeat(3,1fr)",
     gap: "10px",
@@ -141,20 +143,20 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
     "&>svg": {
       "&>path": {
-        fill: "black",
+        fill: "rgb(var(--color-text))",
       },
     },
     "&:hover": {
       background: "transparent",
       "&>svg": {
         "&>path": {
-          fill: "rgba(0, 0, 0, 0.5) ",
+          fill: "rgb(var(--color-text) / 0.5) ",
         },
       },
       "&>a": {
         "&>svg": {
           "&>path": {
-            fill: "rgba(0, 0, 0, 0.5) ",
+            fill: "rgb(var(--color-text) / 0.5) ",
           },
         },
       },
@@ -162,7 +164,7 @@ const useStyle = makeStyles((theme) => ({
     " &:disabled": {
       "&>svg": {
         "&>path": {
-          fill: "rgba(0, 0, 0, 0.26)",
+          fill: "rgb(var(--color-text) / 0.26)",
         },
       },
     },
@@ -178,7 +180,7 @@ const useStyle = makeStyles((theme) => ({
     display: "none",
   },
   manadatoryText: {
-    color: "red",
+    color: "rgb(var(--color-tone-red))",
     marginLeft: "5px",
   },
 }));
@@ -272,7 +274,7 @@ export default function Document({
     const headers = {
       Authorization: `Bearer ${localStorage.getItem("token")}`,
     };
-    let id = !employeeid ? getUserData?.data?.user?.id : employeeid;
+    let id = !employeeid ? getUserData?.data?.user?.employee_id : employeeid;
     setDocumentLoading((prevState) => ({
       ...prevState,
       [document_type]: true,
@@ -296,7 +298,7 @@ export default function Document({
           setOtherDocumentName("");
           AI_getDocumentList.call({
             urlParams: {
-              id: !employeeid ? getUserData?.data?.user?.id : employeeid,
+              id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,
             },
           });
           return store.dispatch({
@@ -390,7 +392,7 @@ export default function Document({
   }
 
   // Document delete function
-  const employee_id = employeeid ? employeeid : getUserData?.data?.user?.id;
+  const employee_id = employeeid ? employeeid : getUserData?.data?.user?.employee_id;
   const deleteDocument = (status) => {
     if (status) {
       AI_updateDocument.call({
@@ -439,7 +441,7 @@ export default function Document({
     onSuccess: () => {
       AI_getDocumentList.call({
         urlParams: {
-          id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
         },
       });
 
@@ -516,7 +518,7 @@ export default function Document({
                 {" "}
                 Aadhar card{" "}
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -557,7 +559,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -605,7 +607,7 @@ export default function Document({
               >
                 Upload Aadhar Card{" "}
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -621,7 +623,7 @@ export default function Document({
                 {" "}
                 Passport size photo
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -668,7 +670,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -721,7 +723,7 @@ export default function Document({
               >
                 Upload Passport size photo
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -737,7 +739,7 @@ export default function Document({
                 {" "}
                 Cheque photo
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -778,7 +780,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -829,7 +831,7 @@ export default function Document({
               >
                 Upload Cheque Photo
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -845,7 +847,7 @@ export default function Document({
                 {" "}
                 Latest Graduation Certificate
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -895,7 +897,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -949,7 +951,7 @@ export default function Document({
               >
                 Upload Latest Graduation Certificate
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -965,7 +967,7 @@ export default function Document({
                 {" "}
                 PAN card
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -1006,7 +1008,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -1057,7 +1059,7 @@ export default function Document({
               >
                 Upload PAN Card
                 {/* <span
-                  style={{ color: "red", fontSize: "18px", marginLeft: "5px" }}
+                  style={{ color: "rgb(var(--color-tone-red))", fontSize: "18px", marginLeft: "5px" }}
                 >
                   *
                 </span> */}
@@ -1114,7 +1116,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -1210,7 +1212,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>
@@ -1305,7 +1307,7 @@ export default function Document({
                       target="_blank"
                       className={classes.hrlink}
                     >
-                      <PageviewIcon height={24} width={24} />
+                      <PageviewIcon height={20} width={20} />
                     </Link>
                   </Button>
                 </CommonToolTip>

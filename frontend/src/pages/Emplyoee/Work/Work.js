@@ -137,9 +137,10 @@ export default function Work() {
 
   // for get data from api
   useLayoutEffect(() => {
+    if (!employeeid && !getUserData?.data?.user?.employee_id) return;
     AI_getWorkList.call({
       urlParams: {
-        id: !type  ? getUserData?.data?.user?.id : employeeid,
+        id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
       },
       params: {
         order_by: ordering.sort_by,

@@ -30,11 +30,11 @@ const useStyle = makeStyles((theme) => ({
     margin: "auto",
   },
   hrmsProjectEmployeeContainer: {
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     minHeight: "150px",
   },
   hrmsProjectEmployeeTable: {
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     borderRadius: "10px",
   },
   loading: {
@@ -98,10 +98,12 @@ const PartMenu = () => {
 
   useEffect(() => {
     AI_getItem.call();
+    AI_showEmployee.call();
   }, []);
 
   useAIEventHandler(AI_addPartyOrder, {
     onSuccess: () => {
+      setOpen(false);
       AI_getItem.call();
     },
   });
@@ -147,7 +149,7 @@ const PartMenu = () => {
               onClick={() => handleOpen()}
               variant="contained"
             >
-              CREATE MENU FOR PARTY
+              Create party poll
             </Button>
             <PartyOrderAddAndUpdate
               openStatus={open}
@@ -181,8 +183,9 @@ const PartMenu = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {getMenuItem?.data?.data.map((item) => (
-                  <TableRow>
+                {/* The last entry has no item; it only carries the pending employees. */}
+                {getMenuItem?.data?.data.filter((item) => item.id).map((item) => (
+                  <TableRow key={item.id}>
                     <TableCell style={{ width: "200px" }}>
                       {item?.item_name}
                     </TableCell>

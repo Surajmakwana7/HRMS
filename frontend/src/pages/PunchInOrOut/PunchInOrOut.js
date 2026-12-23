@@ -1,5 +1,5 @@
 import {
-  Checkbox,
+  Radio,
   Dialog,
   DialogActions,
   DialogContent,
@@ -114,12 +114,7 @@ const PunchInOrOut = (props) => {
   const projectDetails = useInstance(AI_showProjectEmployeeList);
   const setWorkingPorject = useInstance(AI_setWorkingProject);
 
-  const currentTime = moment().format("HH:mm");
-  const ProjectChangeTime = moment().format("HH:mm");
-
-  const [selectedTime, setSelectedTime] = React.useState(currentTime);
- 
-  const setPunchInTime = selectedTime ? selectedTime : ProjectChangeTime;
+  const [selectedTime, setSelectedTime] = React.useState(moment().format("HH:mm:ss"));
   // const [placeholder, setPlaceholder] = React.useState();
   const [openClock, setOpenClock] = React.useState(false);
   const [isWorking, setIsWorking] = React.useState(null);
@@ -136,7 +131,7 @@ const PunchInOrOut = (props) => {
 
   React.useEffect(() => {
     const intervalId = setInterval(() => {
-      setSelectedTime(currentTime);
+      setSelectedTime(moment().format("HH:mm:ss"));
     }, 1000);
     
     return () => {
@@ -164,15 +159,6 @@ const PunchInOrOut = (props) => {
       setProjectStartTime(selectedValue);
     }
   };
-  const defaultProjectStartTime = moment().format("HH:mm:ss");
-  const formattedTime = (
-    projectStartTime === "none" ? currentTimeForDropdown : projectStartTime
-  )
-    ? moment(
-        projectStartTime === "none" ? currentTimeForDropdown : projectStartTime,
-        "hh:mm a"
-      ).format("HH:mm:ss")
-    : defaultProjectStartTime;
 
   React.useEffect(() => {
     var checkFirstPunchIn = getUserData?.data?.user?.employee?.first_punch_In;
@@ -220,11 +206,9 @@ const PunchInOrOut = (props) => {
   const handleSubmit = () => {
     AI_setWorkingProject.call({
       params: {
-        project_id: isWorking ? isWorking : selectedProject,
+        project_id: chosenProject,
         employee_id: getUserData?.data?.user?.employee_id,
         punchInOut: true,
-        // projectStartTime:setPunchInTime.format('HH:mm:ss') // for clock
-        projectStartTime: formattedTime, //for dropdown
       },
     });
   };
@@ -311,11 +295,16 @@ const PunchInOrOut = (props) => {
     };
   }, []);
 
+  const ownEmployeeId = getUserData?.data?.user?.employee_id;
   React.useEffect(() => {
     if (!openStatus) {
       setProjectStartTime("");
+      setIsWorking(null);
+    } else if (ownEmployeeId) {
+      // Other screens reuse this list, so load this person's projects again.
+      AI_showProjectEmployeeList.call({ urlParams: { id: ownEmployeeId } });
     }
-  }, [openStatus]);
+  }, [openStatus, ownEmployeeId]);
 
   const handleDisableComplete = (employee) => {
     return (
@@ -323,6 +312,11 @@ const PunchInOrOut = (props) => {
       employee?.project?.status === "completed"
     );
   };
+  // Both hold a project id, not the id of the membership row.
+  const chosenProject = isWorking || selectedProject || null;
+  const canChooseProject = (projectDetails?.data?.rows || []).some(
+    (row) => !handleDisableComplete(row)
+  );
   return (
     <Dialog
       open={openStatus}
@@ -385,7 +379,7 @@ const PunchInOrOut = (props) => {
                 fontSize: "50px",
               }}
             >
-              {setPunchInTime}
+              {selectedTime}
               {/* {setPunchInTime.$H + " : "}
               {setPunchInTime.$m < 10
                 ? `0${setPunchInTime.$m}`
@@ -430,7 +424,7 @@ const PunchInOrOut = (props) => {
                   <TableCell
                     style={{ display: "flex", justifyContent: "center" }}
                   >
-                    Currently Working
+                    Select the project you are working on
                   </TableCell>
                 </TableRow>
               </TableHead>
@@ -441,7 +435,7 @@ const PunchInOrOut = (props) => {
                   </Typography>
                 )}
                 {projectDetails?.data?.rows?.map((employee) => (
-                  <>
+                  <TableRow key={employee.id}>
                     <CommonToolTip
                       title={
                         handleDisableComplete(employee) &&
@@ -454,25 +448,13 @@ const PunchInOrOut = (props) => {
                           <FormControlLabel
                             value={employee?.project?.title}
                             control={
-                              <Checkbox
-                                checked={
-                                  // selectedProject
-                                  //  ? selectedProje
-                                  //  : isWorking && isWorking === employee.id
-                                  isWorking
-                                  ? isWorking && isWorking === employee.id
-                                  : selectedProject === employee.id
-                                }
-
-                                onChange={(event) => {
-                                  if (employee.id === isWorking) {
-                                    setIsWorking(null);
-                                  } else {
-                                    setIsWorking(employee.id);
-                                    setProjectId(employee.project_id)
-                                    setFlagPid(false)
-                                    localStorage.setItem('projectId',employee.project_id)
-                                  }
+                              <Radio
+                                checked={chosenProject === employee.project_id}
+                                onChange={() => {
+                                  setIsWorking(employee.project_id);
+                                  setProjectId(employee.project_id);
+                                  setFlagPid(false);
+                                  localStorage.setItem("projectId", employee.project_id);
                                 }}
                                 disabled={handleDisableComplete(employee)}
                               />
@@ -482,7 +464,7 @@ const PunchInOrOut = (props) => {
                         </FormControl>
                       </TableCell>
                     </CommonToolTip>
-                  </>
+                  </TableRow>
                 ))}
               </TableBody>
             </Table>
@@ -500,9 +482,10 @@ const PunchInOrOut = (props) => {
           <CommonButton
             variant="contained"
             loading={setWorkingPorject.loading}
+            disabled={projectDetails.loading || (canChooseProject && !chosenProject)}
             type="submit"
           >
-            Submit
+            Punch In
           </CommonButton>
         </DialogActions>
       </form>

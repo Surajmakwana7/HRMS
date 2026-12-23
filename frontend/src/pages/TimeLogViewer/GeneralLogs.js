@@ -26,7 +26,7 @@ import { AI_employeeWithName } from "../../APIs/employee";
 import Loadable from "components/Loadable";
 import CommonAutocomplete from "components/common-component/Autocomplete";
 import { useAIEventHandler } from "easy-redux-http-call";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import TimeLogDailog from "./TimeLogDailog";
 const NoDataFound = Loadable(
   React.lazy(() => import("components/common-component/NoDataFound"))
@@ -147,7 +147,7 @@ const useStyle = makeStyles((theme) => ({
   },
   border: {
     borderBottom: `1px solid ${theme.palette.grey[300]}`,
-    background: "white",
+    background: "rgb(var(--color-surface))",
   },
   loading: {
     textAlign: "center",
@@ -156,13 +156,13 @@ const useStyle = makeStyles((theme) => ({
   },
 
   hrLeaveinfoIcon: {
-    height: "30px",
-    width: "30px",
+    height: "20px",
+    width: "20px",
     fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
-    height: "30px",
-    width: "45px",
+    height: "36px",
+    width: "36px",
   },
   cursor: {
     cursor: "pointer",
@@ -236,9 +236,9 @@ const LogsRow = ({ data, currentDay }) => {
           className={classes.hrLeaveinfoIconBtn}
           onClick={() => handleOpenDialog()}
         >
-          <VisibilitySharpIcon
+          <ViewIcon
             className={classes.hrLeaveinfoIcon}
-          ></VisibilitySharpIcon>
+          ></ViewIcon>
         </IconButton>
       </div>
 
@@ -571,7 +571,7 @@ const GeneralLogs = ({ props }) => {
       </div> */}
         <div className={classes.FiltersMain}>
           <div className={classes.dropdown}>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", width: "100%", alignItems: "center", gap: "10px" }}>
               <div className={classes.dropdownInner}>
                 <CommonAutocomplete
                   //   value={projectName}
@@ -676,7 +676,7 @@ const GeneralLogs = ({ props }) => {
           className={classes.hrLeaveTable}
           style={{
             gridTemplateColumns: "1fr 1fr 1fr",
-            background: "white",
+            background: "rgb(var(--color-surface))",
           }}
         >
           {/* <LogsHeading /> */}
@@ -712,7 +712,7 @@ const GeneralLogs = ({ props }) => {
             Fetching Data...
           </Typography>
         ) : !timeLogDetails.loading && timeLogDetails?.error?.count === 0 ? (
-          <div style={{ background: "white" }} className={classes.notfound}>
+          <div style={{ background: "rgb(var(--color-surface))" }} className={classes.notfound}>
             <NoDataFound />
           </div>
         ) : (
@@ -720,7 +720,7 @@ const GeneralLogs = ({ props }) => {
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr 1fr",
-              background: "white",
+              background: "rgb(var(--color-surface))",
             }}
             className={classes.hrLeaveTable}  
           >

@@ -89,9 +89,9 @@ DESC = {
 "get-feedback-count": "Unread feedback count for the sidebar badge.",
 "read-feedback": "Marks a feedback entry read.",
 "send-bug-or-suggetions": "Bug or suggestion from the help menu. Body: `{text, type}`. (Spelling is the original API's.)",
-"party": "Creates a party poll with its options. Body: `{title, items: [..]}`.",
+"party": "Creates a party poll with its options. Admins only. Body: `{title, items: [..]}`.",
 "response-party": "Casts a vote. Body: `{party_id, item_id}`.",
-"close-party": "Closes voting and freezes the result.",
+"close-party": "Closes voting and freezes the result. Admins only.",
 "show-employee_list": "The employee list the party dialog renders.",
 "assets/{pk}": "One asset — GET, PUT or DELETE.",
 "assign-asset": "Hands an asset to an employee. Body: `{id, employee_id}`.",
@@ -108,7 +108,7 @@ DESC = {
 "eduction/{pk}/": "Same as `/eduction/{pk}` — trailing-slash alias the client also sends.",
 "work/{pk}/": "Same as `/work/{pk}` — trailing-slash alias the client also sends.",
 "nominee/{pk}/": "Same as `/nominee/{pk}` — trailing-slash alias the client also sends.",
-"user-logs/": "The audit trail. Rows come back under `all_activities` as well as `rows`.",
+"user-logs/": "The audit trail. Rows come back under `all_actionLog` as well as `rows`; DELETE takes `ids` or `before`.",
 }
 
 # Example bodies, taken from the passing smoke suites (so they are known-good).

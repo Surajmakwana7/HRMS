@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import RowActions from "components/common-component/RowActions";
 import {
   Button,
   Table,
@@ -36,13 +37,13 @@ import {
 import NotesIcon from "@mui/icons-material/Notes";
 import { makeStyles } from "../../../node_modules/@mui/styles/index";
 import ProjectNotes from "pages/Project/ProjectNotes";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg";
 import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
 import CommonButton from "components/common-component/Button";
 import AttachmentViewer from "components/Kanban/Card/CardDetails/AttachmentViewer";
 
 const projects = [
-  { id: 1, title: "SURHRMS tasks" },
+  { id: 1, title: "eHR tasks" },
   { id: 2, title: "DataDynasty" },
   { id: 3, title: "TechPulse Innovations" },
 ];
@@ -101,8 +102,8 @@ const NoticePeriodHandover = () => {
 },[selectedUser])
 
 useEffect(()=>{
-    if(noticeEmpNotes?.error?.length > 0){
-      const exist = noticeEmpNotes?.error?.some((data)=>(data.handover_employee_id === value && data.project_id === key && data.is_submit === true))
+    if(noticeEmpNotes?.data?.rows?.length > 0){
+      const exist = noticeEmpNotes?.data?.rows?.some((data)=>(data.handover_employee_id === value && data.project_id === key && data.is_submit === true))
       setHanoverData(exist ? "exist" : false);
     }else{
       setHanoverData(false);
@@ -396,11 +397,11 @@ const handleCloseNotes = () => {
       </Paper>
       <Snackbar
         open={open}
-        autoHideDuration={3000} // Toast duration (ms)
+        autoHideDuration={2000} disableWindowBlurListener
         onClose={handleClose}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
       >
-        <Alert onClose={handleClose} severity={severity || "rgb(237, 247, 237)"} style={{backgroundColor:"rgb(237, 247, 237)",color:"#1E4620"}}  variant="filled">
+        <Alert onClose={handleClose} severity={severity || "success"} style={{backgroundColor:"rgb(var(--color-tone-green-soft))",color:"rgb(var(--color-tone-green))"}}  variant="filled">
           {message}
         </Alert>
       </Snackbar>
@@ -441,16 +442,16 @@ const handleCloseNotes = () => {
         <>
           <Box sx={{ mt: 4 }}>
             <Typography variant="h5" gutterBottom>
-              {noticeEmpNotes && noticeEmpNotes?.error?.length > 0 ? (
+              {noticeEmpNotes && noticeEmpNotes?.data?.rows?.length > 0 ? (
                 "Handover Notes Listing"
               ) : (
                 <Box
                   sx={{
-                    border: "1px solid #e0e0e0",
+                    border: "1px solid rgb(var(--color-border))",
                     borderRadius: "12px",
                     p: 3,
                     textAlign: "center",
-                    backgroundColor: "#f9f9f9",
+                    backgroundColor: "rgb(var(--color-page))",
                   }}
                 >
                   <Typography variant="h6" color="textSecondary" gutterBottom>
@@ -464,11 +465,11 @@ const handleCloseNotes = () => {
               )}
             </Typography>
 
-            {noticeEmpNotes && noticeEmpNotes?.error?.length > 0 && (
+            {noticeEmpNotes && noticeEmpNotes?.data?.rows?.length > 0 && (
               <TableContainer component={Paper}>
                 <Table>
                   <TableHead>
-                    <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
+                    <TableRow sx={{ backgroundColor: "rgb(var(--color-page))" }}>
                       <TableCell sx={{ fontWeight: "bold" }}>Project</TableCell>
                       <TableCell sx={{ fontWeight: "bold" }}>
                         Notice Employee
@@ -483,7 +484,7 @@ const handleCloseNotes = () => {
                   </TableHead>
                   <TableBody>
                     {noticeEmpNotes &&
-                      noticeEmpNotes?.error.map((item, index) => {
+                      noticeEmpNotes?.data?.rows.map((item, index) => {
                         let status;
                         // setItems(item)
                         if (!item.is_submit) {
@@ -497,11 +498,11 @@ const handleCloseNotes = () => {
 
                         const statusColor =
                           {
-                            accepted: "green",
-                            rejected: "#F28B82",
-                            pending: "yellow",
-                            "not submitted": "gray",
-                          }[status.toLowerCase()] || "gray";
+                            accepted: "rgb(var(--color-tone-green))",
+                            rejected: "rgb(var(--color-tone-red))",
+                            pending: "rgb(var(--color-tone-yellow))",
+                            "not submitted": "rgb(var(--color-muted))",
+                          }[status.toLowerCase()] || "rgb(var(--color-muted))";
 
                         return (
                           <TableRow key={index}>
@@ -535,7 +536,7 @@ const handleCloseNotes = () => {
                                 size="small"
                                 sx={{
                                   backgroundColor: statusColor,
-                                  color: "white",
+                                  color: "rgb(var(--color-surface))",
                                   width: "100%",
                                   justifyContent: "center",
                                 }}
@@ -543,17 +544,17 @@ const handleCloseNotes = () => {
                             </TableCell>
 
                             <TableCell sx={{ color: statusColor }}>
-                              <Box>
-                                <DeleteIcon
-                                  onClick={(e) => handleDeleteNotes(e, item,"deleteNote")}
-                                  style={{
-                                    color: "red",
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    marginLeft: "10px",
-                                  }}
-                                />
-                              </Box>
+                              <RowActions
+                                name={item.project?.title}
+                                actions={[
+                                  {
+                                    label: "Delete",
+                                    icon: <DeleteIcon fontSize="small" />,
+                                    onClick: () => handleDeleteNotes(null, item, "deleteNote"),
+                                    danger: true,
+                                  },
+                                ]}
+                              />
                             </TableCell>
                           </TableRow>
                         );

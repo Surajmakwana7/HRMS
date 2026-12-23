@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Box,
   Button,
-  Chip,
   Divider,
   Drawer,
   IconButton,
@@ -16,13 +15,13 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import moment from "moment";
 import {
-  STATUS_COLORS,
-  STATUS_LABELS,
   attachKnowledgeTransferFile,
   cancelKnowledgeTransfer,
   completeKnowledgeTransfer,
   respondToKnowledgeTransfer,
 } from "APIs/knowledgeTransfer";
+
+import StatusPill from "./StatusPill";
 
 const nameOf = (employee) =>
   employee?.name ||
@@ -33,10 +32,10 @@ function Section({ title, children }) {
   if (!children) return null;
   return (
     <Box>
-      <Typography variant="overline" color="text.secondary">
+      <Typography variant="subtitle2" color="text.secondary">
         {title}
       </Typography>
-      <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", mt: 0.5 }}>
+      <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", mt: 0.5 }}>
         {children}
       </Typography>
     </Box>
@@ -75,15 +74,11 @@ export default function KnowledgeTransferDrawer({ transfer, onClose, onChanged }
 
   return (
     <Drawer anchor="right" open={open} onClose={onClose}
-      PaperProps={{ sx: { width: { xs: "100%", sm: 560 }, p: 3 } }}>
+      PaperProps={{ sx: { width: { xs: "100%", sm: 560 }, p: { xs: 2, sm: 3 } } }}>
       <Stack direction="row" alignItems="flex-start" justifyContent="space-between">
         <Box>
-          <Chip
-            size="small"
-            label={STATUS_LABELS[status] || status}
-            color={STATUS_COLORS[status] || "default"}
-          />
-          <Typography variant="h4" sx={{ mt: 1 }}>
+          <StatusPill status={status} />
+          <Typography variant="h4" sx={{ mt: 1, overflowWrap: "anywhere" }}>
             {transfer.title}
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -103,13 +98,13 @@ export default function KnowledgeTransferDrawer({ transfer, onClose, onChanged }
         <Section title="What they need to know">{transfer.summary}</Section>
         {transfer.code_explanation ? (
           <Box>
-            <Typography variant="overline" color="text.secondary">
+            <Typography variant="subtitle2" color="text.secondary">
               Code explanation
             </Typography>
             <Box
               component="pre"
               sx={{
-                mt: 0.5, p: 1.5, borderRadius: 1, bgcolor: "#F7F7F8",
+                mt: 0.5, p: 1.5, borderRadius: 1, bgcolor: "background.default", overflowWrap: "anywhere",
                 fontSize: 13, whiteSpace: "pre-wrap", fontFamily: "monospace",
               }}
             >
@@ -120,7 +115,7 @@ export default function KnowledgeTransferDrawer({ transfer, onClose, onChanged }
         <Section title="Reference links">{transfer.reference_links}</Section>
 
         <Box>
-          <Typography variant="overline" color="text.secondary">
+          <Typography variant="subtitle2" color="text.secondary">
             Documents ({transfer.files?.length || 0})
           </Typography>
           <Stack spacing={1} sx={{ mt: 0.5 }}>
@@ -157,7 +152,7 @@ export default function KnowledgeTransferDrawer({ transfer, onClose, onChanged }
         ) : null}
 
         <Box>
-          <Typography variant="overline" color="text.secondary">
+          <Typography variant="subtitle2" color="text.secondary">
             Timeline
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -214,7 +209,6 @@ export default function KnowledgeTransferDrawer({ transfer, onClose, onChanged }
           />
           <Button
             variant="contained"
-            color="success"
             disabled={busy}
             onClick={() => run(() => completeKnowledgeTransfer(transfer.id, note))}
           >

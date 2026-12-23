@@ -21,7 +21,7 @@ import {
 
 // project import
 import MainCard from "components/MainCard";
-import { ColorSwatches, ModeToggle } from "components/ThemeSwitcher";
+import ModeToggle from "components/ModeToggle";
 import Transitions from "components/@extended/Transitions";
 // assets
 
@@ -32,7 +32,6 @@ import {
   AI_get_feedbackCount,
   AI_global_search,
 } from "APIs/user";
-import { store } from "store";
 import { AI_setWorkingProject } from "APIs/projectEmployee";
 import { useInstance, useAIEventHandler } from "easy-redux-http-call";
 import { Badge, Skeleton, Tooltip } from "@mui/material";
@@ -47,13 +46,14 @@ import { useSelector } from "react-redux";
 import LunchDiningIcon from "@mui/icons-material/LunchDining";
 import QuestionMarkIcon from "@mui/icons-material/QuestionMark";
 import ReviewsIcon from "@mui/icons-material/Reviews";
-import { AI_findParty, AI_getItem } from "APIs/partyOrder";
+import { AI_getItem } from "APIs/partyOrder";
 import { makeStyles } from "@mui/styles";
 import ChangePassword from "pages/authentication/ResetPassword/ChangePassword";
 import { ReactComponent as ResetPasswordIcon } from "assets/images/icons/resetPassword.svg";
 import { useNavigate } from "react-router-dom";
 import CommonButton from "components/common-component/Button";
 import PunchInOrOut from "pages/PunchInOrOut/PunchInOrOut";
+import WorkClock from "pages/PunchInOrOut/WorkClock";
 import MissPunch from "pages/PunchInOrOut/MissPunch";
 import { AI_getProjectEmployeeList } from "APIs/projectEmployee";
 // import { AI_getUserData } from "APIs/user";
@@ -83,7 +83,7 @@ const useStyle = makeStyles((theme) => ({
       marginTop: "10px",
       cursor: "pointer",
       "& > path": {
-        fill: "#ff7200",
+        fill: "rgb(var(--color-tone-orange))",
       },
       // fontWeight: '500'
     },
@@ -100,7 +100,7 @@ const useStyle = makeStyles((theme) => ({
     margin: "10px",
   },
   hrNotiIcon: {
-    color: "rgb(var(--color-link))",
+    color: "rgb(var(--color-text))",
     cursor: "pointer",
   },
   hrProfile: {
@@ -189,7 +189,6 @@ const Profile = () => {
   const notificationReduxState = useInstance(AI_getNotification);
   const globaSearchReduxState = useInstance(AI_global_search);
   const getUserData = useInstance(AI_getUserData);
-  const findParty = useInstance(AI_findParty);
   const getParty = useInstance(AI_getItem);
   const setWorkingPorject = useInstance(AI_setWorkingProject);
   const feedBackCount = useInstance(AI_get_feedbackCount);
@@ -259,15 +258,6 @@ const Profile = () => {
     setOpenNotification(!openNotification);
     setOpen(false);
   };
-
-  useEffect(() => {
-    const liveUserState = store.getState()?.userReducer?.userData;
-    if (!liveUserState?.data && !liveUserState?.loading) {
-      AI_getUserData.call();
-    }
-    AI_findParty.call();
-    AI_getItem.call();
-  }, []);
 
   useEffect(() => {
     if (getUserData?.data?.user?.is_admin) {
@@ -458,6 +448,12 @@ const Profile = () => {
           <ReportProblemIcon className={classes.icon} />
         </CommonToolTip>
       )}
+      {getUserData?.data?.user?.punched_in_at && (
+        <WorkClock
+          since={getUserData.data.user.punched_in_at}
+          project={getUserData.data.user.working_project}
+        />
+      )}
       {!getUserData?.data?.user?.is_admin && (
         <Grid style={{ marginTop: "5px" }}>
           <CommonButton
@@ -471,7 +467,7 @@ const Profile = () => {
           </CommonButton>
         </Grid>
       )}
-      {getUserData?.data?.user?.employee?.company_id === "ahmedabad" && !getParty?.data?.is_close && getParty?.error?.status !== false && (
+      {getUserData?.data?.user?.employee && getParty?.data?.status === true && (
         <Grid className={classes.hrNoti}>
           <Tooltip title="Party">
             <Badge color="success" variant="dot">
@@ -678,15 +674,6 @@ const Profile = () => {
                             />
                           </IconButton>
                         </Grid>
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          justifyContent="space-between"
-                          sx={{ mt: 1.5 }}
-                        >
-                          Theme colour
-                          <ColorSwatches ringOffset="ring-offset-surface" />
-                        </Stack>
                       </CardContent>
                       {open && (
                         <>

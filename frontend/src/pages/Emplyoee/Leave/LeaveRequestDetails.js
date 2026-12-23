@@ -119,9 +119,21 @@ const useStyle = makeStyles((theme) => ({
       marginTop: "0% !important",
     },
   },
+  filters: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "10px",
+    flex: "1 1 0",
+    [theme.breakpoints.down("sm")]: {
+      flex: "1 1 100%",
+      "& > *": { flex: "1 1 100%", maxWidth: "none !important", marginLeft: "0 !important" },
+    },
+  },
   dropdown: {
     display: "flex",
-    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: "10px",
     marginTop: "1%",
     marginBottom: "2%",
     alignItems: "center",
@@ -543,7 +555,7 @@ const LeaveRequestDetails = ({ props }) => {
       </div> */}
         <div className={classes.FiltersMain}>
           <div className={classes.dropdown}>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+            <div className={classes.filters}>
               <div className={classes.dropdownInner}>
                 <CommonAutocomplete
                   value={leaveStatusFilter}

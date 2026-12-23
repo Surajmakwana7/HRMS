@@ -1,5 +1,5 @@
 import * as React from "react";
-import CommonToolTip from "components/common-component/Tooltip";
+import RowActions from "components/common-component/RowActions";
 import {
   Box,
   Checkbox,
@@ -37,7 +37,7 @@ import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog
 import { useSelector } from "react-redux";
 import moment from "../../../../node_modules/moment/moment";
 
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import Loadable from "components/Loadable";
 const LeaveAddandEditPopup = Loadable(
   React.lazy(() => import("pages/Emplyoee/Leave/LeaveAddandEditPopup"))
@@ -98,13 +98,13 @@ const useStyle = makeStyles((theme) => ({
   },
 
   hrLeaveinfoIcon: {
-    height: "30px",
-    width: "30px",
+    height: "20px",
+    width: "20px",
     fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
-    height: "30px",
-    width: "45px",
+    height: "36px",
+    width: "36px",
   },
 
   // Leave request details dailog styles
@@ -116,7 +116,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -453,75 +453,29 @@ const LeaveShowTable = ({
                         {data.action_by ? data.action_by : "-"}
                       </TableCell>
                       <TableCell className={classes.hrEditIcon}>
-                        <IconButton
-                          className={classes.hrLeaveinfoIconBtn}
-                          onClick={() => handleOpenDialog(data.id)}
-                        >
-                          <VisibilitySharpIcon
-                            className={classes.hrLeaveinfoIcon}
-                          ></VisibilitySharpIcon>
-                        </IconButton>
-                        {isAdmin && (
-                          <>
-                            <CommonToolTip title="Edit">
-                              <IconButton
-                                onClick={() =>
-                                  // handleOpenDatePopUp(data.id, data.type)
-                                  handleOpenEdit(data)
-                                }
-                                color="info"
-                              >
-                                <EditIcon
-                                  height={18}
-                                  width={18}
-                                  color="primary"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Delete">
-                              <IconButton
-                                onClick={() => deleteHandle(data.id)}
-                                color="error"
-                              >
-                                <DeleteIcon
-                                  height={18}
-                                  width={18}
-                                  htmlcolor="red"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                          </>
-                        )}
-                        {data.leave_status === "Request" && !isAdmin && (
-                          <>
-                            <CommonToolTip title="Edit">
-                              <IconButton
-                                onClick={() =>
-                                  handleOpenDatePopUp(data.id, data.type)
-                                }
-                                color="info"
-                              >
-                                <EditIcon
-                                  height={18}
-                                  width={18}
-                                  color="primary"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Delete">
-                              <IconButton
-                                onClick={() => deleteHandle(data.id)}
-                                color="error"
-                              >
-                                <DeleteIcon
-                                  height={18}
-                                  width={18}
-                                  htmlcolor="red"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                          </>
-                        )}
+                        <RowActions
+                          actions={[
+                            {
+                              label: "View",
+                              icon: <ViewIcon height={20} width={20} />,
+                              onClick: () => handleOpenDialog(data.id),
+                            },
+                            (isAdmin || data.leave_status === "Request") && {
+                              label: "Edit",
+                              icon: <EditIcon height={20} width={20} />,
+                              onClick: () =>
+                                isAdmin
+                                  ? handleOpenEdit(data)
+                                  : handleOpenDatePopUp(data.id, data.type),
+                            },
+                            (isAdmin || data.leave_status === "Request") && {
+                              label: "Delete",
+                              icon: <DeleteIcon height={20} width={20} />,
+                              onClick: () => deleteHandle(data.id),
+                              danger: true,
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                     <TableRow></TableRow>

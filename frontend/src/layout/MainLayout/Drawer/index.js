@@ -15,7 +15,6 @@ import { AI_getUserData } from "APIs/user";
 import menuItem from "menu-items";
 import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
-import { Initials } from "pages/dashboard/Panels";
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import ContentPasteGoOutlinedIcon from "@mui/icons-material/ContentPasteGoOutlined";
 import { AI_getEmployee } from "APIs/employee";
@@ -28,6 +27,8 @@ import EventIcon from '@mui/icons-material/Event';
 import ApprovalIcon from '@mui/icons-material/Approval';
 import BalanceIcon from '@mui/icons-material/Balance';
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from '@mui/material/Alert';
@@ -38,17 +39,17 @@ const MinDrawerWidth = 60;
 
 const GROUPS = [
   ["Overview", ["dashboard"]],
-  ["Work", ["project", "project-employee", "pms", "time_log_viewer", "interview"]],
-  ["People", ["emplyoee-details", "technical-employee-view", "roles", "departments", "notice"]],
-  ["Time and leave", ["attendance", "leave", "leave_request_details", "leave_calendar", "leave_balance", "excel_leave_balance"]],
+  ["Work", ["project", "project-employee", "pms", "time_log_viewer"]],
+  ["People", ["emplyoee-details", "technical-employee-view", "roles", "departments", "notice", "policies"]],
+  ["Time and leave", ["attendance", "timesheet", "leave", "leave_request_details", "leave_calendar", "leave_balance", "excel_leave_balance"]],
 ];
 
-// Anything not listed above still shows, under "More".
+// Anything not listed above still shows, under "More", with locked items at the very end.
 const groupMenu = (items) => {
   const listed = GROUPS.flatMap(([, ids]) => ids);
   return [
     ...GROUPS.map(([label, ids]) => [label, items.filter(({ id }) => ids.includes(id))]),
-    ["More", items.filter(({ id }) => !listed.includes(id))],
+    ["More", items.filter(({ id }) => !listed.includes(id)).sort((a, b) => Boolean(a.locked) - Boolean(b.locked))],
   ].filter(([, group]) => group.length > 0);
 };
 
@@ -59,14 +60,18 @@ const useStyles = makeStyles((theme) => ({
   },
   drawerPaper: {
     width: ({ open }) => (open ? MaxDrawerWidth : MinDrawerWidth),
+    border: 0,
+    borderRadius: "0 24px 24px 0",
+    background: "var(--gradient-sidebar)",
+    color: "rgb(var(--color-white))",
+    boxShadow: "none",
     transition: "all .5s ease-in-out",
     overflow: "hidden",
   },
   drawerMainContainer: {
     display: "flex",
     flexDirection: "column",
-    background: theme.palette.background.paper,
-    height: "100vh",
+    height: "100%",
   },
   drawerList: {
     marginTop: 60,
@@ -74,6 +79,9 @@ const useStyles = makeStyles((theme) => ({
   drawerListText: {
     "&>span": {
       whiteSpace: "nowrap",
+      // A long name ends in "…" instead of running over the panel's edge.
+      overflow: "hidden",
+      textOverflow: ({ open }) => (open ? "ellipsis" : "clip"),
     },
   },
   drawerIcon: {
@@ -88,13 +96,30 @@ const useStyles = makeStyles((theme) => ({
     "&::-webkit-scrollbar": {
       display: "none",
     },
+    "& .MuiListItemButton-root": {
+      margin: "0 6px",
+      paddingLeft: 12,
+      paddingRight: 12,
+      borderRadius: 12,
+      "& .MuiListItemIcon-root": { color: "inherit" },
+      "& .MuiIcon-root, & .MuiSvgIcon-root": { fill: "currentColor" },
+      "&:hover": { background: "rgb(var(--color-white) / 0.1)" },
+      "&.Mui-selected, &.Mui-selected:hover": {
+        background: "rgb(var(--color-white))",
+        color: "rgb(var(--color-sidebar))",
+        boxShadow: "0 4px 12px rgb(var(--color-black) / 0.3)",
+        "& .MuiTypography-root": { fontWeight: 600 },
+      },
+    },
   },
 }));
 
 function MainDrawer(props) {
   const { open: hoverOpen, handleMouseLeave, handleDrawerToggle } = props;
   const isWide = useMediaQuery((theme) => theme.breakpoints.up("lg"));
-  const open = isWide || hoverOpen;
+  // Phones and tablets: hidden until the header button opens it over the page.
+  const isCompact = useMediaQuery((theme) => theme.breakpoints.down("md"));
+  const open = isWide || isCompact || hoverOpen;
 
   const classes = useStyles({ open });
 
@@ -102,10 +127,6 @@ function MainDrawer(props) {
   const userData = useInstance(AI_getUserData);
   const [activeMenuItem, setActiveMenuItem] = useState("dashboard");
   const location = useLocation();
-
-  const user = userData?.data?.user;
-  const fullName =
-    [user?.employee?.first_name, user?.employee?.last_name].filter(Boolean).join(" ") || user?.username || "";
 
   const navigate = useNavigate();
   const [openSnackbar, setOpenSnackbar] = useState(false);
@@ -155,7 +176,7 @@ function MainDrawer(props) {
           // if user has access to settings tab show them
           if (userData.data.user.is_access_to_settings) {
             settings.children = settings?.children?.filter(
-              (child) => child.id !== "holidays"
+              (child) => child.id !== "holidays" && (child.id !== "party" || userData.data.user.is_admin_role)
             );
             newMenuItem.push(settings);
           }
@@ -196,7 +217,7 @@ function MainDrawer(props) {
           if(userData.data.user?.is_admin === true){
             newMenuItem.push({
               id: "notice",
-              title: "Admin Handover Dashboard",
+              title: "Handover Dashboard",
               type: "item",
               url: "/admin_handover_dashboard",
               icon: EventNoteIcon,
@@ -236,6 +257,11 @@ function MainDrawer(props) {
           }
           menu.children.map((menuData) => {
             let itemToPush = menuData;
+            // Only admins may start or close a vote.
+            if (menuData.id === "setting" && !userData.data.user.is_admin_role) {
+              menuData = { ...menuData, children: menuData.children?.filter(({ id }) => id !== "party") };
+              itemToPush = menuData;
+            }
             if (menuData.id === "setting" && (userData?.data?.user?.is_admin === true || userData?.data?.user?.role_name === "HR Manager" || userData?.data?.user?.role_name === "admin")) {
               itemToPush = {
                 ...menuData,
@@ -266,6 +292,14 @@ function MainDrawer(props) {
           });
         }
       });
+      if (userData.data.user.is_access_to_employee) {
+        newMenuItem.push({
+          id: "policies",
+          title: "Policy Library",
+          url: "/policies",
+          icon: MenuBookOutlinedIcon,
+        });
+      }
       setMenuItems(newMenuItem);
     }
   }, [userData]);
@@ -286,6 +320,7 @@ function MainDrawer(props) {
       setActiveMenuItem(currentMenuItem.id);
     }
   }, [location.pathname, menuItems]);
+  const closeCompact = () => isCompact && handleMouseLeave();
   const handleMenuItemClick = (menu) => {
     if(menu?.id === "notice" && userData?.data?.user?.employee?.notice_period_start_date){
       // console.log(menu)  
@@ -299,6 +334,7 @@ function MainDrawer(props) {
         setSnackbarSeverity("warning");
         setOpenSnackbar(true);
       } else if (projectId) {
+        closeCompact();
         navigate(`projects/${projectId}/detail`);
       } else if (projectId === null) {
         // navigate('/projects')
@@ -306,16 +342,17 @@ function MainDrawer(props) {
         setSnackbarSeverity("error");
         setOpenSnackbar(true);
       } else {
+        closeCompact();
         navigate('/projects')
       }
       setActiveMenuItem(menu.id);
     } else {
+      closeCompact();
       navigate(menu.url);
       setActiveMenuItem(menu.id);
     }
     localStorage.setItem("activeMenuItem", menu.id);
   };
-  const matchesXs = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [time, setTime] = useState(0);
   const status = localStorage.getItem('status');
 
@@ -402,39 +439,27 @@ function MainDrawer(props) {
     <div>
       {userData?.data?.user ? (
         <Drawer
-          className={classes.drawer}
-          variant="permanent"
+          className={isCompact ? undefined : classes.drawer}
+          variant={isCompact ? "temporary" : "permanent"}
           classes={{
             paper: classes.drawerPaper,
           }}
-          open={open}
+          open={isCompact ? hoverOpen : open}
+          onClose={handleMouseLeave}
+          // The theme's CSS variables are set on a parent element, not on body.
+          ModalProps={{ disablePortal: true }}
         >
           <div
             className={classes.drawerMainContainer}
-            onMouseLeave={!matchesXs && !isWide ? handleMouseLeave : () => { }}
-            onMouseEnter={!matchesXs && !isWide ? handleDrawerToggle : () => { }}
+            onMouseLeave={!isCompact && !isWide ? handleMouseLeave : () => { }}
+            onMouseEnter={!isCompact && !isWide ? handleDrawerToggle : () => { }}
           >
-            <div className="shrink-0 border-0 border-b border-solid border-border/60 pb-4 text-center">
-              <div className="h-14 bg-panel" />
-              <Initials
-                name={fullName}
-                className={`mx-auto rounded-full border-4 border-solid border-surface ${
-                  open ? "-mt-9 h-16 w-16 text-xl" : "-mt-5 h-9 w-9 text-xs"
-                }`}
-              />
-              {open && (
-                <>
-                  <p className="m-0 mt-2 truncate px-3 font-bold">{fullName}</p>
-                  <p className="m-0 truncate px-3 text-sm text-muted">{userData.data.user.email}</p>
-                </>
-              )}
-            </div>
             <List className={classes.navBarDesign} component="nav">
               <React.Fragment>
                 {groupMenu(menuItems).map(([label, group]) => (
                   <React.Fragment key={label}>
                     {open && (
-                      <p className="m-0 px-4 pb-1 pt-4 text-xs font-semibold text-muted">{label}</p>
+                      <p className="m-0 px-4 pb-1 pt-4 text-xs font-semibold text-[rgb(var(--color-sidebar-label))]">{label}</p>
                     )}
                     {group.map((menu) => (
                   <>
@@ -451,24 +476,6 @@ function MainDrawer(props) {
                     >
                       <ListItemIcon className={classes.drawerIcon}>
                         <Icon
-                          style={{
-                            color:
-                              menu.id === activeMenuItem ||
-                                (!open &&
-                                  menu?.children
-                                    ?.map((a) => a.id)
-                                    .includes(activeMenuItem))
-                                ? "rgb(var(--color-link))"
-                                : "rgb(var(--color-text))",
-                            fill:
-                              menu.id === activeMenuItem ||
-                                (!open &&
-                                  menu?.children
-                                    ?.map((a) => a.id)
-                                    .includes(activeMenuItem))
-                                ? "rgb(var(--color-link))"
-                                : "rgb(var(--color-text))",
-                          }}
                           component={
                             menu.icon.type ? menu.icon.type : menu.icon
                           }
@@ -477,6 +484,9 @@ function MainDrawer(props) {
                       <ListItemText className={classes.drawerListText}>
                         {menu.title}
                       </ListItemText>
+                      {menu.locked && open && (
+                        <LockOutlinedIcon fontSize="small" className="opacity-60" titleAccess="Coming soon" />
+                      )}
                     </ListItemButton>
                     {menu?.children?.length > 0 && open && (
                       <List component="div" disablePadding>
@@ -486,20 +496,10 @@ function MainDrawer(props) {
                               onClick={() => handleMenuItemClick(menu)}
                               key={menu.id}
                               selected={menu.id === activeMenuItem}
-                              sx={{ pl: 4 }}
+                              style={{ paddingLeft: 28 }}
                             >
                               <ListItemIcon className={classes.drawerIcon}>
                                 <Icon
-                                  style={{
-                                    color:
-                                      menu.id === activeMenuItem
-                                        ? "rgb(var(--color-link))"
-                                        : "rgb(var(--color-text))",
-                                    fill:
-                                      menu.id === activeMenuItem
-                                        ? "rgb(var(--color-link))"
-                                        : "rgb(var(--color-text))",
-                                  }}
                                   component={
                                     menu.icon.type ? menu.icon.type : menu.icon
                                   }
@@ -523,7 +523,7 @@ function MainDrawer(props) {
           <>
             <Snackbar
               open={openSnackbar}
-              autoHideDuration={4000}
+              autoHideDuration={2000} disableWindowBlurListener
               onClose={handleSnackbarClose}
               anchorOrigin={{ vertical: "top", horizontal: "right" }} // Positioned at bottom-right
             >
@@ -540,7 +540,7 @@ function MainDrawer(props) {
                 sx={{
                   width: "100%",
                   backgroundColor: "rgb(var(--color-primary))",
-                  color: "white",
+                  color: "rgb(var(--color-on-primary))",
                 }}
                 variant="filled"
               >

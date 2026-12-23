@@ -32,7 +32,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -107,7 +107,7 @@ const useStyle = makeStyles((theme) => ({
   },
   customCalendarExtra: {
     "& .Calendar__day.-weekend": {
-      color: "#000000 !important",
+      color: "rgb(var(--color-text)) !important",
     },
   },
   AbsenteesRow:{

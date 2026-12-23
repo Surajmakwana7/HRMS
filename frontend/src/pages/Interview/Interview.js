@@ -49,6 +49,7 @@ const ConfirmDeleteDialog = Loadable(
 const useStyle = makeStyles((theme) => ({
   hrDeleteBtn: {
     display: "flex",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: "10px",
     textAlign: "right",
@@ -737,8 +738,8 @@ const Interview = (props) => {
           <Button
             variant="contained"
             style={{
-              backgroundColor: "green",
-              color: "white",
+              backgroundColor: "rgb(var(--color-tone-green))",
+              color: "rgb(var(--color-surface))",
               marginLeft: "15px",
             }}
             onClick={handleOpen}
@@ -817,9 +818,9 @@ const Interview = (props) => {
                 padding: "8px 16px",
                 fontSize: "16px",
                 borderRadius: "4px",
-                backgroundColor: "#28a745",
-                color: "#fff",
-                border: "1px solid #28a745",
+                backgroundColor: "rgb(var(--color-tone-green))",
+                color: "rgb(var(--color-surface))",
+                border: "1px solid rgb(var(--color-tone-green))",
                 cursor: "pointer",
                 marginBottom: "8px",
                 display: "inline-block",
@@ -842,7 +843,7 @@ const Interview = (props) => {
                       style={{
                         position: "relative",
                         bottom: "4px",
-                        color: "red",
+                        color: "rgb(var(--color-tone-red))",
                         cursor: "pointer",
                         fontSize: "18px",
                       }}
@@ -1205,7 +1206,7 @@ const Interview = (props) => {
           </Button>
           <Button
             disabled={createData?.loading}
-            style={{ backgroundColor: "rgb(var(--color-primary))", color: "white" }}
+            style={{ backgroundColor: "rgb(var(--color-primary))", color: "rgb(var(--color-on-primary))" }}
             onClick={handleSubmit}
             color="primary"
           >

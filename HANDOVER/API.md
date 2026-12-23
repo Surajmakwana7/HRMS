@@ -1,9 +1,9 @@
-# SURHRMS API reference
+# eHR API reference
 
 Base URL: `http://localhost:8008/api` (LAN: `http://192.168.1.179:8008/api`).
 
 Every path below is relative to that base. Import
-`postman/SURHRMS.postman_collection.json` to call them.
+`postman/eHR.postman_collection.json` to call them.
 
 ## Before anything else
 
@@ -44,7 +44,7 @@ Every path below is relative to that base. Import
 | `GET` | `/find-employee-from-easy-time-id/{pk}` | Looks an employee up by their biometric device id (`easy_time_id`). Used to map punch rows to people. |
 | `GET` | `/celebration` | Birthdays and joining anniversaries inside the next week.  Compared on month/day so the year of birth or joining is irrelevant. |
 | `POST` | `/add-slack-id` | Stores the Slack member id for an employee. Body: `{employee_id, slack_id}`. |
-| `POST` | `/technical-employee-view` | Employees grouped for the technical view; filters by department ids. |
+| `POST` | `/technical-employee-view` | Who is working on what right now. The screen reads `data.employee`. |
 | `GET` | `/project-access-employee` | Employees whose role carries project access — the picker used when adding people to a project. Returns them under `employee_list`. |
 | `POST` | `/send-notification-to-employee` | Create in-app notifications, and push them where a subscription exists.  Push delivery is best-effort: a dead endpoint is removed rather than failing the request, because the in-app notification has already landed. |
 
@@ -75,7 +75,7 @@ Every path below is relative to that base. Import
 | `GET` | `/userlist` | List endpoint honouring `q`, `order_by`, `sort_by`, `page`, `limit`.  `search_fields` is a list of ORM lookups OR-ed together for `q`. `sort_fields` whitelists what `order_by` may name; anything else falls back to `default_ordering`, so a stray value from the UI cannot 500 the request. |
 | `POST` | `/user` | Create a login, and the employee record behind it.  The two are made together because every screen reaches the employee through `user.employee`; a user without one renders a blank profile. |
 | `DELETE GET PUT` | `/user/{pk}` | GET, PUT or soft-DELETE a login account (as opposed to the employee record it points at). |
-| `PUT` | `/user-flag-manage/{pk}` | Toggles a single boolean on the user; the client sends {flag, value}. |
+| `PUT` | `/user-flag-manage/{pk}` | Change account flags. `pk` is the **employee** id: every caller is an employee screen. A login with no employee record is matched by its own id. |
 | `POST` | `/user-join/` | A new joiner setting their own password from an invite token. |
 | `PUT` | `/submit-form` | Mark the new-joiner form complete, which unlocks the rest of the app. |
 | `POST` | `/invite` | Issue a join token for an employee.  Delivery is a deployment concern, so the token is returned and logged rather than emailed. |
@@ -118,7 +118,7 @@ Every path below is relative to that base. Import
 | `DELETE POST PUT` | `/leave` | `/leave` carries create, update and delete; the id travels in the body. |
 | `GET` | `/leave/{pk}/` | `/leave/{id}/` — id is the employee, or 0/absent for everyone. |
 | `GET` | `/leave-request-details/` | Same list, used by the approver screen; acknowledgement state matters there so unacknowledged requests come first. |
-| `GET` | `/pending-leave-request` | `/leave/{id}/` — id is the employee, or 0/absent for everyone. |
+| `GET` | `/pending-leave-request` | Routes without an employee id: everyone's leave for people with employee access, otherwise only the caller's own. |
 | `PUT` | `/update-leave-status/{pk}` | Approve or reject a request, and stamp each day's approved type.  The client sends the whole `leave` array back with `approved_leave_type` already decided per day, so those values are trusted and written through. |
 | `PUT` | `/acknowledge-leave/{pk}` | Marks a leave request as seen by the approver without deciding it yet. |
 | `GET` | `/leave-dates/{pk}` | The per-day breakdown of a leave request (full day / half day). |
@@ -136,7 +136,7 @@ Every path below is relative to that base. Import
 | `GET` | `/get-holidays` | The declared holiday calendar. Returned twice in the body — as `data` and as `data.holidays` — because two screens read it differently. |
 | `GET` | `/leave-calendar` | Month view: approved leave per day, who is on notice, whose birthday.  `LeaveCalendar.js` indexes `data.leavesByDate[dateStr]` and iterates `data.noticePeriod` without guarding either, so both keys are always present. |
 | `POST` | `/holidays` | Declares a holiday. Body: `{name, date}`. HR only. |
-| `DELETE PUT` | `/holidays/{pk}` | PUT renames or moves a holiday; DELETE soft-deletes it. Note AskHR answers from this calendar, so an edit here changes what the assistant tells people. |
+| `PUT` | `/holidays/{pk}` | PUT renames or moves a holiday; DELETE soft-deletes it. Note AskHR answers from this calendar, so an edit here changes what the assistant tells people. |
 
 ## Attendance
 
@@ -149,7 +149,7 @@ Every path below is relative to that base. Import
 | `POST` | `/employee-attendance-data` | One employee's totals over a range. |
 | `POST` | `/all-employee-attendance-data` | Everyone's totals for a single day. |
 | `POST` | `/monthly-attendance-report` | Per-employee totals for a month, for the export. |
-| `GET` | `/live-attendance` | Who is currently punched in, and what they are working on. |
+| `GET` | `/live-attendance` | Today, person by person: who is in, who has left and how many are absent. |
 | `GET` | `/absentees` | Today's absences, plus the next working day's.  The dashboard shows "Tomorrow's absentees", skipping the weekend, so the next day is computed the same way the UI labels it.  Scoped: the widget has no permission check of its own and simply hides on an empty payload, so an employee without people access gets nothing rather than the whole company's absence list. |
 | `POST` | `/employee-forgot-punch` | Add a punch the employee missed, at the hour and minute they give. |
 | `POST` | `/send-forgot-puch-mail` | Notify the employee that a punch is missing. |
@@ -170,7 +170,7 @@ Every path below is relative to that base. Import
 | `POST` | `/upload-logo` | Project logo upload. **multipart/form-data** (fields: `logo`). Sent with `Authorization: Bearer <token>`, unlike every other call. |
 | `POST` | `/upload-logo/` | `ProjectAddandEditPopup` reads `data.logoUrl` off the response. **multipart/form-data** (fields: `logo`). Sent with `Authorization: Bearer <token>`, unlike every other call. |
 | `POST` | `/uploadCV` | `InterviewAddAndUpdate` reads `logoUrl` and splits `cv_location` on "/", so the stored path must keep its folder prefix. **multipart/form-data** (fields: `document`). Sent with `Authorization: Bearer <token>`, unlike every other call. |
-| `POST` | `/document-upload/{document_type}/{pk}` | `pk` here is the **user** id, not the employee id — `Document.js` falls back to `user.id` when no employee is in context. **multipart/form-data** (fields: `document`, `document_name`). Sent with `Authorization: Bearer <token>`, unlike every other call. |
+| `POST` | `/document-upload/{document_type}/{pk}` | `pk` is the employee id, as on `/document/{id}`. **multipart/form-data** (fields: `document`, `document_name`). Sent with `Authorization: Bearer <token>`, unlike every other call. |
 | `DELETE POST` | `/project-employee` | Adding people to a project arrives as a batch.  The dialog posts `{project_id, project_employee: [{employee_id, role, notes}, ...]}` — one row per person — rather than a flat record. |
 | `GET` | `/project-employee/` | List endpoint honouring `q`, `order_by`, `sort_by`, `page`, `limit`.  `search_fields` is a list of ORM lookups OR-ed together for `q`. `sort_fields` whitelists what `order_by` may name; anything else falls back to `default_ordering`, so a stray value from the UI cannot 500 the request. |
 | `DELETE GET PUT` | `/project-employee/{pk}` | One project membership row — GET, PUT (change role) or DELETE (remove from project). |
@@ -342,18 +342,18 @@ Every path below is relative to that base. Import
 
 | Method | Path | What it does |
 |---|---|---|
-| `POST` | `/party` | Creates a party poll with its options. Body: `{title, items: [..]}`. |
+| `POST` | `/party` | Creates a party poll with its options. Admins only. Body: `{title, items: [..]}`. |
 | `GET` | `/find-party` | The party currently taking orders, if any. |
 | `GET` | `/get-party` | The open party, for both the voting popup and the results screen.  `data` holds one entry per menu item, each carrying the people who chose it (`employees`) and, so the results table can show who has not voted yet, `pending_Employees` with its odd capital E.  The voting popup renders `data.slice(0, -1)`, so the list ends with a sentinel it can drop; the results table maps the whole list, which is why that trailing entry shows there as a blank row. |
 | `POST` | `/response-party` | Casts a vote. Body: `{party_id, item_id}`. |
-| `POST` | `/close-party` | Closes voting and freezes the result. |
+| `POST` | `/close-party` | Closes voting and freezes the result. Admins only. |
 | `GET` | `/show-employee_list` | The employee list the party dialog renders. |
 
 ## Inventory
 
 | Method | Path | What it does |
 |---|---|---|
-| `DELETE POST` | `/assets` | Create an asset, or retire one by id from the body.  Assigning on create keeps `status` in step, so an asset is never both "in stock" and held by someone. |
+| `DELETE POST` | `/assets` | Create an asset, or retire the ticked rows. |
 | `GET` | `/assets/` | List endpoint honouring `q`, `order_by`, `sort_by`, `page`, `limit`.  `search_fields` is a list of ORM lookups OR-ed together for `q`. `sort_fields` whitelists what `order_by` may name; anything else falls back to `default_ordering`, so a stray value from the UI cannot 500 the request. |
 | `DELETE GET PUT` | `/assets/{pk}` | One asset — GET, PUT or DELETE. |
 | `POST` | `/assign-asset` | Hands an asset to an employee. Body: `{id, employee_id}`. |
@@ -376,4 +376,4 @@ Every path below is relative to that base. Import
 
 | Method | Path | What it does |
 |---|---|---|
-| `DELETE GET` | `/user-logs/` | The audit trail. Rows come back under `all_activities` as well as `rows`. |
+| `DELETE GET` | `/user-logs/` | The audit trail. Rows come back under `all_actionLog` as well as `rows`; DELETE takes `ids` or `before`. |

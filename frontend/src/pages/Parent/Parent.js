@@ -1,3 +1,4 @@
+import { ConfirmIcon } from "components/common-component/ConfirmLayout";
 import React, { useEffect, useState } from "react";
 import {
   TextField,
@@ -425,15 +426,15 @@ const AssetManagement = () => {
   const getStatusBackgroundColor = (status) => {
     switch (status) {
       case "inuse":
-        return "lightgreen";
+        return "rgb(var(--color-tone-green-soft))";
       case "instock":
-        return "#FCCA85";
+        return "rgb(var(--color-tone-orange-soft))";
       case "archived":
-        return "#FCCA85";
+        return "rgb(var(--color-tone-orange-soft))";
       case "destroyed":
-        return "grey";
+        return "rgb(var(--color-border))";
       default:
-        return "white";
+        return "rgb(var(--color-surface))";
     }
   };
   const [showStockSelection, setShowStockSelection] = useState(false);
@@ -772,20 +773,20 @@ const AssetManagement = () => {
                 <span style={{ marginLeft: "10px", fontWeight: "bold" ,marginRight:"4px" }}>
                   Employee Name: 
                 </span>
-                <span style={{ fontStyle: "italic", color: "gray" }}>
+                <span style={{ fontStyle: "italic", color: "rgb(var(--color-muted))" }}>
                   {asset?.employee?.first_name || "Not available"}{" "}
                   {asset?.employee?.last_name}
                 </span>
                 <span style={{ marginLeft: "10px", fontWeight: "bold" ,marginRight:"4px" }}>
                   Mac address:
                 </span>
-                <span style={{ fontStyle: "italic", color: "gray" }}>
+                <span style={{ fontStyle: "italic", color: "rgb(var(--color-muted))" }}>
                   {asset?.mac_address || "Not available"}
                 </span>
                 <span style={{ marginLeft: "10px", fontWeight: "bold" ,marginRight:"4px"}}>
                   I.P. address:
                 </span>
-                <span style={{ fontStyle: "italic", color: "gray" }}>
+                <span style={{ fontStyle: "italic", color: "rgb(var(--color-muted))" }}>
                   {asset?.ip_address || "Not available"}
                 </span>
                 <span style={{ fontWeight: "bold", marginLeft: "10px" }}>
@@ -794,6 +795,7 @@ const AssetManagement = () => {
                 </span>{" "}
                 <span
                   style={{
+                    color: "rgb(var(--color-text))",
                     backgroundColor: getStatusBackgroundColor(asset?.status),
                     borderRadius: "4px",
                     fontWeight: "bold",
@@ -808,6 +810,7 @@ const AssetManagement = () => {
                       style={{
                         paddingLeft:"5px",
                         paddingRight:"5px",
+                        color: "rgb(var(--color-text))",
                         backgroundColor: getStatusBackgroundColor("inuse"),
                         paddingTop: "3px",
                         paddingBottom: "3px",
@@ -822,13 +825,13 @@ const AssetManagement = () => {
                 <span style={{ marginLeft: "10px", fontWeight: "bold" ,marginRight:"4px"}}>
                   Created date:
                 </span>
-                <span style={{ fontStyle: "italic", color: "gray" }}>
+                <span style={{ fontStyle: "italic", color: "rgb(var(--color-muted))" }}>
                   {formatDate(asset?.createdAt) || "Not available"}
                 </span>
                 <span style={{ marginLeft: "10px", fontWeight: "bold" ,marginRight:"4px"}}>
                   Assigned date:
                 </span>
-                <span style={{ fontStyle: "italic", color: "gray" }}>
+                <span style={{ fontStyle: "italic", color: "rgb(var(--color-muted))" }}>
                   {formatDate(asset?.assign_date_to_emp) || "Not available"}
                 </span>
               </Typography>
@@ -843,7 +846,7 @@ const AssetManagement = () => {
                 <IconButton
                 onClick={() => handleDeleteAssetClick(index, asset)}>
                   <DeleteIcon 
-                  style={{color:"#FF5555"}}
+                  style={{color:"rgb(var(--color-danger))"}}
                   />
                 </IconButton>
               </Tooltip>
@@ -869,6 +872,7 @@ const AssetManagement = () => {
 
                       <span
                         style={{
+                          color: "rgb(var(--color-text))",
                           backgroundColor: getStatusBackgroundColor(
                             asset?.status || "inuse"
                           ),
@@ -911,7 +915,7 @@ const AssetManagement = () => {
                               handleDeleteChildClick(index, childIndex, child)
                             }
                           >
-                            <RemoveCircleIcon style={{ color: "red" }} />
+                            <RemoveCircleIcon style={{ color: "rgb(var(--color-tone-red))" }} />
                           </IconButton>
                         </Tooltip>
                     </ListItem>
@@ -1082,7 +1086,7 @@ const AssetManagement = () => {
         <DialogTitle>Add Child Asset</DialogTitle>
         <DialogContent>
           {alertMessage && (
-            <div style={{ color: "green", marginBottom: "10px" }}>
+            <div style={{ color: "rgb(var(--color-tone-green))", marginBottom: "10px" }}>
               {alertMessage}
             </div>
           )}
@@ -1109,13 +1113,13 @@ const AssetManagement = () => {
                 <li {...props}>
                   <span>
                     <strong>Asset name:</strong>{" "}
-                    <span style={{ color: "grey" }}>{option?.title}</span>,{" "}
+                    <span style={{ color: "rgb(var(--color-muted))" }}>{option?.title}</span>,{" "}
                     <strong>Brand:</strong>{" "}
-                    <span style={{ color: "grey" }}>
+                    <span style={{ color: "rgb(var(--color-muted))" }}>
                       {option?.brand || "Not available!"}
                     </span>
                     , <strong>S.N.:</strong>{" "}
-                    <span style={{ color: "grey" }}>
+                    <span style={{ color: "rgb(var(--color-muted))" }}>
                       {option.serial_number && option.serial_number === "null"
                         ? "Not available!"
                         : option?.serial_number}
@@ -1151,21 +1155,11 @@ const AssetManagement = () => {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={openDeleteDialog} onClose={handleCloseDeleteDialog}>
-        <DialogTitle>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Are you sure you want to delete this{" "}
-            {deleteTarget.type === "parent" ? "asset" : "child asset"}?
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
-          <Button onClick={handleConfirmDelete} color="error">
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ConfirmDeleteDialog
+        openStatus={openDeleteDialog}
+        confirmAction={(status) => (status ? handleConfirmDelete() : handleCloseDeleteDialog())}
+        confirmText={`Are you sure you want to delete this ${deleteTarget.type === "parent" ? "asset" : "child asset"}?`}
+      />
       <ConfirmDeleteDialog
         openStatus={parentDialougOpenStatus}
         confirmAction={(status) => {
@@ -1175,7 +1169,7 @@ const AssetManagement = () => {
         headingText="Delete Parent Asset"
       />
       <ConfirmDeleteDialog
-      icon={<RemoveCircleIcon style={{height:"100px",width:"100px",color:"red",border:"2px solid white",borderRadius:"50%",backgroundColor:"white"}}/>}
+      icon={<ConfirmIcon icon={RemoveCircleIcon} tone="red" />}
         childStatus={true}
         btnLable={"Remove"}
         onStatusChange={handleStatusChange}
@@ -1186,7 +1180,7 @@ const AssetManagement = () => {
         confirmText="Are you sure you want to remove this child asset ? "
         headingText="Remove Child Asset"
       />
-      <ToastContainer />
+      <ToastContainer autoClose={2000} />
     </Box>
   );
 };

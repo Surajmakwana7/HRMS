@@ -134,3 +134,7 @@ export function getElapsedFormattedTime() {
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   }
+
+/** The API sends `employee_name`; some older responses nest the employee instead. */
+export const assigneeName = (assignment) =>
+  assignment?.employee?.first_name || assignment?.employee_name || "";

@@ -57,7 +57,7 @@ const useStyle = makeStyles((theme) => ({
   },
   maritalStatus: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -139,7 +139,7 @@ const NomineeForm = ({
     if (actionType === "first" && !getSingleNominee.length) {
       AI_getNomineeList.call({
         urlParams: {
-          id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
         },
       });
     }
@@ -175,7 +175,7 @@ const NomineeForm = ({
             present_address: values.present_address,
             marital_status: values.marital_status,
             mobile_number: values.mobile_number,
-            employee_id: !employeeid ? getUserData?.data?.user?.id : employeeid,
+            employee_id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,
             aadhar_card_number: values.aadhar_card_number,
           },
         });

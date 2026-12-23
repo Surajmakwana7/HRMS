@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from "react";
 import Chart from "chart.js/auto";
+import { alpha, useTheme } from "@mui/material/styles";
+import { TONES } from "themes/colors";
 
 const EmployeeChart = ({ data }) => {
+  const theme = useTheme();
   const chartRef = useRef(null);
 
   useEffect(() => {
@@ -13,7 +16,7 @@ const EmployeeChart = ({ data }) => {
     const employeeNames = data.map((employee) => employee.full_name);
     const hoursWorked = data.map((employee) => employee.totalminutes); // Convert minutes to hours
     const backgroundColor = hoursWorked.map((minutes) =>
-      minutes < 540 ? "rgba(255, 0, 0, 0.2)" : "rgba(75, 192, 192, 0.2)"
+      minutes < 540 ? alpha(TONES.red.text, 0.2) : alpha(TONES.green.text, 0.2)
     );
 
     // Chart data
@@ -83,9 +86,13 @@ const EmployeeChart = ({ data }) => {
       chartRef.current.chart.destroy();
     }
 
+    // A canvas cannot read CSS variables, so hand it the theme colours.
+    Chart.defaults.color = theme.palette.text.secondary;
+    Chart.defaults.borderColor = alpha(theme.palette.text.secondary, 0.3);
+
     // Create the new chart
     chartRef.current.chart = new Chart(ctx, chartConfig);
-  }, [data]); // Include data as a dependency to re-render the chart when data changes
+  }, [data, theme]); // Include data as a dependency to re-render the chart when data changes
 
   return (
     <div>

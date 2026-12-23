@@ -39,7 +39,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },

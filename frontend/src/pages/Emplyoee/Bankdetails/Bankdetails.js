@@ -28,7 +28,7 @@ import ConfirmEditDialog from "components/common-component/ConfirmEditDialog";
 const useStyle = makeStyles((theme) => ({
   mainContainer: {
     display: "grid",
-    background: "#fff",
+    background: "rgb(var(--color-surface))",
     padding: "10px",
     borderRadius: "10px",
     margin: "auto",
@@ -116,9 +116,10 @@ export default function BankDetails({
 
   // // get data from api
   useLayoutEffect(() => {
+    if (!employeeid && !getUserData?.data?.user?.employee_id) return;
     AI_getBankDetailsList.call({
       urlParams: {
-        id: employeeid ? employeeid : getUserData?.data?.user?.id,
+        id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
       },
     });
   }, [getUserData, employeeid]);
@@ -155,7 +156,7 @@ export default function BankDetails({
     } else {
       AI_addBankDetails.call({
         params: {
-          employee_id: !employeeid ? getUserData?.data?.user?.id : employeeid,
+          employee_id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,
           ...values,
         },
       });
@@ -189,8 +190,8 @@ export default function BankDetails({
   });
   useAIEventHandler(AI_updateBankDetails, {
     onSuccess: (data) => {
-      if (data.data.bank_details) {
-        setBankDetails(data.data.bank_details);
+      if (data.data.bankdetail) {
+        setBankDetails(data.data.bankdetail);
         handleNext();
       }
     },

@@ -16,18 +16,17 @@ import moment from "moment";
 
 const useStyle = makeStyles((theme) => ({
   leaveBalanceRowContainer: {
-    margin: "8px 0px",
-    padding: "8px 16px",
+    // Fixed columns, so the heading always sits above its values.
     display: "grid",
-    gridTemplateColumns: "0.5fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1fr 0.5fr",
+    gridTemplateColumns: "32px 150px repeat(4, 160px) 80px 110px 170px 130px",
+    columnGap: 16,
     alignItems: "center",
-    justifyContent: "flex-start",
-    "& > div": {
-      display: "grid",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      marginRight: "12px",
-    },
+    width: "max-content",
+    minWidth: "100%",
+    minHeight: 56,
+    padding: "10px 20px",
+    borderBottom: "1px solid rgb(var(--color-border))",
+    borderLeft: "4px solid transparent",
   },
   leaveBalanceRowInput: {
     "& > div": {
@@ -48,18 +47,30 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   addLeaveBalanceRowContainer: {
-    margin: "16px 0px",
+    padding: "12px 20px",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    "& > div": {
-      display: "flex",
-      // justifyContent: "space-between",
-      alignItems: "center",
-      background: "#EDEDED",
-    },
   },
 }));
+
+const HEADINGS = [
+  "Sr.",
+  "Name",
+  "Previous Leave Balance",
+  "Paid Leave (+)",
+  "Leave Taken (-)",
+  "Extra Days (+)",
+  "Paid Days",
+  "Leave Balance",
+  "Comment",
+];
+
+// A row that does not match the uploaded verification file.
+const MISMATCH = {
+  background: "rgb(var(--color-tone-red-soft))",
+  borderLeftColor: "rgb(var(--color-tone-red))",
+};
 
 const LeaveBalanceRow = forwardRef(
   (
@@ -187,153 +198,24 @@ const LeaveBalanceRow = forwardRef(
     }));
     if (type == "heading") {
       return (
-        <Grid
-          container
-          // className={classes.leaveBalanceHeadingRow}
-          className={classes.leaveBalanceRowContainer}
-          id="LeaveBalanceHeadingRow"
-        >
-          <Grid item xs={0.5}>
+        <div className={classes.leaveBalanceRowContainer} id="LeaveBalanceHeadingRow">
+          {HEADINGS.map((heading) => (
             <Typography
-              style={{
-                width: "4rem",
-              }}
+              key={heading}
+              sx={{ fontSize: "0.8125rem", fontWeight: 600, color: "common.white" }}
             >
-              Sr.
+              {heading}
             </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={2}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "14rem",
-              }}
-            >
-              Name
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1.5}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Previous Leave Balance
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1.5}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Paid Leave (+)
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1.5}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Leave Taken (-)
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1.5}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Extra Days (+)
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1.5}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Paid Days
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Leave Balance
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={1}
-            style={{
-              justifyContent: "start",
-            }}
-          >
-            <Typography
-              style={{
-                width: "10rem",
-              }}
-            >
-              Comment
-            </Typography>
-          </Grid>
-          <Grid item xs={1.5}></Grid>
-        </Grid>
+          ))}
+        </div>
       );
     } else if (type == "edit") {
       return (
-        <Grid
-          container
+        <div
           className={classes.leaveBalanceRowContainer}
-          style={{
-            backgroundColor:
+          style={
               (data.comment !== "" && data.is_edited) || !data.first_update
-                ? "#FF9536"
+                ? { borderLeftColor: "rgb(var(--color-tone-orange))" }
                 : excelData.length > 0 &&
                   excelData.some((row) => {
                     const employeeMatch =
@@ -361,18 +243,15 @@ const LeaveBalanceRow = forwardRef(
 
                     return leaveMismatch || balanceMismatch;
                   })
-                ? "rgb(251, 175, 175)"
-                : index % 2 === 0
-                ? "#EEEEEE"
-                : "transparent",
-          }}
+                ? MISMATCH
+                : undefined
+          }
         >
-          <Grid item xs={0.5}>
+          <Grid item>
             <Typography>{index + 1}</Typography>
           </Grid>
           <Grid
             item
-            xs={2}
             style={{
               justifyContent: "start",
               width: "10rem",
@@ -390,7 +269,7 @@ const LeaveBalanceRow = forwardRef(
               {data.employee.first_name} {data.employee.last_name}
             </Typography>
           </Grid>
-          <Grid item xs={1.5} className={classes.leaveBalanceRowInput}>
+          <Grid item className={classes.leaveBalanceRowInput}>
             <CommonTexField
               name="prev_leave_balance"
               type="text"
@@ -414,7 +293,7 @@ const LeaveBalanceRow = forwardRef(
               }}
             />
           </Grid>
-          <Grid item xs={1.5} className={classes.leaveBalanceRowInput}>
+          <Grid item className={classes.leaveBalanceRowInput}>
             <CommonTexField
               name="paid_leave"
               type="text"
@@ -436,7 +315,7 @@ const LeaveBalanceRow = forwardRef(
               }}
             />
           </Grid>
-          <Grid item xs={1.5} className={classes.leaveBalanceRowInput}>
+          <Grid item className={classes.leaveBalanceRowInput}>
             <CommonTexField
               name="leave_taken"
               type="text"
@@ -460,7 +339,7 @@ const LeaveBalanceRow = forwardRef(
               }}
             />
           </Grid>
-          <Grid item xs={1.5} className={classes.leaveBalanceRowInput}>
+          <Grid item className={classes.leaveBalanceRowInput}>
             <CommonTexField
               name="extra_days"
               type="text"
@@ -488,12 +367,10 @@ const LeaveBalanceRow = forwardRef(
             style={{
               display: "grid",
               alignItems: "center",
-              justifyContent: "center",
-              marginLeft: "2rem",
-              color: flagVal ? "green" : "red",
+              justifyContent: "start",
+              color: flagVal ? "rgb(var(--color-tone-green))" : "rgb(var(--color-tone-red))",
             }}
             item
-            xs={1.5}
             className={classes.leaveBalanceRowInput}
           >
             <Typography>{data?.paid_days}</Typography>
@@ -502,16 +379,12 @@ const LeaveBalanceRow = forwardRef(
             style={{
               display: "grid",
               alignItems: "center",
-              justifyContent: "center",
-              marginLeft: "2rem",
+              justifyContent: "start",
+              fontWeight: 600,
             }}
             item
-            xs={1}
           >
             <Typography
-              style={{
-                marginLeft: "2rem",
-              }}
             >
               {data.leave_balance}
             </Typography>
@@ -522,11 +395,9 @@ const LeaveBalanceRow = forwardRef(
               flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              marginLeft: "2rem",
               width: "10rem", // Fixed width to prevent shifting
             }}
             item
-            xs={2}
           >
             {editMode ? (
               <div
@@ -560,26 +431,26 @@ const LeaveBalanceRow = forwardRef(
                     resize: "vertical",
                     padding: "0.5rem",
                     borderRadius: "4px",
-                    border: "1px solid #ccc",
+                    border: "1px solid rgb(var(--color-border))",
                     fontSize: "14px",
+                    fontFamily: "inherit",
+                    background: "rgb(var(--color-surface))",
+                    color: "rgb(var(--color-text))",
                   }}
                 ></textarea>
               </div>
             ) : (
               <Typography
-                style={{
-                  marginLeft: "2rem",
-                }}
               >
                 {data.comment ?? "-"}
               </Typography>
             )}
           </Grid>
 
-          <Grid item xs={1}>
+          <Grid item>
             <Typography>{data.edited ? "Unsaved Changes" : ""}</Typography>
           </Grid>
-        </Grid>
+        </div>
       );
     } else if (type == "submit" && editMode) {
       // =============================================================
@@ -601,7 +472,7 @@ const LeaveBalanceRow = forwardRef(
             loading={updateLoading}
             onClick={() => handleOpenConfirmDailog()}
             style={{
-              marginRight: "2rem",
+              marginRight: "4rem", // clears the round chat button
             }}
           >
             All Reports Submit

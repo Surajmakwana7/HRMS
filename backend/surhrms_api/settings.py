@@ -2,13 +2,19 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 DEBUG = os.getenv("DEBUG", "1") == "1"
+SECRET_KEY = os.getenv("SECRET_KEY") or ("dev-only-change-me" if DEBUG else "")
+if not SECRET_KEY:
+    # Login tokens are signed with it, so a known key lets anyone log in as admin.
+    raise ImproperlyConfigured("Set SECRET_KEY to a long random value, or DEBUG=1 for local work.")
+# nginx passes on whether the visitor came over https, for links to uploaded files.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
 
 INSTALLED_APPS = [
@@ -47,6 +53,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.activity.ActivityLogMiddleware",
 ]
 
 ROOT_URLCONF = "surhrms_api.urls"

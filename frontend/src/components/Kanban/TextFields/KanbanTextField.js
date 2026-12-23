@@ -20,7 +20,7 @@ const useStyle = makeStyles((theme) => ({
       "&>div": {
         "&>p": {
           marginLeft: "0px",
-          color: "#FF0000",
+          color: "rgb(var(--color-tone-red))",
         },
         "&>div": {
           "&>fieldset": {
@@ -29,15 +29,15 @@ const useStyle = makeStyles((theme) => ({
           "&>input": {
             fontSize: "12.25px",
             fontWeight: "100",
-            color: "black",
+            color: "rgb(var(--color-text))",
             "&:focus": {
-              background: "white",
+              background: "rgb(var(--color-surface))",
             },
           },
           "&>textarea": {
             fontSize: "22px",
             fontWeight: "600",
-            color: "black",
+            color: "rgb(var(--color-text))",
             wordBreak:"break-all"
             // "&:focus": {
             //   background: "white",
@@ -90,7 +90,7 @@ const KanbanTextField = forwardRef(({
           <p style={{ fontSize: "15px" }}>
             {label}{" "}
             {required && (
-              <span style={{ color: "red", marginLeft: "5px" }}>*</span>
+              <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "5px" }}>*</span>
             )}
           </p>
         </CommonToolTip>

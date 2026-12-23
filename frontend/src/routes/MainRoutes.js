@@ -20,6 +20,7 @@ const KnowledgeTransfer = Loadable(
   lazy(() => import("pages/KnowledgeTransfer/KnowledgeTransfer"))
 );
 const Timesheet = Loadable(lazy(() => import("pages/Timesheet/Timesheet")));
+const PolicyLibrary = Loadable(lazy(() => import("pages/PolicyLibrary/PolicyLibrary")));
 const SalarySlips = Loadable(
   lazy(() => import("pages/SalarySlips/SalarySlips"))
 );
@@ -101,7 +102,7 @@ const EmployeeWithProjectView = Loadable(
   lazy(() => import("pages/Emplyoee/EmployeeDetail/EmployeeWithProjectView"))
 );
 const Settings = Loadable(lazy(() => import("pages/Settings/Setting")));
-const Interview = Loadable(lazy(() => import("pages/Interview/InterviewTabs")));
+const Interview = Loadable(lazy(() => import("pages/Interview/InterviewComingSoon")));
 const HandoverDashboard = Loadable(lazy(() => import("pages/dashboard/HandoverDashboard")));
 const AdminHandoverDashboard = Loadable(lazy(() => import("pages/dashboard/AdminHandoverDashboard")));
 const NoticePeriodHandover = Loadable(lazy(() => import("pages/NoticePeriodHandover/NoticePeriodHandover")));
@@ -358,6 +359,10 @@ const MainRoutes = {
     {
       path: "knowledge-transfer",
       element: <PrivateRoute component={<KnowledgeTransfer />} />,
+    },
+    {
+      path: "policies",
+      element: <PrivateRoute component={<PolicyLibrary />} />,
     },
     {
       path: "timesheet",

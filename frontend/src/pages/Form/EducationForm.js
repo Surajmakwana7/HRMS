@@ -82,7 +82,7 @@ const EducationForm = ({
       if (actionType === "add") {
         AI_addEducation.call({
           params: {
-            employee_id: employeeid ? employeeid : getUserData?.data?.user?.id,
+            employee_id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
             institution: education.institution,
             start_year: education.start_year,
             end_year: education.end_year,
@@ -177,7 +177,7 @@ const EducationForm = ({
           id: editData.id,
         },
         params: {
-          employee_id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          employee_id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
           institution: education.institution,
           start_year: education.start_year,
           end_year: education.end_year,

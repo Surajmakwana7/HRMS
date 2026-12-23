@@ -98,7 +98,7 @@ const SheetViewer = ({ file }) => {
       <Box sx={{ textAlign: "center", mt: 4 }}>
         <Typography>Unable to load spreadsheet.</Typography>
         <a href={file} target="_blank" rel="noreferrer" download
-          style={{ color: "#1976d2", marginTop: 8, display: "inline-block" }}>
+          style={{ color: "rgb(var(--color-link))", marginTop: 8, display: "inline-block" }}>
           Download instead
         </a>
       </Box>
@@ -109,8 +109,8 @@ const SheetViewer = ({ file }) => {
     <Box sx={{ overflow: "auto", height: "100%", p: 1 }}>
       <style>{`
         .sheet-preview table { border-collapse: collapse; font-size: 13px; font-family: Arial, sans-serif; }
-        .sheet-preview td, .sheet-preview th { border: 1px solid #d0d0d0; padding: 4px 8px; white-space: nowrap; }
-        .sheet-preview tr:first-child td { background: #f0f0f0; font-weight: 600; }
+        .sheet-preview td, .sheet-preview th { border: 1px solid rgb(var(--color-border)); padding: 4px 8px; white-space: nowrap; }
+        .sheet-preview tr:first-child td { background: rgb(var(--color-page)); font-weight: 600; }
       `}</style>
       <div className="sheet-preview" dangerouslySetInnerHTML={{ __html: html }} />
     </Box>
@@ -119,7 +119,7 @@ const SheetViewer = ({ file }) => {
 
 // ─── Shared loading overlay ──────────────────────────────────────────────────
 const LoadingOverlay = ({ label = "Loading…" }) => (
-  <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 2, color: "#666" }}>
+  <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 2, color: "rgb(var(--color-muted))" }}>
     <CircularProgress size={36} sx={{ color: "rgb(var(--color-primary))" }} />
     <Typography sx={{ fontSize: 13 }}>{label}</Typography>
   </Box>
@@ -132,7 +132,7 @@ const DocViewer = ({ file }) => {
   return (
     <Box sx={{ position: "relative", width: "100%", height: "100%" }}>
       {!loaded && (
-        <Box sx={{ position: "absolute", inset: 0, zIndex: 1, bgcolor: "#fff" }}>
+        <Box sx={{ position: "absolute", inset: 0, zIndex: 1, bgcolor: "rgb(var(--color-surface))" }}>
           <LoadingOverlay label="Loading preview…" />
         </Box>
       )}
@@ -164,7 +164,7 @@ const PreviewDialog = ({ file, fileType, onClose, onPrev, onNext, hasPrev, hasNe
     >
       <DialogTitle sx={{
         display: "flex", justifyContent: "space-between", alignItems: "center",
-        py: 1, px: 2, borderBottom: "1px solid #e0e0e0", flexShrink: 0,
+        py: 1, px: 2, borderBottom: "1px solid rgb(var(--color-border))", flexShrink: 0,
       }}>
         <Typography noWrap sx={{ fontSize: 14, fontWeight: 600, maxWidth: "60%" }}>
           {fileName}
@@ -180,7 +180,7 @@ const PreviewDialog = ({ file, fileType, onClose, onPrev, onNext, hasPrev, hasNe
                   </IconButton>
                 </span>
               </Tooltip>
-              <Typography sx={{ fontSize: 13, color: "#666", mx: 0.5 }}>
+              <Typography sx={{ fontSize: 13, color: "rgb(var(--color-muted))", mx: 0.5 }}>
                 {currentIdx + 1} / {totalCount}
               </Typography>
               <Tooltip title="Next">
@@ -212,7 +212,7 @@ const PreviewDialog = ({ file, fileType, onClose, onPrev, onNext, hasPrev, hasNe
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 2 }}>
             <Typography color="text.secondary">Preview not available for this file type.</Typography>
             <a href={file} target="_blank" rel="noreferrer" download
-              style={{ padding: "8px 20px", background: "rgb(var(--color-primary))", color: "white", borderRadius: 6, textDecoration: "none", fontWeight: 600 }}>
+              style={{ padding: "8px 20px", background: "rgb(var(--color-primary))", color: "rgb(var(--color-on-primary))", borderRadius: 6, textDecoration: "none", fontWeight: 600 }}>
               Download File
             </a>
           </Box>

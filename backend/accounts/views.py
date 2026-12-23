@@ -52,7 +52,6 @@ def login(request):
         return fail("This account is inactive. Please contact your administrator.", 200)
 
     token, refresh = _issue(user)
-    User.objects.filter(pk=user.pk).update(is_login=True)
     return ok({"token": token, "refreshToken": refresh, "user": UserSerializer(user).data},
               message="Logged in successfully.")  # flat: client reads data.token
 

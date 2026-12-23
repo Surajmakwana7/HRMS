@@ -135,7 +135,7 @@ const AddressForm = ({
     ) {
       AI_getAddressList.call({
         urlParams: {
-          id: !employeeid ? getUserData?.data?.user?.id : employeeid,
+          id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,
         },
       });
     }
@@ -171,7 +171,7 @@ const AddressForm = ({
       ) {
         AI_addAddress.call({
           params: {
-            employee_id: !employeeid ? getUserData?.data?.user?.id : employeeid,
+            employee_id: !employeeid ? getUserData?.data?.user?.employee_id : employeeid,
             address: values.address,
             city: values.city,
             district: values.district,
@@ -263,7 +263,7 @@ const AddressForm = ({
           id: values.id,
         },
         params: {
-          employee_id: employeeid ? employeeid : getUserData?.data?.user?.id,
+          employee_id: employeeid ? employeeid : getUserData?.data?.user?.employee_id,
           Address_type: value,
           address: values.address,
           city: values.city,

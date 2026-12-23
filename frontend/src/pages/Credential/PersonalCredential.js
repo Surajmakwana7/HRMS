@@ -1,4 +1,5 @@
 import * as React from "react";
+import RowActions from "components/common-component/RowActions";
 import { useState } from "react";
 import AddAndEditCredentialModal from "./AddAndEditCredentialModal";
 import CommonButton from "components/common-component/Button";
@@ -27,13 +28,11 @@ import {
   Paper,
   Grid,
   Typography,
-  IconButton,
-  Badge,
 } from "@mui/material";
 import { ReactComponent as EditIcon } from "assets/images/icons/EditIcon.svg";
 import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg";
 import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import SearchTextField from "components/common-component/SearchTextField";
 import { debounce } from "lodash";
 import NoDataFound from "components/common-component/NoDataFound";
@@ -42,7 +41,6 @@ import { AI_employeeWithName } from "APIs/employee";
 import { AI_getProjectNames } from "APIs/project";
 import ShareIcon from "@mui/icons-material/Share";
 import ShareWithEmployee from "./ShareWithEmployee";
-import CommonToolTip from "components/common-component/Tooltip";
 
 const useStyle = makeStyles({
   addOrEditContainer: {
@@ -359,106 +357,57 @@ function PersonalCredential() {
                             justifyContent: "end",
                           }}
                         >
-                          <IconButton
-                          style={{marginTop:"1.5px"}}
-                            onClick={() =>
-                              setOpenAddOrEditCredentialModal({
-                                open: true,
-                                data: credential,
-                                is_read: true,
-                                is_edit: false,
-                              })
-                            }
-                          >
-                            <CommonToolTip title="View">
-                              <VisibilitySharpIcon
-                                style={{ cursor: "pointer" }}
-                                color="primary"
-                              />
-                            </CommonToolTip>
-                          </IconButton>
-                          <IconButton
-                            color="info"
-                            onClick={() =>
-                              setOpenAddOrEditCredentialModal({
-                                open: true,
-                                data: credential,
-                                is_read: false,
-                                is_edit: true,
-                              })
-                            }
-                          >
-                            <CommonToolTip title="Edit">
-                              <EditIcon
-                                style={{
-                                  cursor: "pointer",
-                                  height: "20px",
-                                  width: "20px",
-                                }}
-                              />
-                            </CommonToolTip>
-                          </IconButton>
-                          <IconButton
-                            onClick={() =>
-                              setOpenShareModal({
-                                open: true,
-                                data: credential,
-                              })
-                            }
-                          >
-                            <CommonToolTip title="Share">
-                              <Badge
-                                color="success"
-                                badgeContent={
-                                  credential?.credential_sharings?.length
-                                }
-                              >
-                                <ShareIcon
-                                  style={{
-                                    cursor: "pointer",
-                                    height: "20px",
-                                    width: "20px",
-                                  }}
-                                  color="primary"
-                                />
-                              </Badge>
-                            </CommonToolTip>
-                          </IconButton>
-                          <IconButton
-                            onClick={() =>
-                              setConfirmDeleteModal({
-                                open: true,
-                                id: credential.id,
-                              })
-                            }
-                            color="error"
-                          >
-                            <CommonToolTip title="Delete">
-                              <DeleteIcon
-                                style={{
-                                  cursor: "pointer",
-                                  height: "20px",
-                                  width: "20px",
-                                }}
-                              />
-                            </CommonToolTip>
-                          </IconButton>
-                          <IconButton
-                          style={{marginTop:"2px"}}
-                            onClick={() => handlePinClick(credential)}
-                          >
-                            <CommonToolTip
-                              title={credential.pinned ? "Unpin" : "Pin"}
-                            >
-                              {credential.pinned ? (
-                                <PushPinIcon sx={{ color: "primary.main" }} />
-                              ) : (
-                                <PushPinOutlinedIcon
-                                  sx={{ color: "primary.main" }}
-                                />
-                              )}
-                            </CommonToolTip>
-                          </IconButton>
+                          <RowActions
+                            name={credential?.title}
+                            actions={[
+                              {
+                                label: "View",
+                                icon: <ViewIcon height={20} width={20} />,
+                                onClick: () =>
+                                  setOpenAddOrEditCredentialModal({
+                                  open: true,
+                                  data: credential,
+                                  is_read: true,
+                                  is_edit: false,
+                                }),
+                              },
+                              {
+                                label: "Edit",
+                                icon: <EditIcon height={20} width={20} />,
+                                onClick: () =>
+                                  setOpenAddOrEditCredentialModal({
+                                  open: true,
+                                  data: credential,
+                                  is_read: false,
+                                  is_edit: true,
+                                }),
+                              },
+                              {
+                                label: credential?.credential_sharings?.length
+                                  ? `Share (${credential.credential_sharings.length})`
+                                  : "Share",
+                                icon: <ShareIcon height={20} width={20} />,
+                                onClick: () =>
+                                  setOpenShareModal({ open: true, data: credential }),
+                              },
+                              {
+                                label: credential.pinned ? "Unpin" : "Pin",
+                                icon: credential.pinned ? (
+                                  <PushPinIcon fontSize="small" />
+                                ) : (
+                                  <PushPinOutlinedIcon fontSize="small" />
+                                ),
+                                onClick: () => handlePinClick(credential),
+                              },
+                              {
+                                label: "Delete",
+                                icon: <DeleteIcon height={20} width={20} />,
+                                onClick: () =>
+                                  setConfirmDeleteModal({ open: true, id: credential.id }),
+                                danger: true,
+                              },
+                            ]}
+                          />
                         </TableCell>
                       </TableRow>
                     )

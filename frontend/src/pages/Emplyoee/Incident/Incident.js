@@ -1,4 +1,6 @@
+import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
 import React, { useEffect, useState } from "react";
+import RowActions from "components/common-component/RowActions";
 import {
   Box,
   Button,
@@ -26,8 +28,6 @@ import {
   Chip,
   Snackbar,
   Alert,
-  IconButton,
-  Tooltip,
   Typography,
   FormLabel,
   Autocomplete,
@@ -38,7 +38,10 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { Add, Visibility, Edit, Delete } from "@mui/icons-material";
+import { Add } from "@mui/icons-material";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
+import { ReactComponent as EditIcon } from "assets/images/icons/EditIcon.svg";
+import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg";
 import {
   AI_addIncident,
   AI_deleteIncident,
@@ -641,7 +644,6 @@ useEffect(() => {
   renderInput={(params) => (
     <TextField
       {...params}
-      autoFocus
       margin="dense"
       fullWidth
       variant="outlined"
@@ -819,7 +821,6 @@ useEffect(() => {
                 getOptionLabel={(option) => findSeverity(option?.Severity) || ""}
                 renderInput={(params) => 
                 <TextField
-                  autoFocus
                   margin="dense"
                   fullWidth
                   variant="outlined"
@@ -850,7 +851,6 @@ useEffect(() => {
                 getOptionLabel={(option) => filterLabel(option.status) || ""}
                 renderInput={(params) => 
                 <TextField
-                  autoFocus
                   margin="dense"
                   fullWidth
                   variant="outlined"
@@ -887,7 +887,6 @@ useEffect(() => {
                 }
                 renderInput={(params) => 
                 <TextField
-                  autoFocus
                   margin="dense"
                   fullWidth
                   variant="outlined"
@@ -1156,35 +1155,26 @@ useEffect(() => {
           </TableCell>
           <TableCell>{addedBy}</TableCell>
           <TableCell style={{ maxWidth: "max-content" }}>
-            <Box>
-              <Tooltip title="View">
-                <IconButton
-                  color="primary"
-                  size="small"
-                  onClick={() => handleViewClick(item.details)}
-                >
-                  <Visibility />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Edit">
-                <IconButton
-                  color="secondary"
-                  size="small"
-                  onClick={() => handleEditClick(item)}
-                >
-                  <Edit fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Delete">
-                <IconButton
-                  color="error"
-                  size="small"
-                  onClick={() => handleDeleteClick(item)}
-                >
-                  <Delete fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </Box>
+            <RowActions
+              actions={[
+                {
+                  label: "View",
+                  icon: <ViewIcon fontSize="small" />,
+                  onClick: () => handleViewClick(item.details),
+                },
+                {
+                  label: "Edit",
+                  icon: <EditIcon fontSize="small" />,
+                  onClick: () => handleEditClick(item),
+                },
+                {
+                  label: "Delete",
+                  icon: <DeleteIcon fontSize="small" />,
+                  onClick: () => handleDeleteClick(item),
+                  danger: true,
+                },
+              ]}
+            />
           </TableCell>
         </TableRow>
       );
@@ -1231,9 +1221,6 @@ count={activeTab === "incident"
             },
           }}
         />
-      </TableContainer>
-      <TableContainer component={Paper}>
-        <Table>{/* your TableHead and TableBody */}</Table>
       </TableContainer>
 
       {/* Pagination Controls */}
@@ -1293,7 +1280,7 @@ count={activeTab === "incident"
     }
   </Select>
 </FormControl>
-  {showError && !newIncident.employee_id && <FormHelperText style={{color:"red"}}>Employee is required</FormHelperText>}
+  {showError && !newIncident.employee_id && <FormHelperText style={{color:"rgb(var(--color-tone-red))"}}>Employee is required</FormHelperText>}
 
 
           <TextField
@@ -1377,7 +1364,7 @@ count={activeTab === "incident"
     sx={{
       // mb: 1,
       // fontWeight: 100,
-      color: "#555",
+      color: "rgb(var(--color-muted))",
       "&.Mui-focused": {
         color: "rgb(var(--color-primary))", // same accent color as your theme
       },
@@ -1454,7 +1441,7 @@ count={activeTab === "incident"
       {/* Snackbar */}
       <Snackbar
         open={snackbar.open}
-        autoHideDuration={3000}
+        autoHideDuration={2000} disableWindowBlurListener
         onClose={() => setSnackbar({ ...snackbar, open: false })}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
@@ -1463,38 +1450,15 @@ count={activeTab === "incident"
         </Alert>
       </Snackbar>
 
-      <Dialog
-        open={incidentType === "delete" && !!selectedIncident}
-        onClose={() => {
+      <ConfirmDeleteDialog
+        openStatus={incidentType === "delete" && !!selectedIncident}
+        confirmAction={(status) => {
+          if (status) return handleConfirmDelete();
           setIncidentType("add"); // reset type
           setSelectedIncident(null);
         }}
-        PaperProps={{ sx: { width: "400px", maxWidth: "90%" } }}
-      >
-        <DialogTitle style={{ fontSize: "18px" }}>Delete Incident</DialogTitle>
-        <DialogContent>
-          Are you sure you want to delete this incident ?
-          {/* <strong>{selectedIncident?.employee}</strong> dated{" "} */}
-          {/* <strong>{selectedIncident?.date}</strong>? */}
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setIncidentType("add"); // close dialog
-              setSelectedIncident(null);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={() => handleConfirmDelete()}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        confirmText="Are you sure you want to delete this incident?"
+      />
     </Box>
   );
 };

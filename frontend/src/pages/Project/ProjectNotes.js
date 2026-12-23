@@ -81,12 +81,12 @@ const useStyle = makeStyles((theme) => ({
     padding: "11px 36px",
     borderRadius: "10px",
     backgroundColor: "rgb(var(--color-primary))",
-    color: "white",
+    color: "rgb(var(--color-on-primary))",
     "& > span > svg": {
-      fill: "white",
+      fill: "rgb(var(--color-on-primary))",
     },
     "&:hover": {
-      backgroundColor: "grey",
+      backgroundColor: "rgb(var(--color-primary-strong))",
     },
   },
 }));
@@ -140,7 +140,6 @@ const ProjectNotes = (props) => {
   const [openViewer, setOpenViewer] = React.useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = React.useState(false);
   const [action, setAction] = React.useState(false);
-  const [showValidation, setShowValidation] = React.useState(false);
   const [attachmentPath, setAttachmentPath] = React.useState(null);
   const [attchmentIndex, setAttackmentIndex] = React.useState(null);
    const [message, setMessage] = React.useState(null);
@@ -524,18 +523,6 @@ const handlePaste = async (event) => {
 };
     const handlePunchInOut = async (e) => {
 
-      if(summaryValidtion?.length < 10 || !summaryValidtion?.text?.trim()){
-        // openStatus?.open = true
-        // setSummaryValidtion({
-        //   text:"",
-        //   length:0
-        // })
-        setShowValidation(true)
-        return ;
-      }
-
-        setShowValidation(false)
-
     if(getUserData?.data?.user?.is_login){
       const work_time = getElapsedFormattedTime()
       const task_time = localStorage.getItem('stopwatch-time')
@@ -547,7 +534,8 @@ const handlePaste = async (event) => {
       const params = {
         employee_id: getUserData?.data?.user?.employee_id,
           punchInOut: true,
-          work_summary:bugText || null,
+          // The summary is optional; an untouched box holds old project notes.
+          work_summary: summaryValidtion.text ? bugText : null,
           // working_task_id:Number(currTaskId),
       }
 
@@ -597,12 +585,6 @@ setSummaryValidtion({
 });
 // console.log(sanitizedText);
 },[bugText]);
-
-React.useEffect(()=>{
-  if(summaryValidtion?.length >= 10){
-    setShowValidation(false)
-  }
-},[summaryValidtion?.length]);
 
   return (
     <>
@@ -656,11 +638,6 @@ React.useEffect(()=>{
               setBugText(e.target.value);
             }}
           /> */}
-                      {
-              component === "header" && showValidation && 
-              
-              <p style={{color:"red"}}>Please describe your work properly in a statement with minimum 10 words.</p>
-            }
             <DraftEditor
               component={component}
               browseFile={browseFile}
@@ -689,6 +666,7 @@ React.useEffect(()=>{
               style={{height:"35px"}}
               variant="contained"
               color={getUserData?.data?.user?.is_login ? "error" : "success"}
+              disabled={setWorkingPorject.loading}
               onClick={(event) => handlePunchInOut(event)}
             >
               {getUserData?.data?.user?.is_login ? "Punch-Out" : "Punch-In"}
@@ -747,7 +725,7 @@ React.useEffect(()=>{
                     <label htmlFor="file-upload">
                       <Button
                         className={classes.DropButton}
-                        startIcon={<Files style={{ color: "white" }} />}
+                        startIcon={<Files style={{ color: "rgb(var(--color-on-primary))" }} />}
                         variant="contained"
                         component="span"
                       >
@@ -844,7 +822,7 @@ React.useEffect(()=>{
                                 left: 0,
                                 width: "100%",
                                 height: "60px",
-                                background: "rgba(0, 0, 0, 0.5)",
+                                background: "rgb(var(--color-black) / 0.5)",
                                 display: "flex",
                                 justifyContent: "center",
                                 alignItems: "center",
@@ -855,7 +833,7 @@ React.useEffect(()=>{
                               }}
                             >
                               <IconButton
-                                sx={{ color: "white" }}
+                                sx={{ color: "rgb(var(--color-white))" }}
                                 size="small"
                                 onClick={() =>
                                   handleAttachmentViewer(src, index)
@@ -864,7 +842,7 @@ React.useEffect(()=>{
                                 <OpenInNew fontSize="small" />
                               </IconButton>
                               <IconButton
-                                sx={{ color: "white" }}
+                                sx={{ color: "rgb(var(--color-white))" }}
                                 size="small"
                                 component="a"
                                 target="_blank"
@@ -876,7 +854,7 @@ React.useEffect(()=>{
                               </IconButton>
                               {!readOnly && (
                                 <IconButton
-                                  sx={{ color: "white" }}
+                                  sx={{ color: "rgb(var(--color-white))" }}
                                   size="small"
                                 >
                                   <Delete
@@ -903,11 +881,11 @@ React.useEffect(()=>{
            {message && (
   <Snackbar
     open={messageOpen}
-    autoHideDuration={3000}
+    autoHideDuration={2000} disableWindowBlurListener
     onClose={handleCloseAlert}
     anchorOrigin={{ vertical: "top", horizontal: "right" }}
   >
-    <Alert onClose={handleCloseAlert} severity={severity || "success"} style={{backgroundColor:"rgb(237, 247, 237)",color:"#1E4620"}} variant="filled">
+    <Alert onClose={handleCloseAlert} severity={severity || "success"} style={{backgroundColor:"rgb(var(--color-tone-green-soft))",color:"rgb(var(--color-tone-green))"}} variant="filled">
       {message}
     </Alert>
   </Snackbar>

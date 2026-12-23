@@ -7,16 +7,23 @@ export default function Notification() {
 
   const [openNotification, setOpenNotification] = useState(notification.open);
 
+  // Own timer, not `autoHideDuration`: MUI pauses that one while the mouse is
+  // over the message or the window is unfocused, and does not restart it when a
+  // new message replaces an open one.
   useEffect(() => {
     setOpenNotification(notification.open);
+    if (!notification.open) return undefined;
+    const timer = setTimeout(
+      () => setOpenNotification(false),
+      notification.duration || 2000
+    );
+    return () => clearTimeout(timer);
   }, [notification]);
   const handleClose = () => setOpenNotification(false);
   return (
     <Snackbar
       anchorOrigin={{ vertical: "top", horizontal: "right" }}
       open={openNotification}
-      // autoHideDuration={6000}
-      autoHideDuration={notification.duration || 6000}
       onClose={() => handleClose()}
     >
       <Alert

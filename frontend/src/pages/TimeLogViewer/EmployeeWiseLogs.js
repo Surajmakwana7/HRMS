@@ -41,7 +41,7 @@ import "@hassanmojab/react-modern-calendar-datepicker/lib/DatePicker.css";
 import CommonTexField from "components/common-component/textField";
 import { useInstance } from "easy-redux-http-call";
 import { AI_getProjectNames } from "APIs/project";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import { useStorePageName } from "utils/CustomHook";
 const NoDataFound = Loadable(
   React.lazy(() => import("components/common-component/NoDataFound"))
@@ -80,10 +80,10 @@ const useStyle = makeStyles((theme) => ({
     fontSize: "1rem",
   },
   childTable: {
-    border: "1px solid #b8b8b8",
+    border: "1px solid rgb(var(--color-border))",
     marginTop: "10px",
     "& .MuiTableCell-root": {
-      borderColor: "#b8b8b8",
+      borderColor: "rgb(var(--color-border))",
       padding: "10px 12px",
     },
   },
@@ -92,7 +92,7 @@ const useStyle = makeStyles((theme) => ({
     height: 32,
   },
   active: {
-    backgroundColor: "blue",
+    backgroundColor: "rgb(var(--color-tone-blue))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -100,7 +100,7 @@ const useStyle = makeStyles((theme) => ({
     display: "inline-block",
   },
   inActive: {
-    backgroundColor: "red",
+    backgroundColor: "rgb(var(--color-tone-red))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -239,17 +239,17 @@ const useStyle = makeStyles((theme) => ({
   },
   border: {
     borderBottom: `1px solid ${theme.palette.grey[300]}`,
-    background: "white",
+    background: "rgb(var(--color-surface))",
   },
 
   hrLeaveinfoIcon: {
-    height: "30px",
-    width: "30px",
+    height: "20px",
+    width: "20px",
     fill: "rgb(var(--color-primary-strong))",
   },
   hrLeaveinfoIconBtn: {
-    height: "30px",
-    width: "45px",
+    height: "36px",
+    width: "36px",
   },
   cursor: {
     cursor: "pointer",
@@ -541,7 +541,7 @@ export default function EmployeeWiseLogs() {
     <div>
       <div className={classes.filterMainContainer}>
         <div className={classes.dropdown}>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", width: "100%", alignItems: "center", gap: "10px" }}>
             {/* <div className={classes.dropdownInner}>
                 <CommonAutocomplete
                 //   value={projectName}
@@ -645,7 +645,7 @@ export default function EmployeeWiseLogs() {
             </Popover>
           </div>
           <CommonToolTip title={" Graph View "}>
-            {/* <VisibilitySharpIcon
+            {/* <ViewIcon
                style={{ cursor: "pointer" }}
                color="primary"
              /> */}
@@ -785,7 +785,7 @@ export default function EmployeeWiseLogs() {
                               <TableContainer>
                                 <Table className={classes.childTable}>
                                   <TableHead
-                                    sx={{ backgroundColor: "#E6E6E6" }}
+                                    sx={{ backgroundColor: "rgb(var(--color-border))" }}
                                   >
                                     <TableRow>
                                       <TableCell>Project</TableCell>
@@ -797,7 +797,7 @@ export default function EmployeeWiseLogs() {
                                       (projectEmployee) => (
                                         <TableRow
                                           key={projectEmployee.id}
-                                          sx={{ border: "1px solid #b8b8b8" }}
+                                          sx={{ border: "1px solid rgb(var(--color-border))" }}
                                         >
                                           <TableCell>
                                             {projectEmployee?.title}{" "}

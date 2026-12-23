@@ -23,6 +23,11 @@ def _role_flag(request, flag):
     return bool(getattr(role, flag, False) or getattr(role, "is_super_role", False))
 
 
+def is_admin(request):
+    """An admin user or a super role: the client's `is_admin_role`."""
+    return _role_flag(request, "is_super_role")
+
+
 def may_see_employees(request):
     return _role_flag(request, "is_access_to_employee")
 

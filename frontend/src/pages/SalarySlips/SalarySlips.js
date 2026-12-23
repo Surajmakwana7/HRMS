@@ -1,28 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import RowActions from "components/common-component/RowActions";
 import {
   Box,
   Button,
-  Chip,
   CircularProgress,
-  IconButton,
   MenuItem,
-  Paper,
-  Stack,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   TextField,
-  Tooltip,
-  Typography,
+  useMediaQuery,
 } from "@mui/material";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import moment from "moment";
-import MainCard from "components/MainCard";
+import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
 import { useStorePageName } from "utils/CustomHook";
 import {
   acknowledgeSalarySlip,
@@ -33,6 +30,8 @@ import {
   salarySlipSummary,
   withdrawSalarySlip,
 } from "APIs/salarySlips";
+import { Initials } from "pages/dashboard/Panels";
+import StatusPill from "pages/KnowledgeTransfer/StatusPill";
 import PublishSlipDialog from "./PublishSlipDialog";
 
 const nameOf = (employee) =>
@@ -43,6 +42,7 @@ const nameOf = (employee) =>
 export default function SalarySlips() {
   useStorePageName({ data: "Salary Slips" });
 
+  const isCompact = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
   const [year, setYear] = useState("");
@@ -50,6 +50,7 @@ export default function SalarySlips() {
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [employees, setEmployees] = useState([]);
+  const [withdrawing, setWithdrawing] = useState(null);
 
   const isHr = Boolean(summary.is_hr);
 
@@ -99,158 +100,202 @@ export default function SalarySlips() {
 
   const years = useMemo(() => summary.years ?? [], [summary]);
 
+  const received = (slip) =>
+    slip.acknowledged ? (
+      <StatusPill
+        color="success"
+        label={`Received ${moment(slip.acknowledged_at).format("DD MMM")}`}
+      />
+    ) : slip.is_mine ? (
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={() => act(() => acknowledgeSalarySlip(slip.id))}
+        disabled={busy}
+      >
+        Mark received
+      </Button>
+    ) : (
+      <StatusPill color="warning" label="Not confirmed" />
+    );
+
+  const actions = (slip) => (
+    <RowActions
+      name={`${slip.period_label} slip`}
+      actions={[
+        {
+          label: "Download",
+          icon: <FileDownloadOutlinedIcon fontSize="small" />,
+          onClick: () => downloadSalarySlip(slip),
+        },
+        isHr && {
+          label: "Withdraw",
+          icon: <DeleteOutlineIcon fontSize="small" />,
+          onClick: () => setWithdrawing(slip),
+          danger: true,
+        },
+      ]}
+    />
+  );
+
   return (
-    <MainCard
-      title="Salary Slips"
-      secondary={
-        isHr ? (
+    <div className="text-text">
+      <div className="mb-6 mt-2 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="m-0 text-2xl font-bold leading-tight tracking-tight">Salary slips</h1>
+          <p className="m-0 mt-1.5 text-base text-muted">
+            {isHr
+              ? "Every slip shared with an employee, and whether they have confirmed receipt."
+              : "Your salary slips, month by month. Mark each one received so HR knows it reached you."}
+          </p>
+        </div>
+        {isHr && (
           <Button
             variant="contained"
+            size="large"
             startIcon={<UploadFileOutlinedIcon />}
             onClick={() => setDialogOpen(true)}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             Share a slip
           </Button>
-        ) : null
-      }
-    >
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {isHr
-          ? "Every slip shared with an employee, and whether they have confirmed receipt."
-          : "Your salary slips, month by month. Open one, then mark it received so HR knows it reached you."}
-      </Typography>
+        )}
+      </div>
 
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ sm: "center" }}
-        spacing={2}
-        sx={{ mb: 2 }}
-      >
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip size="small" label={`${summary.total ?? 0} slips`} />
-          {summary.unread ? (
-            <Chip
-              size="small"
-              color="warning"
-              label={`${summary.unread} not yet confirmed`}
+      <section className="overflow-hidden card-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-border/60 p-4">
+          <div className="flex flex-wrap gap-2">
+            <StatusPill
+              color="default"
+              label={`${summary.total ?? 0} ${summary.total === 1 ? "slip" : "slips"}`}
             />
-          ) : null}
-        </Stack>
-        <TextField
-          select
-          size="small"
-          label="Year"
-          value={year}
-          onChange={(event) => setYear(event.target.value)}
-          sx={{ minWidth: 140 }}
-        >
-          <MenuItem value="">All years</MenuItem>
-          {years.map((value) => (
-            <MenuItem key={value} value={value}>
-              {value}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
-
-      {loading ? (
-        <Box sx={{ textAlign: "center", py: 6 }}>
-          <CircularProgress size={28} />
-        </Box>
-      ) : !rows.length ? (
-        <Paper variant="outlined" sx={{ p: 5, textAlign: "center" }}>
-          <Typography variant="body2" color="text.secondary">
-            {isHr
-              ? "No salary slips shared yet."
-              : "No salary slips have been shared with you yet."}
-          </Typography>
-        </Paper>
-      ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Month</TableCell>
-              {isHr ? <TableCell>Employee</TableCell> : null}
-              <TableCell align="right">Gross</TableCell>
-              <TableCell align="right">Deductions</TableCell>
-              <TableCell align="right">Net pay</TableCell>
-              <TableCell>Shared</TableCell>
-              <TableCell>Received</TableCell>
-              <TableCell align="right" width={120} />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((slip) => (
-              <TableRow key={slip.id} hover>
-                <TableCell>
-                  <Typography variant="body2">{slip.period_label}</Typography>
-                  {slip.note ? (
-                    <Typography variant="caption" color="text.secondary">
-                      {slip.note}
-                    </Typography>
-                  ) : null}
-                </TableCell>
-                {isHr ? <TableCell>{nameOf(slip.employee)}</TableCell> : null}
-                <TableCell align="right">{money(slip.gross_pay)}</TableCell>
-                <TableCell align="right">{money(slip.deductions)}</TableCell>
-                <TableCell align="right">
-                  <Typography variant="body2" fontWeight={600}>
-                    {money(slip.net_pay)}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  {slip.published_at
-                    ? moment(slip.published_at).format("DD MMM YYYY")
-                    : "—"}
-                </TableCell>
-                <TableCell>
-                  {slip.acknowledged ? (
-                    <Chip
-                      size="small"
-                      color="success"
-                      icon={<CheckCircleOutlineIcon />}
-                      label={moment(slip.acknowledged_at).format("DD MMM")}
-                    />
-                  ) : slip.is_mine ? (
-                    <Button
-                      size="small"
-                      onClick={() => act(() => acknowledgeSalarySlip(slip.id))}
-                      disabled={busy}
-                    >
-                      Mark received
-                    </Button>
-                  ) : (
-                    <Chip size="small" label="Not yet" />
-                  )}
-                </TableCell>
-                <TableCell align="right">
-                  <Tooltip title="Download">
-                    <IconButton
-                      size="small"
-                      onClick={() => downloadSalarySlip(slip)}
-                    >
-                      <FileDownloadOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  {isHr ? (
-                    <Tooltip title="Withdraw">
-                      <IconButton
-                        size="small"
-                        onClick={() => act(() => withdrawSalarySlip(slip.id))}
-                        disabled={busy}
-                      >
-                        <DeleteOutlineIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  ) : null}
-                </TableCell>
-              </TableRow>
+            {summary.unread ? (
+              <StatusPill color="warning" label={`${summary.unread} for you to confirm`} />
+            ) : null}
+          </div>
+          <TextField
+            select
+            size="small"
+            label="Year"
+            value={year}
+            onChange={(event) => setYear(event.target.value)}
+            InputLabelProps={{ shrink: true }}
+            SelectProps={{ displayEmpty: true }}
+            sx={{ width: { xs: "100%", sm: 160 } }}
+          >
+            <MenuItem value="">All years</MenuItem>
+            {years.map((value) => (
+              <MenuItem key={value} value={value}>
+                {value}
+              </MenuItem>
             ))}
-          </TableBody>
-        </Table>
-      )}
+          </TextField>
+        </div>
 
+        {loading ? (
+          <Box sx={{ textAlign: "center", py: 8 }}>
+            <CircularProgress size={28} />
+          </Box>
+        ) : !rows.length ? (
+          <div className="px-5 py-14 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-soft text-link">
+              <ReceiptLongOutlinedIcon />
+            </span>
+            <p className="m-0 mt-4 text-base font-semibold">
+              {isHr
+                ? "No salary slips shared yet"
+                : "No salary slips have been shared with you yet"}
+            </p>
+          </div>
+        ) : isCompact ? (
+          <ul className="m-0 list-none p-0">
+            {rows.map((slip) => (
+              <li
+                key={slip.id}
+                className="border-0 border-b border-solid border-border/60 p-4 last:border-b-0"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="m-0 text-base font-semibold">{slip.period_label}</p>
+                    {isHr && <p className="m-0 text-sm">{nameOf(slip.employee)}</p>}
+                    <p className="m-0 mt-0.5 text-sm text-muted">
+                      Net pay {money(slip.net_pay)}
+                    </p>
+                    {slip.note && (
+                      <p className="m-0 mt-0.5 break-words text-sm text-muted">{slip.note}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0">{actions(slip)}</div>
+                </div>
+                <div className="mt-2">{received(slip)}</div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Month</TableCell>
+                  {isHr ? <TableCell>Employee</TableCell> : null}
+                  <TableCell align="right">Gross</TableCell>
+                  <TableCell align="right">Deductions</TableCell>
+                  <TableCell align="right">Net pay</TableCell>
+                  <TableCell>Shared</TableCell>
+                  <TableCell>Receipt</TableCell>
+                  <TableCell align="right">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((slip) => (
+                  <TableRow key={slip.id} hover>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      {slip.period_label}
+                      {slip.note ? (
+                        <span className="block text-sm font-normal text-muted">{slip.note}</span>
+                      ) : null}
+                    </TableCell>
+                    {isHr ? (
+                      <TableCell>
+                        <span className="flex items-center gap-2.5">
+                          <Initials
+                            name={nameOf(slip.employee)}
+                            className="h-8 w-8 rounded-lg text-xs"
+                          />
+                          {nameOf(slip.employee)}
+                        </span>
+                      </TableCell>
+                    ) : null}
+                    <TableCell align="right">{money(slip.gross_pay)}</TableCell>
+                    <TableCell align="right">{money(slip.deductions)}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>
+                      {money(slip.net_pay)}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: "nowrap" }}>
+                      {slip.published_at ? moment(slip.published_at).format("DD MMM YYYY") : "—"}
+                    </TableCell>
+                    <TableCell>{received(slip)}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                      {actions(slip)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </section>
+
+      <ConfirmDeleteDialog
+        openStatus={Boolean(withdrawing)}
+        loading={busy}
+        btnLable="Withdraw"
+        confirmText={`Withdraw the ${withdrawing?.period_label ?? ""} slip from ${nameOf(withdrawing?.employee)}?`}
+        confirmAction={async (yes) => {
+          if (yes) await act(() => withdrawSalarySlip(withdrawing.id));
+          setWithdrawing(null);
+        }}
+      />
       <PublishSlipDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -260,6 +305,6 @@ export default function SalarySlips() {
         }}
         employees={employees}
       />
-    </MainCard>
+    </div>
   );
 }

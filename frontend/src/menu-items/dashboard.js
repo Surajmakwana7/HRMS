@@ -218,6 +218,7 @@ const employee = {
       title: "Interviews",
       url: "/interview",
       icon: icons.interviewIcon,
+      locked: true,
     },
     {
       id: "credential",

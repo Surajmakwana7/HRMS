@@ -19,12 +19,7 @@ export const AI_deleteProjectEmployee = apiBase.createInstance({
     reducer: "projectEmployeeReducer",
     reduxKey: "deleteProjectEmployeeData",
     action: "DELETE_PROJECTEMPLOYEE",
-    middleware : notificationMiddleWare,
-    onSuccess: (data) => {
-        AI_getProjectList.updateAction(
-            data.project_employees
-        )
-    }
+    middleware : notificationMiddleWare
 });
 
 export const AI_addProjectEmployee = apiBase.createInstance({
@@ -33,12 +28,7 @@ export const AI_addProjectEmployee = apiBase.createInstance({
     reducer: "projectEmployeeReducer",
     reduxKey: "addProjectEmployeeData",
     action: "ADD_PROJECTEMPLOYEE",
-    middleware : notificationMiddleWare,
-    onSuccess: (data) => {
-        AI_getProjectList.updateAction(
-            data.project_employee
-        )
-    }
+    middleware : notificationMiddleWare
 });
 
 export const AI_updateProjectEmployee = apiBase.createInstance({
@@ -48,14 +38,7 @@ export const AI_updateProjectEmployee = apiBase.createInstance({
     reduxKey: "updateProjectEmployeeData",
     action: "UPDATE_PROJECTEMPLOYEE",
     middleware : notificationMiddleWare,
-    listPath:"data.rows",
-    onSuccess: (data) => {
-        AI_getProjectList.updateAction(
-            [
-                data.project_employee
-            ]
-        )
-    }
+    listPath:"data.rows"
 });
 
 export const AI_showProjectEmployeeList = apiBase.createListInstance({

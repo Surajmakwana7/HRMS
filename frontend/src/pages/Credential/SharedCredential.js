@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import RowActions from "components/common-component/RowActions";
 import { AI_sharedCredentialData ,AI_pinCredentialShare} from "APIs/credential";
 import { AI_getUserData } from "APIs/user";
 import { useEffect } from "react";
@@ -20,15 +21,13 @@ import {
   Paper,
   Grid,
   Typography,
-  IconButton
 } from "@mui/material";
-import VisibilitySharpIcon from "@mui/icons-material/VisibilitySharp";
+import { ReactComponent as ViewIcon } from "assets/images/icons/PageViewIcon.svg";
 import { makeStyles } from "@mui/styles";
 import SearchTextField from "components/common-component/SearchTextField";
 import AddAndEditCredentialModal from "./AddAndEditCredentialModal";
 import { debounce } from "lodash";
 import NoDataFound from "components/common-component/NoDataFound";
-import CommonToolTip from "components/common-component/Tooltip";
 
 
 const useStyle = makeStyles({
@@ -224,26 +223,30 @@ function SharedCredential() {
                           {credential?.credential?.employee?.last_name}
                         </TableCell>
                         <TableCell sx={{ display: "flex", gap: "10px" }}>
-                          <VisibilitySharpIcon
-                            style={{ cursor: "pointer", marginTop:"5px" }}
-                            color="primary"
-                            onClick={() =>
-                              setOpenAddOrEditCredentialModal({
-                                open: true,
-                                data: credential?.credential,
-                                is_read: true,
-                              })
-                            }
+                          <RowActions
+                            name={credential?.credential?.title}
+                            actions={[
+                              {
+                                label: "View",
+                                icon: <ViewIcon height={20} width={20} />,
+                                onClick: () =>
+                                  setOpenAddOrEditCredentialModal({
+                                    open: true,
+                                    data: credential?.credential,
+                                    is_read: true,
+                                  }),
+                              },
+                              {
+                                label: credential.pinned ? "Unpin" : "Pin",
+                                icon: credential.pinned ? (
+                                  <PushPinIcon fontSize="small" />
+                                ) : (
+                                  <PushPinOutlinedIcon fontSize="small" />
+                                ),
+                                onClick: () => handlePinClick(credential),
+                              },
+                            ]}
                           />
-                          <IconButton onClick={() => handlePinClick(credential)}>
-                          <CommonToolTip title={credential.pinned ? "Unpin" : "Pin"}>
-                            {credential.pinned  ? (
-                              <PushPinIcon sx={{ color: "primary.main" }} />
-                            ) : (
-                              <PushPinOutlinedIcon sx={{ color: "primary.main"}} />
-                            )}
-                          </CommonToolTip>
-                        </IconButton>
                         </TableCell>
                       </TableRow>
                     )

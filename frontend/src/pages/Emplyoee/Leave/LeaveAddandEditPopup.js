@@ -38,9 +38,9 @@ import { AI_getHolidaysList } from "APIs/holidays";
 import axios from "axios";
 
 const dateLabelColor = {
-  halfDay: "#E3A3FB",
-  fullDay: "#A9265E",
-  holiDay: "#A3ED94",
+  halfDay: "rgb(var(--color-tone-purple))",
+  fullDay: "rgb(var(--color-tone-red))",
+  holiDay: "rgb(var(--color-tone-green))",
 };
 
 const useStyle = makeStyles((theme) => ({
@@ -52,7 +52,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -129,14 +129,14 @@ const useStyle = makeStyles((theme) => ({
       "&:not(.-selectedStart):not(.-selectedBetween):not(.-selectedEnd):not(.-selected)":
         {
           background: `${dateLabelColor.fullDay} !important`,
-          color: "white !important",
+          color: "rgb(var(--color-surface)) !important",
         },
     },
     "& .Calendar__day.-previoushalfdayLeave": {
       "&:not(.-selectedStart):not(.-selectedBetween):not(.-selectedEnd):not(.-selected)":
         {
           background: `${dateLabelColor.halfDay} !important`,
-          color: "white !important",
+          color: "rgb(var(--color-surface)) !important",
         },
     },
     "& .Calendar__day.-previousRequestedfulldayLeave": {
@@ -155,7 +155,7 @@ const useStyle = makeStyles((theme) => ({
       "&:not(.-selectedStart):not(.-selectedBetween):not(.-selectedEnd):not(.-selected)":
         {
           background: `${dateLabelColor.holiDay} !important`,
-          color: "white !important",
+          color: "rgb(var(--color-surface)) !important",
         },
     },
   },
@@ -167,7 +167,7 @@ const useStyle = makeStyles((theme) => ({
   sandwichLeave: {
     display: "flex",
     justifyContent: "center",
-    color: "white",
+    color: "rgb(var(--color-surface))",
     fontSize: "small",
     marginTop: "-40px !important",
 
@@ -176,14 +176,14 @@ const useStyle = makeStyles((theme) => ({
       padding: "0px 10px",
       borderRadius: "6px",
       alignItems: "center",
-      background: " #FF5555",
+      background: " rgb(var(--color-danger))",
     },
   },
   colorfullDot: {
     height: "11px",
     width: "11px",
     borderRadius: "50%",
-    background: "grey",
+    background: "rgb(var(--color-muted))",
   },
   alignContent: {
     display: "flex",

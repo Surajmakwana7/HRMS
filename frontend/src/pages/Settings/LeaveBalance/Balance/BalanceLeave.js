@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { Grid, Typography ,Box } from "@mui/material";
-import { makeStyles } from "@mui/styles";
-import Paper from "@mui/material/Paper";
+import {
+  MenuItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+} from "@mui/material";
 import moment from "moment";
-import CommonDropDown from "components/common-component/dropdownProjectChange";
 import { useInstance } from "easy-redux-http-call";
 import { AI_getUserData } from "APIs/user";
 import { AI_LeaveBalanceEmployee } from "APIs/leaveBalance";
@@ -14,44 +20,6 @@ import { useParams } from "../../../../../node_modules/react-router-dom/dist/ind
 const NoDataFound = Loadable(
   React.lazy(() => import("components/common-component/NoDataFound"))
 );
-
-const useStyles = makeStyles((theme) => ({
-  datePickerContainer: {
-    display: "flex",
-    gap: "5px",
-    width: "auto",
-    marginLeft: "15px",
-  },
-  dataContainer: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    marginTop: 10,
-    width: "100%",
-  },
-  leaveBalanceRowContainer: {
-    borderBottom: `1px solid ${theme.palette.grey[300]}`,
-    display: "flex",
-    "& > div": {
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      height: 50,
-    },
-  },
-  paper: {
-    marginTop: "20px",
-    marginLeft: "20px",
-    width: "130%",
-    overflow: "auto",
-    height: "fit-content",
-  },
-  leaveBalanceRowContainerNoData: {
-    height: "25vh",
-    display: "flex",
-    justifyContent: "center",
-  },
-}));
 
 const months = [
   "April",
@@ -83,8 +51,24 @@ const currentFinancialYearStart = () => {
   return now.month() >= 3 ? now.year() : now.year() - 1;
 };
 
+const COLUMNS = [
+  "Sr.",
+  "Month",
+  "Previous Leave Balance",
+  "Paid Leave (+)",
+  "Leave Taken (-)",
+  "Extra Days (+)",
+  "Paid Days",
+  "Leave Balance",
+];
+
+// Colour only the values that changed the balance; zeros stay quiet.
+const toneOf = (value, tone) =>
+  Number(value) > 0
+    ? { color: `rgb(var(--color-tone-${tone}))`, fontWeight: 600 }
+    : { color: "text.secondary" };
+
 const BalanceLeave = ({admin}) => {
-  const classes = useStyles();
   const {employeeid} = useParams()
   useStorePageName({ data: "Balance" });
 
@@ -136,172 +120,76 @@ const BalanceLeave = ({admin}) => {
     setTotalPaidDays(rows.reduce((acc, m) => acc + (m.paid_days || 0), 0));
   }, [leaveBalanceData]);
 
-  return (
-    <Grid container spacing={3} style={{ width: "100%" }}>
-      <Box style={{ display: "flex", flexDirection: "row",  width: "100%" , alignItems:"center",position:"relative",left:"27px",justifyContent:"space-between"}}>
-          <Grid item xs={12} md={3} className={classes.datePickerContainer}>
-            <CommonDropDown
-              label="Select Financial Year"
-              options={ListedYear}
-              onChangeAction={(e) => setSelectedYear(e.target.value)}
-              selectedValue={selectedYear}
-            />
-          </Grid>
-          <Grid item xs={12} md={3} className={classes.datePickerContainer} style={admin ? {marginTop:"50px"} : null}>
-          <Paper 
-      elevation={3} 
-      sx={{ 
-        borderRadius: 2, 
-        p: 2, 
-        maxWidth: 300, 
-        display: "flex", 
-        justifyContent: "center", 
-        alignItems: "center", 
-        flexDirection: "row" ,
-        position:"relative",
-        top:"10px",
-        left:"70px"
-        // marginLeft:"73px",
-      }}
->
-        <Box container spacing={2} justifyContent="center" >
-          <Box style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center" }} >
-            <h3 style={{padding:"0px",margin:"0px"}}>
-            Annual Leave Record
-            </h3>
-              </Box>
-                <hr/>
-                <Box item xs={4} sx={{ textAlign: "center" ,display:"flex", flexDirection:"row" , columnGap:"10px"}} >
-                  <div>
-                  <Typography variant="body2" fontWeight="bold" color="grey">
-                    Total Leave Balance
-                  </Typography>
-                  <Typography variant="h6" fontWeight="bold" color="green">
-                    {leaveBalanceCount}
-                  </Typography>
-                  </div>
-                  <hr/>
-                  <div>
-                  <Typography variant="body2" fontWeight="bold" color="grey">
-                    Total Leave Taken
-                  </Typography>
-                  <Typography variant="h6" fontWeight="bold" color="red">
-                    {totalLeaveTaken}
-                  </Typography>
-                  </div>
-                  <hr/>
-                  <div>
-                  <Typography variant="body2" fontWeight="bold" color="grey">
-                    Total Paid Days
-                  </Typography>
-                  <Typography variant="h6" fontWeight="bold" color="#5c6bc0">
-                    {totalPaidDays}
-                  </Typography>
-                  </div>
-                </Box>
-              </Box>
-            </Paper>
-            </Grid>
-        </Box>
+  const totals = [
+    { label: "Total Leave Balance", value: leaveBalanceCount, tone: "card-green" },
+    { label: "Total Leave Taken", value: totalLeaveTaken, tone: "card-orange" },
+    { label: "Total Paid Days", value: totalPaidDays, tone: "card-blue" },
+  ];
 
-      <Grid item xs={12} md={9}>
-        <Paper elevation={2} className={classes.paper}>
-          <Grid container className={classes.dataContainer}>
-            <Grid
-              container
-              className={classes.leaveBalanceRowContainer}
-              id="LeaveBalanceHeadingRow"
-            >
-              <Grid item xs={0.4}>
-                <Typography variant="subtitle1">Sr.</Typography>
-              </Grid>
-              <Grid item xs={1.2}>
-                <Typography variant="subtitle1" align="center">
-                  Month
-                </Typography>
-              </Grid>
-              <Grid item xs={2}>
-                <Typography variant="subtitle1" align="center">
-                  Previous Leave Balance
-                </Typography>
-              </Grid>
-              <Grid item xs={1.5}>
-                <Typography variant="subtitle1" align="center">
-                  Paid Leave (+)
-                </Typography>
-              </Grid>
-              <Grid item xs={1.5}>
-                <Typography variant="subtitle1" align="center">
-                  Leave Taken (-)
-                </Typography>
-              </Grid>
-              <Grid item xs={1.5}>
-                <Typography variant="subtitle1" align="center">
-                  Extra Days (+)
-                </Typography>
-              </Grid>
-              <Grid item xs={1.5}>
-                <Typography variant="subtitle1" align="center">
-                  Paid Days
-                </Typography>
-              </Grid>
-              <Grid item xs={1.5}>
-                <Typography variant="subtitle1" align="center">
-                  Leave Balance
-                </Typography>
-              </Grid>
-            </Grid>
-            {loading ? (
-              <Grid container className={classes.leaveBalanceRowContainer}>
-                <Typography>Fetching data...</Typography>
-              </Grid>
-            ) : leaveBalanceData.length > 0 ? (
-              leaveBalanceData?.map((monthData, index) => (
-                <Grid
-                  key={index}
-                  container
-                  className={classes.leaveBalanceRowContainer}
-                >
-                  <Grid item xs={0.4}>
-                    <Typography>{index + 1}</Typography>
-                  </Grid>
-                  <Grid item xs={1.2}>
-                    <Typography>
-                      {months[(monthData.month - 4 + 12) % 12]}
-                    </Typography>
-                  </Grid>
-                  <Grid item xs={2}>
-                    <Typography>{monthData.prev_leave_balance}</Typography>
-                  </Grid>
-                  <Grid item xs={1.5}>
-                    <Typography>{monthData.paid_leave}</Typography>
-                  </Grid>
-                  <Grid item xs={1.5}>
-                    <Typography>{monthData.leave_taken}</Typography>
-                  </Grid>
-                  <Grid item xs={1.5}>
-                    <Typography>{monthData.extra_days}</Typography>
-                  </Grid>
-                  <Grid item xs={1.5}>
-                    <Typography>{monthData.paid_days}</Typography>
-                  </Grid>
-                  <Grid item xs={1.5}>
-                    <Typography>{monthData.leave_balance}</Typography>
-                  </Grid>
-                </Grid>
-              ))
-            ) : (
-              <Grid
-                container
-                className={classes.leaveBalanceRowContainerNoData}
-              >
-                <NoDataFound />
-              </Grid>
-            )}
-          </Grid>
-        </Paper>
-      </Grid>
-    </Grid>
+  return (
+    <div className="text-text" style={admin ? { marginTop: 50 } : undefined}>
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {totals.map(({ label, value, tone }) => (
+          <div key={label} className={`card-brand ${tone} p-5`}>
+            <p className="m-0 text-2xl font-bold leading-tight">{value}</p>
+            <p className="m-0 mt-1 text-sm">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <section className="overflow-hidden card-soft">
+        <div className="border-0 border-b border-solid border-border/60 p-4">
+          <TextField
+            select
+            size="small"
+            label="Financial year"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            sx={{ width: { xs: "100%", sm: 200 } }}
+          >
+            {ListedYear.map(({ id, label }) => (
+              <MenuItem key={id} value={id}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+        </div>
+        <TableContainer>
+          <Table>
+            <TableHead sx={{ background: "var(--gradient-sidebar)" }}>
+              <TableRow>
+                {COLUMNS.map((column) => (
+                  <TableCell key={column} sx={{ color: "common.white" }}>
+                    {column}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {!loading &&
+                leaveBalanceData.map((row, index) => (
+                  <TableRow hover key={`${row.year}-${row.month}`}>
+                    <TableCell sx={{ color: "text.secondary" }}>{index + 1}</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      {months[(row.month - 4 + 12) % 12]}
+                    </TableCell>
+                    <TableCell>{row.prev_leave_balance}</TableCell>
+                    <TableCell sx={toneOf(row.paid_leave, "green")}>{row.paid_leave}</TableCell>
+                    <TableCell sx={toneOf(row.leave_taken, "red")}>{row.leave_taken}</TableCell>
+                    <TableCell sx={toneOf(row.extra_days, "orange")}>{row.extra_days}</TableCell>
+                    <TableCell sx={toneOf(row.paid_days, "blue")}>{row.paid_days}</TableCell>
+                    <TableCell sx={{ color: "rgb(var(--color-link))", fontWeight: 700 }}>
+                      {row.leave_balance}
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        {loading && <p className="m-0 p-6 text-center text-sm text-muted">Fetching data...</p>}
+        {!loading && leaveBalanceData.length === 0 && <NoDataFound />}
+      </section>
+    </div>
   );
 };
 

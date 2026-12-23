@@ -10,7 +10,7 @@ export const AI_getWorkList = apiBase.createListInstance({
     reduxKey: "WorkData",
     action: "GET_WORK_LIST",
     listPath:"data.rows",
-    onSuccess: (data) => data.work_detail
+    onSuccess: (data) => data
 });
 
 // For delete work from list
@@ -38,7 +38,7 @@ export const AI_addWork = apiBase.createInstance({
     middleware : notificationMiddleWare,
     onSuccess: (data) => {
         AI_getWorkList.updateAction(
-            data.work_detail
+            data.work
         )
     }
 });
@@ -55,7 +55,7 @@ export const AI_updateWork = apiBase.createInstance({
     onSuccess: (data) => {
         AI_getWorkList.updateAction(
             [
-                data.work_detail
+                data.work
             ]
         )
     }

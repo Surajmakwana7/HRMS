@@ -12,8 +12,10 @@ import {
   DialogTitle,
   Slide,
   Button,
+  IconButton,
   useMediaQuery,
 } from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
 import { makeStyles } from "@mui/styles";
 import { useSelector } from "react-redux";
 import {
@@ -56,6 +58,7 @@ const Header = ({ open, handleDrawerToggle }) => {
   const classes = useStyle();
   const { drawerOpen: hoverOpen } = useSelector((state) => state.menu);
   const isWide = useMediaQuery(theme.breakpoints.up("lg"));
+  const isCompact = useMediaQuery(theme.breakpoints.down("md"));
   const drawerOpen = isWide || hoverOpen;
   const employeeAnnouncementPopup = useInstance(AI_getPopupAnnouncementList);
   const userData = useInstance(AI_getUserData);
@@ -100,9 +103,14 @@ const Header = ({ open, handleDrawerToggle }) => {
 
   const mainHeader = (
     <Toolbar style={{ justifyContent: "end" }}>
+      {isCompact && (
+        <IconButton onClick={handleDrawerToggle} color="inherit" aria-label="Open menu">
+          <MenuIcon />
+        </IconButton>
+      )}
       <Grid
         style={{
-          width: `calc(100% - ${drawerOpen ? "228px" : "38px"})`,
+          width: isCompact ? "calc(100% - 40px)" : `calc(100% - ${drawerOpen ? "228px" : "38px"})`,
           transition: "all .5s ease-in-out",
           justifyContent: "flex-end",
           display: "flex",
@@ -119,9 +127,6 @@ const Header = ({ open, handleDrawerToggle }) => {
     position: "fixed",
     color: "inherit",
     elevation: 0,
-    sx: {
-      borderBottom: `1px solid ${theme.palette.divider}`,
-    },
   };
 
   return (

@@ -1,6 +1,6 @@
 # AskHR
 
-An in-app HR assistant inside SURHRMS. Ask it about your leave, attendance or
+An in-app HR assistant inside eHR. Ask it about your leave, attendance or
 company policy; it can also apply for leave and punch you in or out. Anything
 personal it refuses to answer and routes to a person.
 

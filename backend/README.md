@@ -1,4 +1,4 @@
-# SURHRMS backend — Django reconstruction
+# eHR backend — Django reconstruction
 
 Rebuilt from the recovered client. Every path, payload key and response key is
 taken from `frontend/src/APIs/*.js` and the components that consume them; the

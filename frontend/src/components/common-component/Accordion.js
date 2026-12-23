@@ -1,4 +1,5 @@
 import * as React from "react";
+import RowActions from "components/common-component/RowActions";
 import Typography from "@mui/material/Typography";
 import { Grid } from "@mui/material/index";
 import { makeStyles } from "@mui/styles";
@@ -12,7 +13,6 @@ import {
   TableContainer,
   Collapse,
   Box,
-  IconButton,
   Paper,
   TablePagination,
   Checkbox,
@@ -24,7 +24,6 @@ import { ReactComponent as DeleteIcon } from "assets/images/icons/DeleteIcon.svg
 import { ReactComponent as EditIcon } from "assets/images/icons/EditIcon.svg";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
-import CommonToolTip from "components/common-component/Tooltip";
 import Loadable from "components/Loadable";
 import NotesIcon from "@mui/icons-material/Notes";
 import ProjectNotes from "pages/Project/ProjectNotes";
@@ -32,6 +31,13 @@ import { AI_getUserData } from "APIs/user";
 import { useInstance } from "easy-redux-http-call";
 import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import { useNavigate } from "react-router-dom";
+import StatusPill from "pages/KnowledgeTransfer/StatusPill";
+const PROJECT_STATUS_COLORS = {
+  Completed: "success",
+  "In Progress": "info",
+  Live: "success",
+};
+
 const NoDataFound = Loadable(
   React.lazy(() => import("components/common-component/NoDataFound"))
 );
@@ -81,7 +87,7 @@ const useStyle = makeStyles((theme) => ({
     height: 32,
   },
   active: {
-    backgroundColor: "blue",
+    backgroundColor: "rgb(var(--color-tone-blue))",
     width: "10px",
     height: "10px",
     borderRadius: "50%",
@@ -100,15 +106,15 @@ const useStyle = makeStyles((theme) => ({
     marginRight: "10px",
     "& > button": {
       borderRadius: "25px",
-      color: "white",
-      backgroundColor: "#2F4858",
-      border: "1px solid #2F4858",
+      color: "rgb(var(--color-on-primary))",
+      backgroundColor: "rgb(var(--color-primary-strong))",
+      border: "1px solid rgb(var(--color-text))",
       "&:hover": {
         color: "rgb(var(--color-primary))",
       },
     },
     "& > button > span > svg": {
-      fill: "white",
+      fill: "rgb(var(--color-on-primary))",
       height: "20px",
       width: "25px",
     },
@@ -149,6 +155,15 @@ export default function CommonAccordion({
   const [orderBy, setOrderBy] = React.useState("createdAt");
   const getUserData = useInstance(AI_getUserData);
   const navigate = useNavigate();
+  const canManage = (project) =>
+    project?.employee_id === user?.employee_id ||
+    user?.is_admin ||
+    user?.is_admin_role ||
+    user?.is_super_role;
+  const openTasks = (project) => {
+    localStorage.setItem("projectId", project.id);
+    navigate(`/projects/${project.id}/detail`);
+  };
   const handleOrdering = (e, data) => {
     const isAsc = orderBy === data && order === "asc";
     setOrder(isAsc ? "desc" : "asc");
@@ -280,7 +295,7 @@ export default function CommonAccordion({
               ) : (
                 projectDetails?.map((project) => (
                   <React.Fragment key={project.id}>
-                    <TableRow>
+                    <TableRow hover>
                       <TableCell>
                         <Checkbox
                           // hover
@@ -309,13 +324,17 @@ export default function CommonAccordion({
                           </span>
                         </Grid>
                       </TableCell>
-                      <TableCell>{project.status}</TableCell>
+                      <TableCell>
+                        <StatusPill
+                          label={project.status}
+                          color={PROJECT_STATUS_COLORS[project.status]}
+                        />
+                      </TableCell>
                       <TableCell>{project.created_by}</TableCell>
                       {getUserData?.data?.user?.is_admin && (
                         <>
                           <TableCell
                             sx={{
-                              fontSize: "clamp(3px, 1vw, 12.5px)",
                               maxWidth: "200px",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -336,69 +355,38 @@ export default function CommonAccordion({
                           </TableCell>
                         </>
                       )}
-                      <TableCell sx={{ textAlign: "right" }}>
-                        {(project.employee_id === user.employee_id ||
-                          user.is_admin ||
-                          user.is_admin_role || user.is_super_role) && (
-                          <>
-                            <CommonToolTip title="Tasks">
-                              <IconButton
-                                onClick={() => {
-                                  localStorage.setItem(
-                                    "projectId",
-                                    project?.id
-                                  );
-                                  navigate(`/projects/${project?.id}/detail`);
-                                }}
-                                variant="outlined"
-                              >
-                                <ViewKanbanOutlinedIcon
-                                  width={20}
-                                  height={20}
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Edit">
-                              <IconButton
-                                onClick={() => handleEdit(project)}
-                                color="info"
-                              >
-                                <EditIcon
-                                  height={18}
-                                  width={18}
-                                  color="primary"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                            <CommonToolTip title="Delete">
-                              <IconButton
-                                onClick={() => handleDelete(project.id)}
-                                color="error"
-                              >
-                                <DeleteIcon
-                                  height={18}
-                                  width={18}
-                                  htmlcolor="red"
-                                />
-                              </IconButton>
-                            </CommonToolTip>
-                          </>
-                        )}
-                        <CommonToolTip
-                          title={
-                            expanded === project.id ? "Show Less" : "Show More"
-                          }
-                        >
-                          <IconButton
-                            onClick={(e) => handleChange(e, project.id)}
-                          >
-                            {expanded === project.id ? (
-                              <KeyboardArrowUpIcon />
-                            ) : (
-                              <KeyboardArrowDownIcon />
-                            )}
-                          </IconButton>
-                        </CommonToolTip>
+                      <TableCell sx={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <RowActions
+                          name={project.title}
+                          actions={[
+                            canManage(project) && {
+                              label: "Tasks",
+                              icon: <ViewKanbanOutlinedIcon fontSize="small" />,
+                              onClick: () => openTasks(project),
+                            },
+                            canManage(project) && {
+                              label: "Edit",
+                              icon: <EditIcon height={20} width={20} />,
+                              onClick: () => handleEdit(project),
+                            },
+                            canManage(project) && {
+                              label: "Delete",
+                              icon: <DeleteIcon height={20} width={20} />,
+                              onClick: () => handleDelete(project.id),
+                              danger: true,
+                            },
+                            {
+                              label: expanded === project.id ? "Show Less" : "Show More",
+                              icon:
+                                expanded === project.id ? (
+                                  <KeyboardArrowUpIcon fontSize="small" />
+                                ) : (
+                                  <KeyboardArrowDownIcon fontSize="small" />
+                                ),
+                              onClick: () => handleChange(null, project.id),
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -517,27 +505,32 @@ export default function CommonAccordion({
                                             paddingRight: "26px",
                                           }}
                                         >
-                                          {/* Insert the Notes Icon here */}
-                                          <IconButton>
-                                            <CommonToolTip title="Notes">
-                                              <IconButton
-                                                onClick={() =>
+                                          <RowActions
+                                            name={employee?.employee?.first_name}
+                                            actions={[
+                                              {
+                                                label: "Notes",
+                                                icon: <NotesIcon fontSize="small" />,
+                                                onClick: () =>
                                                   setOpenNotes({
                                                     open: true,
                                                     id: employee.id,
-                                                    notes:
-                                                      employee?.employee_notes,
-                                                  })
-                                                }
-                                                variant="outlined"
-                                              >
-                                                <NotesIcon
-                                                  width={20}
-                                                  height={20}
-                                                />
-                                              </IconButton>
-                                            </CommonToolTip>
-                                          </IconButton>
+                                                    notes: employee?.employee_notes,
+                                                  }),
+                                              },
+                                              {
+                                                label: "Edit",
+                                                icon: <EditIcon height={20} width={20} />,
+                                                onClick: () => handleUpdateEmployee(employee),
+                                              },
+                                              {
+                                                label: "Delete",
+                                                icon: <DeleteIcon height={20} width={20} />,
+                                                onClick: () => handleDeleteEmployee(employee.id),
+                                                danger: true,
+                                              },
+                                            ]}
+                                          />
                                           {openNotes && (
                                             <ProjectNotes
                                               readOnly={true}
@@ -552,36 +545,6 @@ export default function CommonAccordion({
                                             />
                                           )}
 
-                                          <CommonToolTip title="Edit">
-                                            <IconButton
-                                              onClick={() =>
-                                                handleUpdateEmployee(employee)
-                                              }
-                                              color="info"
-                                            >
-                                              <EditIcon
-                                                height={18}
-                                                width={18}
-                                                color="primary"
-                                              />
-                                            </IconButton>
-                                          </CommonToolTip>
-                                          <CommonToolTip title="Delete">
-                                            <IconButton
-                                              color="error"
-                                              onClick={() =>
-                                                handleDeleteEmployee(
-                                                  employee.id
-                                                )
-                                              }
-                                            >
-                                              <DeleteIcon
-                                                height={18}
-                                                width={18}
-                                                htmlcolor="red"
-                                              />
-                                            </IconButton>
-                                          </CommonToolTip>
                                         </TableCell>
                                       )}
                                     </TableRow>

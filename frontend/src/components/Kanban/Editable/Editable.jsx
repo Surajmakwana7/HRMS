@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "../../../../node_modules/@mui/material/index";
 
-import AddBoxIcon from "@mui/icons-material/AddBox";
+import AddIcon from "@mui/icons-material/Add";
 import KanbanTextField from "../TextFields/KanbanTextField";
 import { makeStyles } from "../../../../node_modules/@mui/styles/index";
 import { AI_addTask } from "APIs/projectTask";
@@ -31,32 +31,6 @@ const useStyles = makeStyles((theme) => ({
     alignItems: "center",
     paddingInline: "0.1rem",
   },
-  add_task_section: {
-    display: "flex",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    padding: "7.5px 8px 7.5px 12px",
-    "& >button": {
-      color: "#2C2C2C",
-      "& .MuiButton-startIcon": {
-        "& > *:nth-of-type(1)": {
-          fontSize: "28px",
-        },
-      },
-    },
-  },
-  AddBoxIcon: {
-    color: "#28AD45",
-  },
-  addButton:{
-    backgroundColor: 'transparent', 
-    boxShadow: 'none',
-    '&:hover': {
-      backgroundColor: 'transparent', 
-      boxShadow: 'none', 
-    },
-  
-  }
 }));
 const Editable = (props) => {
   const {
@@ -133,17 +107,9 @@ const Editable = (props) => {
             </div>
         </form>
       ) : (
-        <div className={classes.add_task_section}>
-          <Button
-            onClick={() => {
-              setShow(true);
-            }}
-            startIcon={<AddBoxIcon className={classes.AddBoxIcon} />}
-            className={classes.addButton}
-          >
-            {name || "Add"}
-          </Button>
-        </div>
+        <Button size="small" startIcon={<AddIcon />} onClick={() => setShow(true)}>
+          {name || "Add"}
+        </Button>
       )}
     </div>
   );

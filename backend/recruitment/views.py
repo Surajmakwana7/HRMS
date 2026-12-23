@@ -4,6 +4,7 @@
 us; the client renders them as two tabs over the same records.
 """
 
+from django.core.files.storage import default_storage
 from django.utils import timezone
 from datetime import datetime
 
@@ -147,6 +148,17 @@ def _may_touch(request, interview=None):
     return viewer is not None and interview.interviewer_id == viewer.id
 
 
+def _cv(request):
+    """The CV to save: a file sent here, or the name of one the dialog already
+    sent to `/uploadCV`. Empty when the CV was not touched."""
+    sent = request.FILES.get("cv") or request.data.get("cv")
+    if isinstance(sent, str):
+        sent = "cv/" + sent.replace("\\", "/").rsplit("/", 1)[-1]
+        if not default_storage.exists(sent):
+            return {}
+    return {"cv": sent} if sent else {}
+
+
 @api_view(["POST"])
 def create_interview(request):
     if not _may_touch(request):
@@ -155,7 +167,7 @@ def create_interview(request):
     data = {k: v for k, v in request.data.items() if k != "cv"}
     serializer = InterviewSerializer(data=data)
     serializer.is_valid(raise_exception=True)
-    interview = serializer.save(cv=request.FILES.get("cv"))
+    interview = serializer.save(**_cv(request))
     return ok({"interview": InterviewSerializer(interview).data},
               message="Interview scheduled successfully.")
 
@@ -174,7 +186,7 @@ def update_interview(request, pk):
     data = {k: v for k, v in request.data.items() if k != "cv"}
     serializer = InterviewSerializer(interview, data=data, partial=True)
     serializer.is_valid(raise_exception=True)
-    serializer.save(**({"cv": request.FILES["cv"]} if "cv" in request.FILES else {}))
+    serializer.save(**_cv(request))
     return ok({"interview": serializer.data}, message="Interview updated successfully.")
 
 

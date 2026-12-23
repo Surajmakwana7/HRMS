@@ -1,4 +1,4 @@
-import { ReactComponent as Logo } from "assets/surhrms-logo.svg";
+import { ReactComponent as Logo } from "assets/ehr-logo.svg";
 
 const MiniLogo = ({ props }) => {
   return (

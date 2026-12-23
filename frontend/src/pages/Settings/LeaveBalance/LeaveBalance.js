@@ -1,3 +1,4 @@
+import { ConfirmIcon } from "components/common-component/ConfirmLayout";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { makeStyles } from "@mui/styles";
 import { Grid } from "@mui/material";
@@ -23,7 +24,9 @@ import { exportToExcel } from "utils/HelperFuncation";
 import { useAIEventHandler } from "easy-redux-http-call/dist/index";
 import ConfirmEditDialog from "../../../components/common-component/ConfirmEditDialog";
 import ReportProblemOutlinedIcon from "@mui/icons-material/ReportProblemOutlined";
-import SURHRMS_LOGO from "../../../../src/assets/images/SURHRMS_Logo.png";
+import { decomposeColor } from "@mui/material/styles";
+import { PRIMARY } from "themes/colors";
+import EHR_LOGO from "../../../../src/assets/images/eHR_Logo.png";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
 import { saveAs } from "file-saver";
 import { ToWords } from "to-words";
@@ -37,6 +40,9 @@ import "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { result } from "lodash";
 
+// jsPDF takes numbers, not CSS colours.
+const BRAND_RGB = decomposeColor(PRIMARY).values;
+
 const useStyle = makeStyles((theme) => ({
   button: {
     display: "flex",
@@ -48,7 +54,7 @@ const useStyle = makeStyles((theme) => ({
   loadingText: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "rgb(var(--color-text))",
     textAlign: "center",
     padding: "10px",
     marginTop: "50px",
@@ -81,25 +87,25 @@ const useStyle = makeStyles((theme) => ({
   },
   leaveBalanceListContainer: {
     marginTop: 16,
-    maxHeight: "calc(100vh - 180px)",
+    maxHeight: "calc(100vh - 225px)",
     overflow: "auto",
+    background: "rgb(var(--color-surface))",
+    borderRadius: 20,
+    boxShadow: "var(--card-shadow)",
     "& > #LeaveBalanceHeadingRow": {
-      background: "rgb(250, 250, 251)",
-      borderBottom: "1px solid #EEE",
+      background: "var(--gradient-sidebar)",
+      borderBottom: "1px solid rgb(var(--color-border))",
       position: "sticky",
       top: 0,
       zIndex: 1,
-      marginTop: 0,
-      paddingBottom: "1rem",
     },
     "& > #LeaveBalanceSubmitRow": {
-      background: "rgb(250, 250, 251)",
+      background: "rgb(var(--color-surface))",
       position: "sticky",
       bottom: -1,
+      left: 0, // stays put when the columns scroll sideways
       zIndex: 1,
-      marginBottom: 0,
-      paddingTop: 8,
-      borderTop: "1px solid #EEE",
+      borderTop: "1px solid rgb(var(--color-border))",
     },
   },
   Loader: {
@@ -112,12 +118,15 @@ const useStyle = makeStyles((theme) => ({
   mainContainer: {
     width: "100%",
     display: "flex",
+    flexWrap: "wrap",
+    gap: "10px",
     alignItems: "center",
     justifyContent: "space-between",
   },
   leftContainer: {
     display: "flex",
-    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: "10px",
   },
 }));
 
@@ -520,7 +529,7 @@ const LeaveBalance = () => {
     rows.forEach((row) => {
       const pdf = new jsPDF();
 
-      const logoBase64 = SURHRMS_LOGO;
+      const logoBase64 = EHR_LOGO;
       const logoWidth = 50; // Width of the logo
       const logoHeight = 22; // Height of the logo
       const logoX = 150; // X-position for the logo
@@ -528,7 +537,7 @@ const LeaveBalance = () => {
       pdf.addImage(logoBase64, "PNG", logoX, logoY, logoWidth, logoHeight);
 
       const marginAfterLogo = 12; // Margin below the logo
-      const itClr = [226, 117, 52]; // #E27534 (orange)
+      const itClr = BRAND_RGB;
 
       // Add Company Name
       const companyName = "INTELLIGENT IT HUB PRIVATE LIMITED";
@@ -539,7 +548,7 @@ const LeaveBalance = () => {
       // Add Company Details
       const companyDetails =
         process.env.REACT_APP_COMPANY_DETAILS ||
-        "SURHRMS  |  www.example.com  |  info@example.com";
+        "eHR  |  www.example.com  |  info@example.com";
       pdf.setFontSize(10);
 
       // Add Pay Slip Title
@@ -744,7 +753,7 @@ const LeaveBalance = () => {
       pdf.setFontSize(18); // Slightly smaller font for company name
       pdf.setFont(undefined, "bold");
 
-      const itColor = [226, 117, 52]; // #E27534 (orange)
+      const itColor = BRAND_RGB;
       pdf.setTextColor(0, 0, 0); // Black color for other parts of the name
 
       const intWidth = pdf.getTextWidth("INTELLIGENT");
@@ -800,7 +809,7 @@ const LeaveBalance = () => {
         yPos += 5.5; // Adjust Y position for next line (you can change the value as per your requirement)
       });
 
-      const lineColor = [226, 117, 52]; // The color for the line (e.g., #E27534)
+      const lineColor = BRAND_RGB;
       const lineHeight = 4; // The thickness (height) of the line
       const pageHeight = pdf.internal.pageSize.height;
       const lineY = pageHeight - lineHeight; // Position the line at the bottom
@@ -923,8 +932,8 @@ const LeaveBalance = () => {
           <div
             style={{
               display: "flex",
-              flexDirection: "row",
-              columnGap: "20px",
+              flexWrap: "wrap",
+              gap: "10px",
               marginLeft: "10px",
               marginTop: "2.2px",
             }}
@@ -939,13 +948,8 @@ const LeaveBalance = () => {
             />
             <label htmlFor="upload-file-input">
               <Button
-                style={{
-                  border: "1px solid rgb(var(--color-primary) / 0.5)",
-                  backgroundColor: "rgb(var(--color-primary-soft))",
-                  color: "rgb(var(--color-primary))",
-                }}
                 startIcon={<FileUploadIcon />}
-                variant="contained"
+                variant="outlined"
                 component="span"
               >
                 Upload Payroll File
@@ -961,13 +965,8 @@ const LeaveBalance = () => {
             />
             <label htmlFor="upload-file-input-new">
               <Button
-                style={{
-                  border: "1px solid rgb(var(--color-primary) / 0.5)",
-                  backgroundColor: "rgb(var(--color-primary-soft))",
-                  color: "rgb(var(--color-primary))",
-                }}
                 startIcon={<FileUploadIcon />}
-                variant="contained"
+                variant="outlined"
                 component="span"
               >
                 Upload Payroll File (New)
@@ -983,13 +982,8 @@ const LeaveBalance = () => {
             />
             <label htmlFor="upload-file-input-26-27">
               <Button
-                style={{
-                  border: "1px solid rgb(var(--color-primary) / 0.5)",
-                  backgroundColor: "rgb(var(--color-primary-soft))",
-                  color: "rgb(var(--color-primary))",
-                }}
                 startIcon={<FileUploadIcon />}
-                variant="contained"
+                variant="outlined"
                 component="span"
               >
                 Upload Payroll File (2026-27)
@@ -1009,13 +1003,8 @@ const LeaveBalance = () => {
 
               {/* Button to open file dialog */}
               <Button
-                style={{
-                  border: "1px solid rgb(var(--color-primary) / 0.5)",
-                  backgroundColor: "rgb(var(--color-primary-soft))",
-                  color: "rgb(var(--color-primary))",
-                }}
                 startIcon={<DoneAllIcon />}
-                variant="contained"
+                variant="outlined"
                 onClick={handleButtonClick}
               >
                 Verification Data
@@ -1029,19 +1018,19 @@ const LeaveBalance = () => {
                 style={{
                   marginTop: "5px",
                   fontSize: "15px",
-                  color: "green",
+                  color: "rgb(var(--color-tone-green))",
                   borderRadius: "4px",
                   display: "inline-block",
                 }}
               >
                 Leave Balance verification completed!
-                <span style={{ color: "green", marginLeft: "3px" }}>
+                <span style={{ color: "rgb(var(--color-tone-green))", marginLeft: "3px" }}>
                   A total of
                 </span>
-                <span style={{ color: "red", marginLeft: "3px" }}>
+                <span style={{ color: "rgb(var(--color-tone-red))", marginLeft: "3px" }}>
                   {`${count} mismatched`}
                 </span>
-                <span style={{ color: "green", marginLeft: "3px" }}>
+                <span style={{ color: "rgb(var(--color-tone-green))", marginLeft: "3px" }}>
                   {`entries detected out of ${leaveBalanceData.length}.`}
                 </span>
               </span>
@@ -1128,16 +1117,14 @@ const LeaveBalance = () => {
           confirmAction={handleAllReportSubmit}
           confirmText="After this action, you wont be able to edit any further, and the report for this Month Will be Freezed, Are you sure you want to Submit the Full Report ?"
           btnLable="Submit"
-          icon={<ReportProblemOutlinedIcon />}
-          iconColor={"red"}
+          icon={<ConfirmIcon icon={ReportProblemOutlinedIcon} tone="red" />}
         />
         <ConfirmEditDialog
           openStatus={openRecomputeDailog}
           confirmAction={handleRecompute}
           confirmText="Recomputing will recalculate Leave Taken, Extra Days, Paid Leave, Paid Days and Leave Balance for this month based on the latest data, and all manual edits made for this month will be discarded. Are you sure you want to recompute?"
           btnLable="Recompute"
-          icon={<ReportProblemOutlinedIcon />}
-          iconColor={"red"}
+          icon={<ConfirmIcon icon={ReportProblemOutlinedIcon} tone="red" />}
           loading={leaveBalanceRecomputeReduxState.loading}
         />
       </Grid>

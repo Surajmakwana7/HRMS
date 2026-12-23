@@ -6,12 +6,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  MenuItem,
+  Divider,
   Stack,
   TextField,
+  useMediaQuery,
 } from "@mui/material";
 import moment from "moment";
 import { WORK_TYPES } from "APIs/timesheet";
+import { Field } from "pages/KnowledgeTransfer/RequestKnowledgeTransfer";
 
 const blank = (date) => ({
   date: date || moment().format("YYYY-MM-DD"),
@@ -32,6 +34,7 @@ export default function AddEntryDialog({
   minDate,
   maxDate,
 }) {
+  const isPhone = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const [form, setForm] = useState(blank(defaultDate));
   const [saving, setSaving] = useState(false);
 
@@ -75,79 +78,85 @@ export default function AddEntryDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={isPhone}>
       <DialogTitle>{entry ? "Edit entry" : "What did you work on?"}</DialogTitle>
+      <Divider />
       <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
+        <Stack spacing={2.5} sx={{ mt: 1 }}>
+          <Field id="ts-task" label="Task" hint="required">
+            <TextField
+              id="ts-task"
+              value={form.task_title}
+              onChange={set("task_title")}
+              placeholder="Payment gateway retries"
+              inputProps={{ maxLength: 200 }}
+              fullWidth
+            />
+          </Field>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <TextField
-              label="Date"
-              type="date"
-              value={form.date}
-              onChange={set("date")}
-              InputLabelProps={{ shrink: true }}
-              inputProps={{ min: minDate, max: maxDate }}
-              fullWidth
-            />
-            <TextField
-              label="Hours"
-              type="number"
-              value={form.hours}
-              onChange={set("hours")}
-              inputProps={{ min: 0.25, max: 24, step: 0.25 }}
-              placeholder="2"
-              fullWidth
-            />
+            <Field id="ts-date" label="Date">
+              <TextField
+                id="ts-date"
+                type="date"
+                value={form.date}
+                onChange={set("date")}
+                inputProps={{ min: minDate, max: maxDate }}
+                fullWidth
+              />
+            </Field>
+            <Field id="ts-hours" label="Hours" hint="required">
+              <TextField
+                id="ts-hours"
+                type="number"
+                value={form.hours}
+                onChange={set("hours")}
+                inputProps={{ min: 0.25, max: 24, step: 0.25 }}
+                placeholder="2"
+                fullWidth
+              />
+            </Field>
           </Stack>
-
-          <TextField
-            label="Task"
-            value={form.task_title}
-            onChange={set("task_title")}
-            placeholder="Payment gateway retries"
-            required
-            fullWidth
-          />
-
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <Field id="ts-type" label="Work type" hint="optional">
+              <Autocomplete
+                id="ts-type"
+                options={WORK_TYPES}
+                value={form.work_type || null}
+                onChange={(_event, value) =>
+                  setForm((prev) => ({ ...prev, work_type: value || "" }))
+                }
+                renderInput={(params) => <TextField {...params} placeholder="Choose a type" />}
+              />
+            </Field>
+            <Field id="ts-project" label="Project" hint="optional">
+              <Autocomplete
+                id="ts-project"
+                options={projects}
+                getOptionLabel={(option) => option.title || ""}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                value={projects.find((p) => p.id === form.project_id) || null}
+                onChange={(_event, value) =>
+                  setForm((prev) => ({ ...prev, project_id: value?.id ?? null }))
+                }
+                renderInput={(params) => <TextField {...params} placeholder="Choose a project" />}
+              />
+            </Field>
+          </Stack>
+          <Field id="ts-details" label="Details" hint="optional">
             <TextField
-              select
-              label="Work type"
-              value={form.work_type}
-              onChange={set("work_type")}
-              fullWidth
-            >
-              <MenuItem value="">—</MenuItem>
-              {WORK_TYPES.map((type) => (
-                <MenuItem key={type} value={type}>
-                  {type}
-                </MenuItem>
-              ))}
-            </TextField>
-            <Autocomplete
-              options={projects}
-              getOptionLabel={(option) => option.title || option.name || ""}
-              value={projects.find((p) => p.id === form.project_id) || null}
-              onChange={(_event, value) =>
-                setForm((prev) => ({ ...prev, project_id: value?.id ?? null }))
-              }
-              renderInput={(params) => <TextField {...params} label="Project" />}
+              id="ts-details"
+              value={form.description}
+              onChange={set("description")}
+              placeholder="What changed, or what the time went on"
+              multiline
+              minRows={3}
               fullWidth
             />
-          </Stack>
-
-          <TextField
-            label="Details"
-            value={form.description}
-            onChange={set("description")}
-            placeholder="What actually changed, or what the time went on."
-            multiline
-            rows={3}
-            fullWidth
-          />
+          </Field>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <Divider />
+      <DialogActions sx={{ p: 2 }}>
         <Button onClick={onClose} color="inherit">
           Cancel
         </Button>

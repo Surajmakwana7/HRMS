@@ -1,3 +1,5 @@
+import { getColorFromId, isLightColor } from "utils/colors";
+import { PRIORITIES, TAGS } from "themes/colors";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import CheckOutlinedIcon from "@mui/icons-material/CheckOutlined";
 import CloseIcon from "@mui/icons-material/Close";
@@ -10,11 +12,11 @@ import { ReactComponent as Assign } from "../../../../assets/images/icons/assign
 import { ReactComponent as AddMore } from "../../../../assets/images/icons/add_more.svg";
 import { ReactComponent as Priority } from "../../../../assets/images/icons/priority.svg";
 import { ReactComponent as Tags } from "../../../../assets/images/icons/tags.svg";
-import { ReactComponent as Delete } from "../../../../assets/images/icons/delete.svg";
+import { ReactComponent as Delete } from "../../../../assets/images/icons/DeleteIcon.svg";
 import { ReactComponent as DraftEdior } from "../../../../assets/images/icons/draftEditor.svg";
 import { ReactComponent as FullScreen } from "../../../../assets/images/icons/full_screen.svg";
 import { ReactComponent as Download } from "../../../../assets/images/icons/download.svg";
-import { ReactComponent as EditSvg } from "../../../../assets/images/icons/edit_icon.svg";
+import { ReactComponent as EditSvg } from "../../../../assets/images/icons/EditIcon.svg";
 import { ReactComponent as DeleteFile } from "../../../../assets/images/icons/delete_file.svg";
 import { ReactComponent as ThreeDot } from "../../../../assets/images/icons/three_dotIcon.svg";
 import { ReactComponent as DraftEditorIcon } from "../../../../assets/images/icons/editorDraft.svg";
@@ -117,13 +119,13 @@ import { useNavigate, useParams } from "../../../../../node_modules/react-router
 import { AI_setWorkingProject, AI_showProjectEmployeeList } from "APIs/projectEmployee";
 const useStyle = makeStyles((theme) => ({
   dialog: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgb(var(--color-surface))",
     padding: "10px",
     width: 900,
     // height: "auto",
     boxShadow:
-      "0px 2px 5px -1px rgba(50, 50, 93, 0.25), " /* First shadow */ +
-      "0px 1px 3px -1px rgba(0, 0, 0, 0.3)",
+      "0px 2px 5px -1px rgb(var(--color-black) / 0.25), " /* First shadow */ +
+      "0px 1px 3px -1px rgb(var(--color-black) / 0.3)",
     [theme.breakpoints.between("xs", "sm")]: {
       width: "80%",
     },
@@ -156,7 +158,7 @@ const useStyle = makeStyles((theme) => ({
     "&:hover": {
       // backgroundColor: "#091e4224",
     },
-    color: "black",
+    color: "rgb(var(--color-text))",
   },
   share_task:{
     marginTop:"20px",
@@ -171,10 +173,10 @@ const useStyle = makeStyles((theme) => ({
     "&:hover": {
       // backgroundColor: "#091e4224",
     },
-    color: "black",
+    color: "rgb(var(--color-text))",
   },
   add_more: {
-    color: "#717171 !important",
+    color: "rgb(var(--color-muted)) !important",
     height: "2rem",
     width: "fit-content",
     display: "flex",
@@ -201,7 +203,7 @@ const useStyle = makeStyles((theme) => ({
     "&:hover": {
       // backgroundColor: "#091e4224",
     },
-    color: "black",
+    color: "rgb(var(--color-text))",
   },
   task_container: {
     position: "relative",
@@ -237,7 +239,7 @@ const useStyle = makeStyles((theme) => ({
     display: "block",
     borderRadius: "3px",
     fontWeight: "600",
-    color: "#fff",
+    color: "rgb(var(--color-white))",
     lineHeight: "32px",
     gap: "5px",
     float: "left",
@@ -251,7 +253,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -305,7 +307,7 @@ const useStyle = makeStyles((theme) => ({
     cursor: "pointer",
   },
   loadingSpinner: {
-    color: "#007bff", // Loading spinner color
+    color: "rgb(var(--color-tone-blue))", // Loading spinner color
     marginLeft: theme.spacing(1), // Add some spacing to the left of the spinner
   },
   iconSm: {
@@ -322,7 +324,7 @@ const useStyle = makeStyles((theme) => ({
     maxWidth: "45%",
     display: "flex",
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "rgb(var(--color-surface))",
     alignItems: "center",
     zIndex: "30",
   },
@@ -330,7 +332,7 @@ const useStyle = makeStyles((theme) => ({
     // position:"",
     maxHeight: "100%",
     minHeight: "205px",
-    boxShadow: "1px 1px 20px rgba(0, 0, 0, 0.12)",
+    boxShadow: "1px 1px 20px rgb(var(--color-black) / 0.12)",
     borderRadius: "3px",
     width: "288px",
     paddingInline: "0.5rem",
@@ -396,7 +398,7 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "space-between",
     marginBottom: "4px",
     marginLeft: "11.5px",
-    color: "white",
+    color: "rgb(var(--color-on-primary))",
     backgroundColor: "rgb(var(--color-primary))",
     overflowX: "auto",
     width: "18vw",
@@ -405,7 +407,7 @@ const useStyle = makeStyles((theme) => ({
     borderRadius: "8px",
     flexDirection: "column",
     "&:hover": {
-      backgroundColor: "#A3ED94",
+      backgroundColor: "rgb(var(--color-primary-strong))",
     },
   },
   colorPaletteTags: {
@@ -424,19 +426,19 @@ const useStyle = makeStyles((theme) => ({
       height: "6px",
     },
     "&::-webkit-scrollbar-track": {
-      backgroundColor: "#f1f1f1",
+      backgroundColor: "rgb(var(--color-page))",
     },
     "&::-webkit-scrollbar-thumb": {
-      backgroundColor: "#888",
+      backgroundColor: "rgb(var(--color-muted))",
       borderRadius: "10px",
-      border: "2px solid #f1f1f1",
+      border: "2px solid rgb(var(--color-border))",
     },
     "&::-webkit-scrollbar-thumb:hover": {
-      backgroundColor: "#555",
+      backgroundColor: "rgb(var(--color-text))",
     },
 
     scrollbarWidth: "thin",
-    scrollbarColor: "#888 #f1f1f1",
+    scrollbarColor: "rgb(var(--color-muted)) rgb(var(--color-page))",
   },
   colorPaletteSpan: {
     height: "32px",
@@ -447,7 +449,7 @@ const useStyle = makeStyles((theme) => ({
     display: "block",
     borderRadius: "3px",
     fontWeight: "600",
-    color: "black",
+    color: "rgb(var(--color-text))",
     lineHeight: "28px",
     float: "left",
     margin: "0px 4px 4px 0px",
@@ -462,7 +464,7 @@ const useStyle = makeStyles((theme) => ({
     display: "block",
     borderRadius: "8px",
     fontWeight: "600",
-    color: "black",
+    color: "rgb(var(--color-text))",
     lineHeight: "28px",
     float: "left",
     margin: "0px 4px 4px 0px",
@@ -479,7 +481,7 @@ const useStyle = makeStyles((theme) => ({
     display: "block",
     borderRadius: "8px",
     fontWeight: "600",
-    color: "black",
+    color: "rgb(var(--color-text))",
     lineHeight: "28px",
     float: "left",
     margin: "0px 4px 4px 0px",
@@ -594,7 +596,7 @@ const useStyle = makeStyles((theme) => ({
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#f0f0f0",
+    backgroundColor: "rgb(var(--color-page))",
     borderRadius: "5px",
   },
   comment_action: {
@@ -616,12 +618,12 @@ const useStyle = makeStyles((theme) => ({
     // color:"red"
   },
   commentActionContainer: {
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     position: "absolute",
     padding: "10px",
     // border:"1px solid black",
     borderRadius: "8px",
-    boxShadow: "1px 1px 20px rgba(0, 0, 0, 0.05)",
+    boxShadow: "1px 1px 20px rgb(var(--color-black) / 0.05)",
     top: "15px",
     right: "25px",
     display: "flex",
@@ -635,9 +637,9 @@ const useStyle = makeStyles((theme) => ({
     width: "5vw",
     // boxShadow:""
     fontSize: "12px",
-    color: "black",
+    color: "rgb(var(--color-text))",
     // textDecoration: "underline",
-    color: "black",
+    color: "rgb(var(--color-text))",
     margin: "0px 5px 0px 0px",
     cursor: "pointer",
   },
@@ -648,17 +650,17 @@ const useStyle = makeStyles((theme) => ({
     width: "5vw",
     // boxShadow:""
     fontSize: "12px",
-    color: "black",
+    color: "rgb(var(--color-text))",
     // textDecoration: "underline",
-    color: "black",
+    color: "rgb(var(--color-text))",
     marginRight: "5px",
     margin: "0px 5px 0px -8px",
     cursor: "pointer",
   },
   popover__boardMemberContent: {
-    border: "1px solid #F5F5F5",
+    border: "1px solid rgb(var(--color-border))",
     height: "auto",
-    boxShadow: "1px 1px 20px rgba(0, 0, 0, 0.12)",
+    boxShadow: "1px 1px 20px rgb(var(--color-black) / 0.12)",
     borderRadius: "12px",
     width: "304px",
     paddingInline: "0.5rem",
@@ -675,7 +677,7 @@ const useStyle = makeStyles((theme) => ({
     padding: "5px 5px",
     background: "none",
     "&:hover": {
-      backgroundColor: "var(--ds-background-neutral-subtle-hovered, #091e420f)",
+      backgroundColor: "rgb(var(--color-text) / 0.06)",
       cursor: "pointer",
     },
     "&>span": {
@@ -684,7 +686,7 @@ const useStyle = makeStyles((theme) => ({
   },
   boardMemberLabel: {
     width: "100%",
-    color: "var(--ds-text-subtle, #44546f)",
+    color: "rgb(var(--color-muted))",
     fontSize: "12px",
     fontWeight: "600",
     lineHeight: "16px",
@@ -717,9 +719,9 @@ const useStyle = makeStyles((theme) => ({
     },
   },
   noResultsFound: {
-    backgroundColor: "var(--ds-background-neutral, #091e420f)",
+    backgroundColor: "rgb(var(--color-text) / 0.06)",
     borderRadius: "3px",
-    color: "var(--ds-text-subtle, #44546f)",
+    color: "rgb(var(--color-muted))",
     margin: 0,
     padding: "24px 6px",
     textAlign: "center",
@@ -766,11 +768,11 @@ const useStyle = makeStyles((theme) => ({
   details_btn: {
     height: "2rem",
     fontSize: "16px",
-    color: "black",
-    background: "white",
+    color: "rgb(var(--color-text))",
+    background: "rgb(var(--color-surface))",
     fontWeight: "semi-bold",
     "&:hover": {
-      background: "white",
+      background: "rgb(var(--color-surface))",
     },
   },
   Actions_Container: {
@@ -809,15 +811,15 @@ const useStyle = makeStyles((theme) => ({
     gap: "5px",
     padding: "3px 6px 3px 5px",
     borderRadius: "6px",
-    border: "1px solid #e8e8e8",
-    backgroundColor: "#fafafa",
+    border: "1px solid rgb(var(--color-border))",
+    backgroundColor: "rgb(var(--color-page))",
     width: "calc(33.33% - 4px)",
     minWidth: "180px",
     maxWidth: "300px",
     overflow: "hidden",
     "&:hover": {
-      backgroundColor: "#f0f0f0",
-      borderColor: "#d9d9d9",
+      backgroundColor: "rgb(var(--color-page))",
+      borderColor: "rgb(var(--color-border))",
     },
   },
   img: {
@@ -831,7 +833,7 @@ const useStyle = makeStyles((theme) => ({
     height: "100%",
   },
   cloudSvg: {
-    background: "white",
+    background: "rgb(var(--color-surface))",
     width: "36px",
     height: "26px",
     borderRadius: "7px",
@@ -845,9 +847,9 @@ const useStyle = makeStyles((theme) => ({
   dropzoneContainer: {
     width: "100%",
     padding: "10px 16px",
-    border: "1px dashed #d9d9d9",
+    border: "1px dashed rgb(var(--color-border))",
     borderRadius: "6px",
-    backgroundColor: "#fafafa",
+    backgroundColor: "rgb(var(--color-page))",
     boxSizing: "border-box",
   },
   status_menu: {
@@ -882,7 +884,7 @@ const useStyle = makeStyles((theme) => ({
     marginLeft: "11px",
     marginBottom: "10px",
     marginTop: "10px",
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     "&>div": {
       "&>textarea": {
         minHeight: "20px",
@@ -922,7 +924,7 @@ const useStyle = makeStyles((theme) => ({
     width: "100%",
   },
   commentImage: {
-    boxShadow: "10px 10px 30px rgba(0, 0, 0, 0.1)",
+    boxShadow: "10px 10px 30px rgb(var(--color-black) / 0.1)",
     height: "100%",
     width: "100%",
     overflowX:"scroll",
@@ -953,7 +955,7 @@ const useStyle = makeStyles((theme) => ({
     display: "inline-block",
   },
   popperBox: {
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     padding: "2px 10px",
     borderRadius: "4px",
     boxShadow: theme.shadows[2],
@@ -971,7 +973,7 @@ const useStyle = makeStyles((theme) => ({
   },
   ImageSelect: {
     transform: "scale(1) !important",
-    border: "1px solid #0c66e4",
+    border: "1px solid rgb(var(--color-link))",
     borderRadius: "4px",
     height: "100%",
     maxWidth: "100px",
@@ -982,8 +984,8 @@ const useStyle = makeStyles((theme) => ({
     marginTop: "10px",
   },
   usersuggestion: {
-    color: "green",
-    backgroundColor: "green",
+    color: "rgb(var(--color-tone-green))",
+    backgroundColor: "rgb(var(--color-tone-green-soft))",
   },
   mention: {
     borderRadius: "10px",
@@ -1021,8 +1023,8 @@ const useStyle = makeStyles((theme) => ({
     width: "10%",
     "& >button": {
       border: "1px solid rgb(var(--color-primary))",
-      color: "black",
-      backgroundColor: "white",
+      color: "rgb(var(--color-text))",
+      backgroundColor: "rgb(var(--color-surface))",
       "&:hover": {
         backgroundColor: "rgb(var(--color-primary-soft))",
       },
@@ -1053,22 +1055,22 @@ const useStyle = makeStyles((theme) => ({
   },
   chevronRightIcon: {
     cursor: "pointer",
-    backgroundColor: "whiteSmoke",
+    backgroundColor: "rgb(var(--color-page))",
     top: "27px",
     width: "50px",
     height: "50px",
     borderRadius: "50%",
-    border: "1px solid white",
+    border: "1px solid rgb(var(--color-surface))",
     position: "relative",
     right: "32px",
     color: "rgb(var(--color-primary))",
     zIndex: 1500,
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     borderRadius: "50%",
-    boxShadow: "0px 2px 5px rgba(0,0,0,0.3)",
+    boxShadow: "0px 2px 5px rgb(var(--color-black) / 0.3)",
   },
   editButton: {
-    backgroundColor: "#FFFFF",
+    backgroundColor: "rgb(var(--color-surface))",
   },
   privilligeContainer: {
     width: "100%",
@@ -1097,13 +1099,13 @@ const useStyle = makeStyles((theme) => ({
     justifyContent: "flex-start",
     alignItems: "center",
     padding: "0 4px 0 0",
-    color: "#595959 !important",
+    color: "rgb(var(--color-muted)) !important",
     textTransform: "none !important",
     fontSize: "13px !important",
     fontWeight: "400 !important",
     backgroundColor: "transparent !important",
     "&:hover": {
-      backgroundColor: "rgba(0,0,0,0.04) !important",
+      backgroundColor: "rgb(var(--color-text) / 0.04) !important",
     },
   },
   propValue: {
@@ -1186,7 +1188,7 @@ const useStyle = makeStyles((theme) => ({
   commentContainer: {
     // maxWidth:"70vw",
     zIndex: "100",
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     position: "relative",
     left: "5%",
     // bottom:"0",
@@ -1197,7 +1199,7 @@ const useStyle = makeStyles((theme) => ({
   commentContainerInnitial: {
     // maxWidth:"70vw",
     zIndex: "100",
-    backgroundColor: "white",
+    backgroundColor: "rgb(var(--color-surface))",
     position: "absolute",
     left: "6%",
     top: "92%",
@@ -1243,7 +1245,7 @@ const useStyle = makeStyles((theme) => ({
     padding: "10px",
     width: "13.3vw",
     height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: "rgb(var(--color-black) / 0.7)",
     transition: "transform 0.2s ease", // Add transition for smooth slide effect
     transform: "translateY(-100%)", // Initially hidden above
     opacity: 0, // Initially invisible
@@ -1265,7 +1267,7 @@ const useStyle = makeStyles((theme) => ({
   },
   status_button: {
     backgroundColor: "rgb(var(--color-primary))",
-    color: "white",
+    color: "rgb(var(--color-on-primary))",
     fontSize: "15px",
   },
   detailsContainer: {
@@ -1304,14 +1306,14 @@ const useStyle = makeStyles((theme) => ({
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    border: "1px dashed #d9d9d9",
+    border: "1px dashed rgb(var(--color-border))",
     borderRadius: "6px",
-    backgroundColor: "#fafafa",
+    backgroundColor: "rgb(var(--color-page))",
     boxSizing: "border-box",
   },
   noDescAvailable: {
     fontSize: "13px",
-    color: "#bfbfbf",
+    color: "rgb(var(--color-muted))",
     fontStyle: "italic",
   },
   "@keyframes fadein": {
@@ -1358,22 +1360,14 @@ const useStyle = makeStyles((theme) => ({
   },
   workingPgIcon: {
     "&> path": {
-      fill: "white",
-      stroke: "white",
+      fill: "rgb(var(--color-on-primary))",
+      stroke: "rgb(var(--color-on-primary))",
     },
   },
 }));
 
 export default function CardDetails(props) {
-  const colors = [
-    "#A3ED94",
-    "#6BD1A7",
-    "#FFED65",
-    "#FCCA85",
-    "#FFA79B",
-    "#E3A3FB",
-    "#9CC5FF",
-  ];
+  const colors = TAGS;
     const { project_id } = useParams();
     const navigate = useNavigate();
     const { id } = props.card;
@@ -1744,40 +1738,6 @@ useEffect(() => {
   };
   const videoSupport = ["mp4", "m4v", "mkv", "webm"];
 
-  const getColorFromId = (id) => {
-    id = String(id);
-
-    // Avtar Color Pallete
-    const colors = [
-      "#CDE8E5",
-      "#7AB2B2",
-      "#4D869C",
-      "#5BBCFF",
-      "#7EA1FF",
-      "#CAF4FF",
-      "#A0DEFF",
-      "#5AB2FF",
-    ];
-
-    // Get the index based on the employee ID
-    const index = id.charCodeAt(0) % colors.length;
-
-    // Background color
-    const bgColor = colors[index];
-
-    // Determine if the background color is light or dark
-    const isLight =
-      bgColor
-        .replace(/^#/, "")
-        .match(/.{2}/g)
-        .map((x) => parseInt(x, 16))
-        .reduce((a, b) => a + b) > 382.5;
-
-    // Text color
-    const textColor = isLight ? "#000000" : "#ffffff";
-
-    return { bgColor, textColor };
-  };
 
   const handleDeleteLabel = (label) => {
     AI_deleteLabel.call({
@@ -1977,8 +1937,9 @@ useEffect(() => {
           old_comment_file.push(file);
         })
       );
-      commentFileUpdate.append("old_comment_file", old_comment_file);
     }
+    // Sent even when empty: that is how removing the last attachment is saved.
+    commentFileUpdate.append("old_comment_file", old_comment_file);
     if (allCommentUpdateFile.length > 0) {
       allCommentUpdateFile.forEach((file, index) => {
         commentFileUpdate.append("comment_file", file);
@@ -2106,49 +2067,12 @@ useEffect(() => {
   };
 
   const selectPriority = (id) => {
-    const priorityMap = {
-      1: {
-        priority: "Low",
-        color: "#74ABA4",
-      },
-      2: {
-        priority: "Medium",
-        color: "#FFD873",
-      },
-      3: {
-        priority: "High",
-        color: "#FF5555",
-      },
-      4: {
-        priority: "Critical",
-        color: "#AB2E2E",
-      },
-    };
-
-    return (
-      priorityMap[id] || {
+        return (
+      PRIORITIES[id] || {
         priority: "Unknown",
-        color: "black",
+        color: "rgb(var(--color-text))",
       }
     );
-  };
-  const isLightColor = (bgColor) => {
-    const lightColors = [
-      "#f2d600",
-      "#74ABA4",
-      "#FFED65",
-      "#E27534",
-      "#FF5555",
-      "#E3A3FB",
-      "#ffe4b5",
-      "#ffd700",
-    ];
-
-    // Check if the color is in the predefined list of light colors
-    if (lightColors.includes(bgColor.toLowerCase())) {
-      return true;
-    }
-    return false;
   };
   function hexToHSL(hex, darkenPercent) {
     let r = parseInt(hex?.slice(1, 3), 16) / 255;
@@ -3617,7 +3541,7 @@ useEffect(()=>{
                     const avatarBgColor = getColorFromId(item?.employee_id);
                     return (
                       <CommonToolTip key={index} title={item?.employee?.first_name}>
-                        <Avatar src={item?.employee?.image_url} sx={{ bgcolor: avatarBgColor.bgColor, color: avatarBgColor.textColor, width: 25, height: 25, marginLeft: index !== 0 ? "-8px" : "0px", zIndex: 3 - index, border: item?.is_working ? "2.5px solid #22CE00" : "2px solid white", transition: "transform 0.3s ease, box-shadow 0.3s ease", "&:hover": { transform: "scale(1.1)", boxShadow: "0 4px 12px rgba(0,0,0,0.2)" } }}>
+                        <Avatar src={item?.employee?.image_url} sx={{ bgcolor: avatarBgColor.bgColor, color: avatarBgColor.textColor, width: 25, height: 25, marginLeft: index !== 0 ? "-8px" : "0px", zIndex: 3 - index, border: item?.is_working ? "2.5px solid rgb(var(--color-tone-green))" : "2px solid rgb(var(--color-surface))", transition: "transform 0.3s ease, box-shadow 0.3s ease", "&:hover": { transform: "scale(1.1)", boxShadow: "0 4px 12px rgb(var(--color-black) / 0.2)" } }}>
                           {item?.employee?.first_name ? item.employee.first_name[0].toUpperCase() : ""}
                         </Avatar>
                       </CommonToolTip>
@@ -3635,7 +3559,7 @@ useEffect(()=>{
                   Priority
                 </Button>
                 <Box className={classes.propValue}>
-                  <Box onClick={(event) => setAnchorPriority(event.currentTarget)} sx={{ cursor: "pointer", px: 1.5, height: "26px", borderRadius: "25px", display: "flex", alignItems: "center", fontWeight: 600, fontSize: "13px", backgroundColor: selectPriority(values?.task_priority_id).color }}>
+                  <Box onClick={(event) => setAnchorPriority(event.currentTarget)} sx={{ cursor: "pointer", px: 1.5, height: "26px", borderRadius: "25px", display: "flex", alignItems: "center", fontWeight: 600, fontSize: "13px", color: values?.task_priority_id ? (isLightColor(selectPriority(values.task_priority_id).color) ? "rgb(var(--color-black))" : "rgb(var(--color-white))") : "rgb(var(--color-surface))", backgroundColor: selectPriority(values?.task_priority_id).color }}>
                     {selectPriority(values?.task_priority_id).priority}
                   </Box>
                 </Box>
@@ -3667,8 +3591,8 @@ useEffect(()=>{
                     const isOverdue = new Date(dueDateValue) < new Date();
                     return (
                       <>
-                        <Chip icon={<ClockIcon style={{ width: 13, height: 13, marginLeft: "8px" }} />} label={new Date(dueDateValue).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} onClick={(event) => setDueDateAnchorEl(event.currentTarget)} onDelete={removeDueDate} deleteIcon={<Tooltip title="Remove due date"><CloseIcon style={{ width: 14, height: 14 }} /></Tooltip>} style={{ backgroundColor: isOverdue ? "#ffebee" : "#e8f5e9", color: isOverdue ? "#c62828" : "#2e7d32", fontWeight: 600, fontSize: "12px", height: "26px", border: `1px solid ${isOverdue ? "#ef9a9a" : "#a5d6a7"}`, cursor: "pointer" }} />
-                        {isOverdue && <span style={{ fontSize: "11px", fontWeight: 700, color: "#c62828", background: "#ffebee", border: "1px solid #ef9a9a", borderRadius: "4px", padding: "1px 6px", letterSpacing: "0.5px" }}>OVERDUE</span>}
+                        <Chip icon={<ClockIcon style={{ width: 13, height: 13, marginLeft: "8px" }} />} label={new Date(dueDateValue).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} onClick={(event) => setDueDateAnchorEl(event.currentTarget)} onDelete={removeDueDate} deleteIcon={<Tooltip title="Remove due date"><CloseIcon style={{ width: 14, height: 14 }} /></Tooltip>} style={{ backgroundColor: isOverdue ? "rgb(var(--color-tone-red-soft))" : "rgb(var(--color-tone-green-soft))", color: isOverdue ? "rgb(var(--color-tone-red))" : "rgb(var(--color-tone-green))", fontWeight: 600, fontSize: "12px", height: "26px", border: `1px solid ${isOverdue ? "rgb(var(--color-tone-red) / 0.5)" : "rgb(var(--color-tone-green) / 0.5)"}`, cursor: "pointer" }} />
+                        {isOverdue && <span style={{ fontSize: "11px", fontWeight: 700, color: "rgb(var(--color-tone-red))", background: "rgb(var(--color-tone-red-soft))", border: "1px solid rgb(var(--color-tone-red) / 0.5)", borderRadius: "4px", padding: "1px 6px", letterSpacing: "0.5px" }}>OVERDUE</span>}
                       </>
                     );
                   })()}
@@ -3682,10 +3606,10 @@ useEffect(()=>{
                   onClick={handleToggleCompleted}
                   startIcon={
                     values?.is_completed
-                      ? <CheckCircleIcon style={{ color: "#22c55e" }} />
-                      : <RadioButtonUncheckedIcon style={{ color: "#8c8c8c" }} />
+                      ? <CheckCircleIcon style={{ color: "rgb(var(--color-tone-green))" }} />
+                      : <RadioButtonUncheckedIcon style={{ color: "rgb(var(--color-muted))" }} />
                   }
-                  style={{ whiteSpace: "nowrap", color: values?.is_completed ? "#22c55e" : "#595959", fontWeight: values?.is_completed ? 600 : 400 }}
+                  style={{ whiteSpace: "nowrap", color: values?.is_completed ? "rgb(var(--color-tone-green))" : "rgb(var(--color-muted))", fontWeight: values?.is_completed ? 600 : 400 }}
                 >
                   {values?.is_completed ? "Completed" : "Mark as Done"}
                 </Button>
@@ -3910,8 +3834,8 @@ useEffect(()=>{
                                           backgroundColor: item.color,
                                           color:
                                             item?.title === "Critical"
-                                              ? "white"
-                                              : "black",
+                                              ? "rgb(var(--color-white))"
+                                              : "rgb(var(--color-black))",
                                           cursor: "pointer",
                                         }}
                                       >
@@ -4063,8 +3987,8 @@ useEffect(()=>{
                                 {labelList &&
                                   labelList.map((label) => {
                                     const textColor = isLightColor(label.color)
-                                      ? "rgb(0 0 0 / 80%)"
-                                      : "#ffffff";
+                                      ? "rgb(var(--color-black) / 0.8)"
+                                      : "rgb(var(--color-on-primary))";
 
                                     return (
                                       <Grid
@@ -4320,7 +4244,7 @@ useEffect(()=>{
                       style={{
                         width: "100%",
                         padding: "8px",
-                        border: "1px solid #ccc",
+                        border: "1px solid rgb(var(--color-border))",
                         borderRadius: "4px",
                         fontSize: "14px",
                         boxSizing: "border-box",
@@ -4445,12 +4369,12 @@ useEffect(()=>{
           <Box className={classes.attachmentMainContainer}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <AttachmentIcon style={{ fontSize: "1.1rem", color: "#595959" }} />
-                <Typography variant="h6" style={{ fontSize: "1rem", fontWeight: 600, color: "#262626" }}>
+                <AttachmentIcon style={{ fontSize: "1.1rem", color: "rgb(var(--color-muted))" }} />
+                <Typography variant="h6" style={{ fontSize: "1rem", fontWeight: 600, color: "rgb(var(--color-text))" }}>
                   Attachments
                 </Typography>
                 {props?.card?.task_files_url?.length > 0 && (
-                  <Typography style={{ fontSize: "12px", color: "#8c8c8c" }}>
+                  <Typography style={{ fontSize: "12px", color: "rgb(var(--color-muted))" }}>
                     ({props?.card?.task_files_url?.length})
                   </Typography>
                 )}
@@ -4490,17 +4414,17 @@ useEffect(()=>{
 
                       // Colour-coded extension badge
                       const extColors = {
-                        pdf: { bg: "#fff1f0", color: "#cf1322" },
-                        xlsx: { bg: "#f6ffed", color: "#389e0d" },
-                        xls:  { bg: "#f6ffed", color: "#389e0d" },
-                        csv:  { bg: "#f6ffed", color: "#389e0d" },
-                        doc:  { bg: "#e6f4ff", color: "#0958d9" },
-                        docx: { bg: "#e6f4ff", color: "#0958d9" },
-                        zip:  { bg: "#fff7e6", color: "#d46b08" },
-                        mp4:  { bg: "#f9f0ff", color: "#531dab" },
-                        mov:  { bg: "#f9f0ff", color: "#531dab" },
+                        pdf: { bg: "rgb(var(--color-tone-red-soft))", color: "rgb(var(--color-tone-red))" },
+                        xlsx: { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" },
+                        xls:  { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" },
+                        csv:  { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" },
+                        doc:  { bg: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" },
+                        docx: { bg: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" },
+                        zip:  { bg: "rgb(var(--color-tone-yellow-soft))", color: "rgb(var(--color-tone-orange))" },
+                        mp4:  { bg: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))" },
+                        mov:  { bg: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))" },
                       };
-                      const badge = extColors[ext] || { bg: "#f0f0f0", color: "#595959" };
+                      const badge = extColors[ext] || { bg: "rgb(var(--color-page))", color: "rgb(var(--color-muted))" };
 
                       return (
                         <div key={reverseIndex} className={classes.fileItems}>
@@ -4512,7 +4436,7 @@ useEffect(()=>{
                               alt={displayName}
                               onError={(e) => { e.target.onerror = null; e.target.src = commonFileIcon; }}
                               onClick={() => !isVideo && openAttachmentViewer(originalIndex)}
-                              sx={{ width: 22, height: 22, borderRadius: "3px", objectFit: "cover", flexShrink: 0, border: "1px solid #e8e8e8", cursor: isVideo ? "default" : "pointer" }}
+                              sx={{ width: 22, height: 22, borderRadius: "3px", objectFit: "cover", flexShrink: 0, border: "1px solid rgb(var(--color-border))", cursor: isVideo ? "default" : "pointer" }}
                             />
                           ) : (
                             <Box
@@ -4532,7 +4456,7 @@ useEffect(()=>{
 
                           {/* Truncated filename */}
                           <Tooltip title={rawName}>
-                            <Typography sx={{ flex: 1, minWidth: 0, fontSize: "12px", color: "#262626", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            <Typography sx={{ flex: 1, minWidth: 0, fontSize: "12px", color: "rgb(var(--color-text))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {displayName}
                             </Typography>
                           </Tooltip>
@@ -4541,13 +4465,13 @@ useEffect(()=>{
                           <Box sx={{ display: "flex", alignItems: "center", gap: "0px", flexShrink: 0, ml: "auto" }}>
                             {!isVideo && (
                               <Tooltip title="Preview">
-                                <IconButton size="small" onClick={() => openAttachmentViewer(originalIndex)} sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "rgb(var(--color-primary))" } }}>
+                                <IconButton size="small" onClick={() => openAttachmentViewer(originalIndex)} sx={{ p: "2px", color: "rgb(var(--color-muted))", "&:hover": { color: "rgb(var(--color-primary))" } }}>
                                   <FullScreen style={{ width: 13, height: 13 }} />
                                 </IconButton>
                               </Tooltip>
                             )}
                             <Tooltip title="Download">
-                              <IconButton size="small" component="a" href={file} target="_blank" rel="noreferrer" download sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "rgb(var(--color-primary))" } }}>
+                              <IconButton size="small" component="a" href={file} target="_blank" rel="noreferrer" download sx={{ p: "2px", color: "rgb(var(--color-muted))", "&:hover": { color: "rgb(var(--color-primary))" } }}>
                                 <Download style={{ width: 13, height: 13 }} />
                               </IconButton>
                             </Tooltip>
@@ -4556,7 +4480,7 @@ useEffect(()=>{
                                 size="small"
                                 aria-describedby={`del-${reverseIndex}`}
                                 onClick={(e) => handleOpenDeletePopover(e, file, originalIndex)}
-                                sx={{ p: "2px", color: "#bfbfbf", "&:hover": { color: "#ff4d4f" } }}
+                                sx={{ p: "2px", color: "rgb(var(--color-muted))", "&:hover": { color: "rgb(var(--color-danger))" } }}
                               >
                                 <DeleteFile style={{ width: 13, height: 13 }} />
                               </IconButton>
@@ -4580,12 +4504,12 @@ useEffect(()=>{
                                     <CloseIcon sx={{ width: 14, height: 14 }} />
                                   </IconButton>
                                 </Box>
-                                <Typography sx={{ fontSize: 12, color: "#8c8c8c", mb: 1.5 }}>
+                                <Typography sx={{ fontSize: 12, color: "rgb(var(--color-muted))", mb: 1.5 }}>
                                   This is permanent and cannot be undone.
                                 </Typography>
                                 <Button
                                   fullWidth size="small" variant="contained"
-                                  sx={{ background: "#ff4d4f", "&:hover": { background: "#d9363e" } }}
+                                  sx={{ background: "rgb(var(--color-danger))", color: "rgb(var(--color-surface))", "&:hover": { background: "rgb(var(--color-tone-red))" } }}
                                   onClick={() => handleDeleteFile(file, originalIndex)}
                                 >
                                   Delete
@@ -4667,7 +4591,7 @@ useEffect(()=>{
                   <Avatar
                     src={getUserData?.data?.user?.image_url}
                     sx={{
-                      bgcolor: "#ffa726",
+                      bgcolor: "rgb(var(--color-tone-orange))",
                       width: 32,
                       height: 32,
                     }}
@@ -4692,7 +4616,7 @@ useEffect(()=>{
                         style={{
                           alignItems: "start",
                           width: "auto",
-                          backgroundColor: "white",
+                          backgroundColor: "rgb(var(--color-surface))",
                           borderRadius: "4px",
                         }}
                         multiline={true}
@@ -4781,7 +4705,7 @@ useEffect(()=>{
                   left: 0,
                   width: "100%",
                   height: "100%",
-                  backgroundColor: "rgba(0, 0, 0, 0.7)", 
+                  backgroundColor: "rgb(var(--color-black) / 0.7)", 
                   display: "flex",
                   justifyContent: "center",
                   alignItems: "center",
@@ -4790,7 +4714,7 @@ useEffect(()=>{
                 }}
               >
                 <IconButton
-                  sx={{ color: "white" }}
+                  sx={{ color: "rgb(var(--color-white))" }}
                   onClick={() => handleRemoveAddImage(index)}
                 >
                   <DeleteFile fontSize="small" />
@@ -4838,12 +4762,12 @@ useEffect(()=>{
                     width: "70px",
                     height: "70px",
                     objectFit: "cover",
-                    border: "1px solid #ccc",
+                    border: "1px solid rgb(var(--color-border))",
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
                     borderRadius: "5px",
-                    backgroundColor: "#f0f0f0",
+                    backgroundColor: "rgb(var(--color-page))",
                     fontSize: "12px",
                     fontWeight: "bold",
                   }}
@@ -4920,7 +4844,7 @@ useEffect(()=>{
                                   action?.employee?.last_name}
                               </b>
                               <span
-                                style={{ color: "#44546f", fontSize: "12px" ,display:"block" }}
+                                style={{ color: "rgb(var(--color-muted))", fontSize: "12px" ,display:"block" }}
                               >
                                 {/* {moment(action.updatedAt).format(
                                 "DD MMM YYYY [at] HH:mm"
@@ -5040,7 +4964,7 @@ useEffect(()=>{
                                     style={{
                                       alignItems: "start",
                                       width: "auto",
-                                      backgroundColor: "white",
+                                      backgroundColor: "rgb(var(--color-surface))",
                                       borderRadius: "4px",
                                     }}
                                     multiline={true}
@@ -5106,7 +5030,7 @@ useEffect(()=>{
                                               alignItems: "end",
                                               height: "10px",
                                               width: "10px",
-                                              color: "red",
+                                              color: "rgb(var(--color-tone-red))",
                                               zIndex: 1,
                                             }}
                                             onClick={() => handleRemoveImage(index)}
@@ -5140,7 +5064,7 @@ useEffect(()=>{
                                               alignItems: "end",
                                               height: "10px",
                                               width: "10px",
-                                              color: "red",
+                                              color: "rgb(var(--color-tone-red))",
                                               zIndex: 1,
                                             }}
                                             onClick={() => handleRemoveImage(index)}
@@ -5191,7 +5115,7 @@ useEffect(()=>{
                                             alignItems: "end",
                                             height: "10px",
                                             width: "10px",
-                                            color: "red",
+                                            color: "rgb(var(--color-tone-red))",
                                             zIndex: 1,
                                           }}
                                           onClick={() => handleRemoveImage(index)}
@@ -5212,14 +5136,14 @@ useEffect(()=>{
                                             minWidth: "100px",
                                             maxHeight: "100px",
                                             maxWidth: "100px",
-                                            border: "1px solid #ccc",
+                                            border: "1px solid rgb(var(--color-border))",
                                             display: "flex",
                                             // marginTop:"5px",
                                             marginBottom:"5px",
                                             justifyContent: "center",
                                             alignItems: "center",
                                             borderRadius: "5px",
-                                            backgroundColor: "#f0f0f0",
+                                            backgroundColor: "rgb(var(--color-page))",
                                           }}
                                         >
                                           <FileCopy/>
@@ -5332,7 +5256,7 @@ useEffect(()=>{
                                     e,
                                   )}
                                 >
-                                  <DeleteIcon sx={{ color: "white", fontSize: "14px" }} /> 
+                                  <DeleteIcon sx={{ color: "rgb(var(--color-white))", fontSize: "14px" }} /> 
                                 </IconButton> */}
                               </>
             </div>
@@ -5403,7 +5327,7 @@ useEffect(()=>{
                     </Tooltip>
                     <DownloadIcon 
                       onClick={() => window.open(itemSrc, "_blank")}
-                      sx={{ color: "white", fontSize: "14px" , position:"relative" , left:"15px" , bottom:"35px", color:"black" }} /> 
+                      sx={{ fontSize: "14px" , position:"relative" , left:"15px" , bottom:"35px", color:"rgb(var(--color-text))" }} /> 
               </div>
             </>
             </>
@@ -5447,7 +5371,7 @@ useEffect(()=>{
                                 fontWeight: 700,
                                 fontSize: "14px",
                                 marginRight: "6px",
-                                color: "green",
+                                color: "rgb(var(--color-tone-green))",
                               }}
                             >
                               {action?.employee?.first_name +
@@ -5457,7 +5381,7 @@ useEffect(()=>{
                             <Typography>{actionStatement}</Typography>
                           </span>
 
-                          <span style={{ color: "#44546f", fontSize: "12px" , display:"block"}}>
+                          <span style={{ color: "rgb(var(--color-muted))", fontSize: "12px" , display:"block"}}>
                             {/* {moment(action.createdAt).format(
                             "DD MMM YYYY [at] HH:mm"
                           )} */}
@@ -5532,7 +5456,7 @@ useEffect(()=>{
           style={{ display: "flex", justifyContent: "space-between" }}
         >
           <a
-            style={{ position: "relative", top: "10px", color: "grey" }}
+            style={{ position: "relative", top: "10px", color: "rgb(var(--color-muted))" }}
             href={imageSrc}
           >
             <DownloadIcon />
@@ -5574,13 +5498,13 @@ useEffect(()=>{
                       <WorkingProject
                         className={classes.workingPgIcon}
                         style={{
-                          height: "100px",
-                          width: "100px",
-                          color: "white",
-                          border: "5px solid white",
+                          height: "64px",
+                          width: "64px",
+                          color: "rgb(var(--color-on-primary))",
+                          border: "0 solid rgb(var(--color-surface))",
                           borderRadius: "50%",
                           backgroundColor: "rgb(var(--color-primary))",
-                          padding: "5px",
+                          padding: "8px",
                         }}
                       />
                     }
@@ -5596,7 +5520,7 @@ useEffect(()=>{
                 )}
                   <Snackbar
         open={open}
-        autoHideDuration={3000} // Auto close after 3 seconds
+        autoHideDuration={2000} disableWindowBlurListener
         onClose={handleClose}
         anchorOrigin={{
           vertical: 'top',   // Position from the top

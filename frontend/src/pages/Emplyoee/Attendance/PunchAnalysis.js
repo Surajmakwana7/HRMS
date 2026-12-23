@@ -25,14 +25,15 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import moment from "moment";
 import { useStorePageName } from "utils/CustomHook";
 import { AI_punch_analysis } from "APIs/user";
 import { useInstance } from "easy-redux-http-call";
 
 const OFFICE_COLORS = {
-  "502":  { bg: "#e3f2fd", color: "#1565c0" },
-  "509":  { bg: "#e8f5e9", color: "#2e7d32" },
-  "503D": { bg: "#f3e5f5", color: "#6a1b9a" },
+  "502":  { bg: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" },
+  "509":  { bg: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" },
+  "503D": { bg: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))" },
 };
 
 const useStyles = makeStyles(() => ({
@@ -56,7 +57,7 @@ const useStyles = makeStyles(() => ({
   tableWrap: {
     overflowX: "auto",
     borderRadius: "12px",
-    border: "1px solid #e0e0e0",
+    border: "1px solid rgb(var(--color-border))",
   },
   table: {
     width: "100%",
@@ -66,24 +67,24 @@ const useStyles = makeStyles(() => ({
   th: {
     textAlign: "left",
     padding: "10px 14px",
-    background: "#f5f5f5",
+    background: "rgb(var(--color-page))",
     fontWeight: 600,
     fontSize: "12px",
     textTransform: "uppercase",
     letterSpacing: "0.05em",
-    color: "#616161",
-    borderBottom: "1px solid #e0e0e0",
+    color: "rgb(var(--color-muted))",
+    borderBottom: "1px solid rgb(var(--color-border))",
     whiteSpace: "nowrap",
   },
   td: {
     padding: "10px 14px",
-    borderBottom: "1px solid #f0f0f0",
+    borderBottom: "1px solid rgb(var(--color-border))",
     verticalAlign: "middle",
   },
   row: {
     cursor: "pointer",
     "&:last-child td": { borderBottom: "none" },
-    "&:hover": { background: "#f9fbff" },
+    "&:hover": { background: "rgb(var(--color-surface))" },
   },
   badge: {
     display: "inline-block",
@@ -113,7 +114,7 @@ const useStyles = makeStyles(() => ({
     flexGrow: 1,
     minHeight: 20,
     marginLeft: 4,
-    background: "#e0e0e0",
+    background: "rgb(var(--color-border))",
   },
 }));
 
@@ -138,18 +139,18 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function StatCard({ label, value, icon, color, bg }) {
+function StatCard({ label, value, icon, tone }) {
   const classes = useStyles();
   return (
     <Card className={classes.statCard} elevation={1}>
-      <Box className={classes.iconBox} sx={{ background: bg }}>
-        {React.cloneElement(icon, { sx: { color, fontSize: 24 } })}
+      <Box className={classes.iconBox} sx={{ background: `rgb(var(--color-tone-${tone}-soft))` }}>
+        {React.cloneElement(icon, { sx: { color: `rgb(var(--color-tone-${tone}))`, fontSize: 24 } })}
       </Box>
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
           {value ?? "—"}
         </Typography>
-        <Typography variant="caption" sx={{ color: "#757575" }}>
+        <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
           {label}
         </Typography>
       </Box>
@@ -169,11 +170,11 @@ function DetailModal({ emp, date, open, onClose }) {
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             {emp.full_name}
-            <Typography component="span" variant="body2" sx={{ ml: 1.5, color: "#9e9e9e", fontWeight: 400 }}>
+            <Typography component="span" variant="body2" sx={{ ml: 1.5, color: "rgb(var(--color-muted))", fontWeight: 400 }}>
               #{emp.emp_code}
             </Typography>
           </Typography>
-          <Typography variant="caption" sx={{ color: "#9e9e9e" }}>
+          <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
             {emp.dept_name || "—"} &nbsp;·&nbsp; {date}
           </Typography>
         </Box>
@@ -185,13 +186,13 @@ function DetailModal({ emp, date, open, onClose }) {
       <DialogContent dividers>
         {/* Miss-punch warning banner */}
         {emp.miss_punch_count > 0 && (
-          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 2, p: 1.5, borderRadius: "8px", background: "#fff3e0", border: "1px solid #ffcc80" }}>
-            <WarningAmberIcon sx={{ color: "#e65100", fontSize: 20, mt: 0.1, flexShrink: 0 }} />
+          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 2, p: 1.5, borderRadius: "8px", background: "rgb(var(--color-tone-orange-soft))", border: "1px solid rgb(var(--color-tone-orange) / 0.5)" }}>
+            <WarningAmberIcon sx={{ color: "rgb(var(--color-tone-orange))", fontSize: 20, mt: 0.1, flexShrink: 0 }} />
             <Box>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#e65100" }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "rgb(var(--color-tone-orange))" }}>
                 {emp.miss_punch_count} missed punch{emp.miss_punch_count !== 1 ? "es" : ""} detected
               </Typography>
-              <Typography variant="caption" sx={{ color: "#bf360c" }}>
+              <Typography variant="caption" sx={{ color: "rgb(var(--color-tone-orange))" }}>
                 {emp.miss_punches.map((mp, i) => (
                   <span key={i}>
                     {mp.time} — {mp.type === "missing_in" ? "no IN scan before this OUT" : "no OUT scan before this IN"} ({mp.terminal_alias})
@@ -212,13 +213,13 @@ function DetailModal({ emp, date, open, onClose }) {
               <Chip
                 icon={<AccessTimeIcon />}
                 label={`In Office: ${formatDuration(emp.total_in_minutes)}`}
-                sx={{ background: "#e8f5e9", color: "#2e7d32", fontWeight: 600 }}
+                sx={{ background: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))", fontWeight: 600 }}
                 size="small"
               />
               {lunchMinutes > 0 && (
                 <Chip
                   label={`Lunch: ${formatDuration(lunchMinutes)}`}
-                  sx={{ background: "#fff8e1", color: "#f57f17", fontWeight: 600 }}
+                  sx={{ background: "rgb(var(--color-tone-yellow-soft))", color: "rgb(var(--color-tone-orange))", fontWeight: 600 }}
                   size="small"
                 />
               )}
@@ -226,22 +227,22 @@ function DetailModal({ emp, date, open, onClose }) {
                 <Chip
                   icon={<LogoutOutlinedIcon />}
                   label={`Out of Office: ${formatDuration(otherGapMinutes)}`}
-                  sx={{ background: "#fce4ec", color: "#e65100", fontWeight: 600 }}
+                  sx={{ background: "rgb(var(--color-tone-red-soft))", color: "rgb(var(--color-tone-orange))", fontWeight: 600 }}
                   size="small"
                 />
               )}
               {emp.no_lunch_half_day && (
-                <Chip label="Half day: no lunch break" sx={{ background: "#ede7f6", color: "#4527a0", fontWeight: 600 }} size="small" />
+                <Chip label="Half day: no lunch break" sx={{ background: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))", fontWeight: 600 }} size="small" />
               )}
               <Chip
                 label={`${emp.session_count} session${emp.session_count !== 1 ? "s" : ""}`}
-                sx={{ background: "#f3e5f5", color: "#6a1b9a", fontWeight: 600 }}
+                sx={{ background: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))", fontWeight: 600 }}
                 size="small"
               />
               {emp.is_in_office ? (
-                <Chip label="Currently In Office" sx={{ background: "#e8f5e9", color: "#2e7d32", fontWeight: 700 }} size="small" />
+                <Chip label="Currently In Office" sx={{ background: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))", fontWeight: 700 }} size="small" />
               ) : (
-                <Chip label="Checked Out" sx={{ background: "#e3f2fd", color: "#1565c0", fontWeight: 700 }} size="small" />
+                <Chip label="Checked Out" sx={{ background: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))", fontWeight: 700 }} size="small" />
               )}
             </Box>
           );
@@ -250,15 +251,15 @@ function DetailModal({ emp, date, open, onClose }) {
         <Grid container spacing={2.5}>
           {/* Sessions table */}
           <Grid item xs={12} sm={6}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: "#424242" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: "rgb(var(--color-text))" }}>
               Sessions
             </Typography>
-            <Box sx={{ border: "1px solid #e0e0e0", borderRadius: "8px", overflow: "hidden" }}>
+            <Box sx={{ border: "1px solid rgb(var(--color-border))", borderRadius: "8px", overflow: "hidden" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                 <thead>
                   <tr>
                     {["Entry", "Exit", "Duration", ""].map((h, i) => (
-                      <th key={i} style={{ textAlign: "left", padding: "8px 12px", background: "#f5f5f5", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "#757575", borderBottom: "1px solid #e0e0e0" }}>
+                      <th key={i} style={{ textAlign: "left", padding: "8px 12px", background: "rgb(var(--color-page))", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgb(var(--color-muted))", borderBottom: "1px solid rgb(var(--color-border))" }}>
                         {h}
                       </th>
                     ))}
@@ -266,20 +267,20 @@ function DetailModal({ emp, date, open, onClose }) {
                 </thead>
                 <tbody>
                   {emp.sessions.length === 0 ? (
-                    <tr><td colSpan={4} style={{ padding: "16px 12px", color: "#9e9e9e", textAlign: "center" }}>No sessions</td></tr>
+                    <tr><td colSpan={4} style={{ padding: "16px 12px", color: "rgb(var(--color-muted))", textAlign: "center" }}>No sessions</td></tr>
                   ) : (
                     emp.sessions.map((s, i) => (
-                      <tr key={i} className={classes.sessionRow} style={{ borderBottom: "1px solid #f0f0f0", background: s.miss_punch ? "#fff8f0" : "transparent" }}>
+                      <tr key={i} className={classes.sessionRow} style={{ borderBottom: "1px solid rgb(var(--color-border))", background: s.miss_punch ? "rgb(var(--color-tone-orange-soft))" : "transparent" }}>
                         <td style={{ padding: "8px 12px", fontFamily: "monospace" }}>{s.entry}</td>
                         <td style={{ padding: "8px 12px", fontFamily: "monospace" }}>
                           {s.is_open ? (
-                            <span style={{ color: "#2e7d32", fontWeight: 600, fontSize: "12px" }}>{s.exit}</span>
+                            <span style={{ color: "rgb(var(--color-tone-green))", fontWeight: 600, fontSize: "12px" }}>{s.exit}</span>
                           ) : s.exit}
                         </td>
-                        <td style={{ padding: "8px 12px", fontWeight: 600, color: "#1565c0" }}>
+                        <td style={{ padding: "8px 12px", fontWeight: 600, color: "rgb(var(--color-tone-blue))" }}>
                           {formatDuration(s.duration_minutes - (s.lunch_minutes || 0))}
                           {s.lunch_minutes > 0 && (
-                            <span style={{ display: "block", fontSize: "11px", fontWeight: 500, color: "#f57f17" }}>
+                            <span style={{ display: "block", fontSize: "11px", fontWeight: 500, color: "rgb(var(--color-tone-orange))" }}>
                               excl. {formatDuration(s.lunch_minutes)} lunch
                             </span>
                           )}
@@ -287,7 +288,7 @@ function DetailModal({ emp, date, open, onClose }) {
                         <td style={{ padding: "8px 12px" }}>
                           {s.miss_punch === "out" && (
                             <Tooltip title="No OUT scan — exit time is estimated from next IN scan">
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "11px", fontWeight: 700, color: "#e65100" }}>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "11px", fontWeight: 700, color: "rgb(var(--color-tone-orange))" }}>
                                 <WarningAmberIcon sx={{ fontSize: 13 }} /> Miss out
                               </span>
                             </Tooltip>
@@ -303,15 +304,15 @@ function DetailModal({ emp, date, open, onClose }) {
 
           {/* Gaps table */}
           <Grid item xs={12} sm={6}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: "#424242" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: "rgb(var(--color-text))" }}>
               Out-of-Office Gaps
             </Typography>
-            <Box sx={{ border: "1px solid #e0e0e0", borderRadius: "8px", overflow: "hidden" }}>
+            <Box sx={{ border: "1px solid rgb(var(--color-border))", borderRadius: "8px", overflow: "hidden" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                 <thead>
                   <tr>
                     {["Left at", "Returned", "Gap", "Type"].map((h) => (
-                      <th key={h} style={{ textAlign: "left", padding: "8px 12px", background: "#f5f5f5", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "#757575", borderBottom: "1px solid #e0e0e0" }}>
+                      <th key={h} style={{ textAlign: "left", padding: "8px 12px", background: "rgb(var(--color-page))", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgb(var(--color-muted))", borderBottom: "1px solid rgb(var(--color-border))" }}>
                         {h}
                       </th>
                     ))}
@@ -319,36 +320,36 @@ function DetailModal({ emp, date, open, onClose }) {
                 </thead>
                 <tbody>
                   {emp.gaps.length === 0 ? (
-                    <tr><td colSpan={4} style={{ padding: "16px 12px", color: "#9e9e9e", textAlign: "center" }}>No gaps recorded</td></tr>
+                    <tr><td colSpan={4} style={{ padding: "16px 12px", color: "rgb(var(--color-muted))", textAlign: "center" }}>No gaps recorded</td></tr>
                   ) : (
                     emp.gaps.map((g, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #f0f0f0", background: g.is_lunch_break ? "#fffde7" : "transparent" }}>
+                      <tr key={i} style={{ borderBottom: "1px solid rgb(var(--color-border))", background: g.is_lunch_break ? "rgb(var(--color-tone-yellow-soft))" : "transparent" }}>
                         <td style={{ padding: "8px 12px", fontFamily: "monospace" }}>{g.out_at}</td>
                         <td style={{ padding: "8px 12px", fontFamily: "monospace" }}>{g.in_at}</td>
-                        <td style={{ padding: "8px 12px", fontWeight: 600, color: g.is_lunch_break ? "#f57f17" : "#e65100" }}>
+                        <td style={{ padding: "8px 12px", fontWeight: 600, color: g.is_lunch_break ? "rgb(var(--color-tone-orange))" : "rgb(var(--color-tone-orange))" }}>
                           {formatDuration(g.gap_minutes)}
                         </td>
                         <td style={{ padding: "8px 12px" }}>
                           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                             {g.is_lunch_break && (
-                              <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "#fff8e1", color: "#f57f17" }}>
+                              <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "rgb(var(--color-tone-yellow-soft))", color: "rgb(var(--color-tone-orange))" }}>
                                 Lunch {g.lunch_minutes != null ? formatDuration(g.lunch_minutes) : "Break"}
                               </span>
                             )}
                             {g.is_lunch_break && g.out_of_office_minutes > 0 && (
-                              <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "#fce4ec", color: "#e65100" }}>
+                              <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "rgb(var(--color-tone-red-soft))", color: "rgb(var(--color-tone-orange))" }}>
                                 Out {formatDuration(g.out_of_office_minutes)}
                               </span>
                             )}
                             {g.miss_punch === "in" && (
                               <Tooltip title="No IN scan — employee was back in office but forgot to scan in">
-                                <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "#fff3e0", color: "#e65100" }}>
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "rgb(var(--color-tone-orange-soft))", color: "rgb(var(--color-tone-orange))" }}>
                                   <WarningAmberIcon sx={{ fontSize: 12 }} /> Miss in
                                 </span>
                               </Tooltip>
                             )}
                             {!g.is_lunch_break && !g.miss_punch && (
-                              <span style={{ color: "#bdbdbd", fontSize: "12px" }}>—</span>
+                              <span style={{ color: "rgb(var(--color-muted))", fontSize: "12px" }}>—</span>
                             )}
                           </Box>
                         </td>
@@ -362,11 +363,11 @@ function DetailModal({ emp, date, open, onClose }) {
 
           {/* Punch timeline */}
           <Grid item xs={12}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5, color: "#424242" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5, color: "rgb(var(--color-text))" }}>
               Raw Punch Timeline
             </Typography>
             {emp.timeline.some((t) => t.in_lunch) && (
-              <Typography variant="caption" sx={{ display: "block", mb: 1.5, color: "#f57f17" }}>
+              <Typography variant="caption" sx={{ display: "block", mb: 1.5, color: "rgb(var(--color-tone-orange))" }}>
                 Punches between 1:30 PM and 2:30 PM are only recorded (highlighted). They are never counted in
                 any total; the whole hour is lunch.
               </Typography>
@@ -383,12 +384,12 @@ function DetailModal({ emp, date, open, onClose }) {
                       <Box sx={{
                         display: "flex", alignItems: "center", gap: 0.75,
                         px: 1.5, py: 0.5, borderRadius: "8px",
-                        border: "1.5px dashed #e65100",
-                        background: "#fff3e0",
+                        border: "1.5px dashed rgb(var(--color-tone-orange))",
+                        background: "rgb(var(--color-tone-orange-soft))",
                         cursor: "help",
                       }}>
-                        <WarningAmberIcon sx={{ fontSize: 13, color: "#e65100" }} />
-                        <Typography variant="caption" sx={{ fontFamily: "monospace", fontWeight: 700, color: "#e65100", fontStyle: "italic" }}>
+                        <WarningAmberIcon sx={{ fontSize: 13, color: "rgb(var(--color-tone-orange))" }} />
+                        <Typography variant="caption" sx={{ fontFamily: "monospace", fontWeight: 700, color: "rgb(var(--color-tone-orange))", fontStyle: "italic" }}>
                           {t.dummy_type === "missing_in" ? "MISSED IN" : "MISSED OUT"}
                         </Typography>
                       </Box>
@@ -401,19 +402,19 @@ function DetailModal({ emp, date, open, onClose }) {
                     sx={{
                       display: "flex", alignItems: "center", gap: 0.75,
                       px: 1.5, py: 0.5, borderRadius: "8px",
-                      border: t.in_lunch ? "1.5px dashed #f9a825" : `1px solid ${isIn ? "#a5d6a7" : "#90caf9"}`,
-                      background: t.in_lunch ? "#fffde7" : isIn ? "#f1f8e9" : "#e3f2fd",
+                      border: t.in_lunch ? "1.5px dashed rgb(var(--color-tone-yellow))" : `1px solid ${isIn ? "rgb(var(--color-tone-green) / 0.5)" : "rgb(var(--color-tone-blue) / 0.5)"}`,
+                      background: t.in_lunch ? "rgb(var(--color-tone-yellow-soft))" : isIn ? "rgb(var(--color-tone-green-soft))" : "rgb(var(--color-tone-blue-soft))",
                       opacity: t.is_double_scan ? 0.45 : 1,
                     }}
                   >
                     {isIn
-                      ? <LoginOutlinedIcon sx={{ fontSize: 14, color: "#2e7d32" }} />
-                      : <LogoutOutlinedIcon sx={{ fontSize: 14, color: "#1565c0" }} />
+                      ? <LoginOutlinedIcon sx={{ fontSize: 14, color: "rgb(var(--color-tone-green))" }} />
+                      : <LogoutOutlinedIcon sx={{ fontSize: 14, color: "rgb(var(--color-tone-blue))" }} />
                     }
                     <Typography variant="caption" sx={{ fontFamily: "monospace", fontWeight: 600 }}>
                       {t.time}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: "#9e9e9e", fontSize: "11px" }}>
+                    <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))", fontSize: "11px" }}>
                       {t.terminal_alias}
                     </Typography>
                   </Box>
@@ -526,8 +527,8 @@ export default function PunchAnalysis() {
             Punch Analysis
           </Typography>
           {data?.as_of && (
-            <Typography variant="caption" sx={{ color: "#9e9e9e" }}>
-              Data as of {data.as_of}
+            <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))" }}>
+              Data as of {moment(data.as_of).format("D MMM YYYY, HH:mm")}
             </Typography>
           )}
         </Box>
@@ -548,8 +549,7 @@ export default function PunchAnalysis() {
             label="Employees Tracked"
             value={employees.length || (loading ? "…" : 0)}
             icon={<PeopleAltOutlinedIcon />}
-            color="#6a1b9a"
-            bg="#f3e5f5"
+            tone="purple"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -557,8 +557,7 @@ export default function PunchAnalysis() {
             label="Still In Office"
             value={stillInCount || (loading ? "…" : 0)}
             icon={<LoginOutlinedIcon />}
-            color="#2e7d32"
-            bg="#e8f5e9"
+            tone="green"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -566,8 +565,7 @@ export default function PunchAnalysis() {
             label="Total In-Office Time"
             value={loading ? "…" : formatDuration(totalInMinutes)}
             icon={<AccessTimeIcon />}
-            color="#1565c0"
-            bg="#e3f2fd"
+            tone="blue"
           />
         </Grid>
         <Grid item xs={6} sm={3}>
@@ -575,8 +573,7 @@ export default function PunchAnalysis() {
             label="Total Gap (excl. Lunch)"
             value={loading ? "…" : formatDuration(totalGapMinutes)}
             icon={<LogoutOutlinedIcon />}
-            color="#e65100"
-            bg="#fff8e1"
+            tone="orange"
           />
         </Grid>
       </Grid>
@@ -592,7 +589,7 @@ export default function PunchAnalysis() {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" sx={{ color: "#9e9e9e" }} />
+                <SearchIcon fontSize="small" sx={{ color: "rgb(var(--color-muted))" }} />
               </InputAdornment>
             ),
           }}
@@ -608,7 +605,7 @@ export default function PunchAnalysis() {
             <MenuItem key={d} value={d}>{d}</MenuItem>
           ))}
         </Select>
-        <Typography variant="caption" sx={{ color: "#9e9e9e", ml: "auto" }}>
+        <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))", ml: "auto" }}>
           Click any row to see detailed punch timeline
         </Typography>
       </Box>
@@ -651,7 +648,7 @@ export default function PunchAnalysis() {
             <tbody>
               {sortedFiltered.length === 0 ? (
                 <tr>
-                  <td className={classes.td} colSpan={12} style={{ textAlign: "center", color: "#9e9e9e", padding: "40px" }}>
+                  <td className={classes.td} colSpan={12} style={{ textAlign: "center", color: "rgb(var(--color-muted))", padding: "40px" }}>
                     {employees.length === 0
                       ? "No punch data found for this date"
                       : "No records match your filters"}
@@ -664,19 +661,19 @@ export default function PunchAnalysis() {
                     className={classes.row}
                     onClick={() => setSelectedEmp(emp)}
                   >
-                    <td className={classes.td} style={{ color: "#9e9e9e", width: 40 }}>{idx + 1}</td>
+                    <td className={classes.td} style={{ color: "rgb(var(--color-muted))", width: 40 }}>{idx + 1}</td>
                     <td className={classes.td} style={{ fontWeight: 600 }}>{emp.emp_code}</td>
                     <td className={classes.td}>{emp.full_name}</td>
-                    <td className={classes.td} style={{ color: "#616161" }}>{emp.dept_name || "—"}</td>
+                    <td className={classes.td} style={{ color: "rgb(var(--color-muted))" }}>{emp.dept_name || "—"}</td>
                     <td className={classes.td} style={{ fontFamily: "monospace" }}>{emp.first_entry || "—"}</td>
                     <td className={classes.td} style={{ fontFamily: "monospace" }}>{emp.last_event || "—"}</td>
                     <td className={classes.td}>
                       {emp.is_in_office ? (
-                        <span className={classes.badge} style={{ background: "#e8f5e9", color: "#2e7d32" }}>
+                        <span className={classes.badge} style={{ background: "rgb(var(--color-tone-green-soft))", color: "rgb(var(--color-tone-green))" }}>
                           In Office
                         </span>
                       ) : (
-                        <span className={classes.badge} style={{ background: "#e3f2fd", color: "#1565c0" }}>
+                        <span className={classes.badge} style={{ background: "rgb(var(--color-tone-blue-soft))", color: "rgb(var(--color-tone-blue))" }}>
                           Checked Out
                         </span>
                       )}
@@ -685,29 +682,29 @@ export default function PunchAnalysis() {
                       <span style={{
                         display: "inline-block", padding: "2px 10px", borderRadius: "99px",
                         fontSize: "12px", fontWeight: 700,
-                        background: "#f3e5f5", color: "#6a1b9a",
+                        background: "rgb(var(--color-tone-purple-soft))", color: "rgb(var(--color-tone-purple))",
                       }}>
                         {emp.session_count}
                       </span>
                     </td>
-                    <td className={classes.td} style={{ fontWeight: 600, color: "#2e7d32" }}>
+                    <td className={classes.td} style={{ fontWeight: 600, color: "rgb(var(--color-tone-green))" }}>
                       {formatDuration(emp.total_in_minutes)}
                     </td>
-                    <td className={classes.td} style={{ fontWeight: 600, color: "#e65100" }}>
+                    <td className={classes.td} style={{ fontWeight: 600, color: "rgb(var(--color-tone-orange))" }}>
                       {(() => {
                         const other = getOutOfOfficeMinutes(emp);
-                        return other > 0 ? formatDuration(other) : <span style={{ color: "#9e9e9e" }}>—</span>;
+                        return other > 0 ? formatDuration(other) : <span style={{ color: "rgb(var(--color-muted))" }}>—</span>;
                       })()}
                     </td>
                     <td className={classes.td}>
                       {emp.miss_punch_count > 0 ? (
                         <Tooltip title={`${emp.miss_punch_count} missed punch${emp.miss_punch_count !== 1 ? "es" : ""} — click row to see details`}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "#fff3e0", color: "#e65100", cursor: "pointer" }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "99px", fontSize: "11px", fontWeight: 700, background: "rgb(var(--color-tone-orange-soft))", color: "rgb(var(--color-tone-orange))", cursor: "pointer" }}>
                             <WarningAmberIcon sx={{ fontSize: 12 }} /> {emp.miss_punch_count}
                           </span>
                         </Tooltip>
                       ) : (
-                        <span style={{ color: "#bdbdbd", fontSize: "12px" }}>—</span>
+                        <span style={{ color: "rgb(var(--color-muted))", fontSize: "12px" }}>—</span>
                       )}
                     </td>
                     <td className={classes.td}>
@@ -715,7 +712,7 @@ export default function PunchAnalysis() {
                         <IconButton
                           size="small"
                           onClick={(e) => { e.stopPropagation(); setSelectedEmp(emp); }}
-                          sx={{ color: "#9e9e9e", "&:hover": { color: "#1976d2" } }}
+                          sx={{ color: "rgb(var(--color-muted))", "&:hover": { color: "rgb(var(--color-tone-blue))" } }}
                         >
                           <OpenInNewIcon fontSize="small" />
                         </IconButton>
@@ -730,7 +727,7 @@ export default function PunchAnalysis() {
       )}
 
       {sortedFiltered.length > 0 && (
-        <Typography variant="caption" sx={{ color: "#9e9e9e", mt: 1, display: "block" }}>
+        <Typography variant="caption" sx={{ color: "rgb(var(--color-muted))", mt: 1, display: "block" }}>
           Showing {sortedFiltered.length} of {employees.length} employees
         </Typography>
       )}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Serve SURHRMS over TLS, which is the only way the microphone works.
+# Serve eHR over TLS, which is the only way the microphone works.
 #
 # Chrome removes navigator.mediaDevices entirely on a plain-HTTP page served
 # from anything but localhost -- there is no permission to grant and no
@@ -20,7 +20,7 @@ if [ ! -f "$CERT" ]; then
   mkdir -p certs
   openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
     -keyout "$KEY" -out "$CERT" \
-    -subj "/CN=$HOST_IP/O=SURHRMS LAN" \
+    -subj "/CN=$HOST_IP/O=eHR LAN" \
     -addext "subjectAltName=IP:$HOST_IP,IP:127.0.0.1,DNS:localhost"
 fi
 
@@ -38,7 +38,7 @@ trap cleanup EXIT INT TERM
 
 cat <<MSG
 
-  SURHRMS over TLS
+  eHR over TLS
     app : https://$HOST_IP:3443
     api : https://$HOST_IP:8443/api
 

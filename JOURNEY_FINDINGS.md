@@ -1,4 +1,4 @@
-# SURHRMS — Journey Test Findings
+# eHR — Journey Test Findings
 
 API-only testing (no browser). Base `http://192.168.1.179:8008/api/`. Logged in as
 `suraj`/`suraj@team1` (intern, employee_id 4, user_id 4) and `admin`/`admin12345`

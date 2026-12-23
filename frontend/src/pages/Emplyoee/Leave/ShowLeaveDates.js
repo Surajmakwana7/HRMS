@@ -52,7 +52,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "-15px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -110,9 +110,9 @@ const useStyle = makeStyles((theme) => ({
     justifyItems: "center",
   },
   hrRejectRadio: {
-    color: "red",
+    color: "rgb(var(--color-tone-red))",
     "&.Mui-checked": {
-      color: "red",
+      color: "rgb(var(--color-tone-red))",
     },
   },
   loading: {
@@ -325,7 +325,8 @@ const ShowLeaveDates = ({
   });
   return (
     <>
-      <Dialog open={openStatus} classes={{ paper: classes.dialog }} fullWidth>
+      {/* Out of the way while a confirm dialog asks its question */}
+      <Dialog open={openStatus && !openConfirmDialog.open && !showConfirmDialog} classes={{ paper: classes.dialog }} fullWidth>
         <DialogTitle>
           <div className={classes.dialogTitle}>
             <CalendarMonthIcon />
@@ -580,9 +581,9 @@ const ShowLeaveDates = ({
                                   color="error"
                                 >
                                   <DeleteIcon
-                                    height={18}
-                                    width={18}
-                                    htmlcolor="red"
+                                    height={20}
+                                    width={20}
+                                    htmlcolor="rgb(var(--color-tone-red))"
                                   />
                                 </IconButton>
                               </CommonToolTip>

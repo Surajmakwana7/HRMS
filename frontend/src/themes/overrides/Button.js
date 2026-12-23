@@ -16,7 +16,14 @@ export default function Button(theme) {
       },
       styleOverrides: {
         root: {
-          fontWeight: 400,
+          fontWeight: 500,
+          borderRadius: 999,
+        },
+        containedPrimary: {
+          backgroundImage: "var(--gradient-brand)",
+          color: theme.palette.common.white,
+          "&:hover": { filter: "brightness(1.1)" },
+          "&.Mui-disabled": { backgroundImage: "none" },
         },
         outlined: {
           backgroundColor: theme.palette.primary.lighter,
@@ -28,6 +35,11 @@ export default function Button(theme) {
         },
       },
       variants: [
+        {
+          props: { variant: "text", color: "primary" },
+          style: ({ theme }) =>
+            theme.palette.mode === "dark" ? { color: textColor(theme) } : {},
+        },
         {
           props: {  variant:"outlined" },
           style: ({theme,ownerState})=> (  {

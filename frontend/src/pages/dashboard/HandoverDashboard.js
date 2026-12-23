@@ -54,12 +54,8 @@ const HandoverDashboard = () => {
   });
 
   useEffect(() => {
-    if (
-      handoverEmpNotes &&
-      handoverEmpNotes.error &&
-      handoverEmpNotes.error.length > 0
-    ) {
-      setData(handoverEmpNotes.error);
+    if (handoverEmpNotes?.data?.rows) {
+      setData(handoverEmpNotes.data.rows);
     }
   }, [handoverEmpNotes]);
 
@@ -115,18 +111,13 @@ const HandoverDashboard = () => {
   };
 
   useEffect(() => {
-    if (getUserData) {
-      AI_getUserData.call();
+    AI_getUserData.call();
+  }, []);
+  useEffect(()=>{
+    if(getUserData?.data?.user?.employee_id){
       AI_showProjectEmployeeList.call({
         urlParams: { id: getUserData?.data?.user?.employee_id },
       });
-      AI_getHandoverEmpList.call({
-        urlParams: { id: getUserData?.data?.user?.employee_id },
-      });
-    }
-  }, []);
-  useEffect(()=>{
-    if(getUserData?.data){
       AI_getHandoverEmpList.call({
         urlParams: { id: getUserData?.data?.user?.employee_id },
       });
@@ -143,7 +134,7 @@ const HandoverDashboard = () => {
             <Accordion className={`${classes.accordianInnertabelCell} rounded-xl mb-2`} key={item.id}>
             <AccordionSummary
               expandIcon={<ExpandMoreIcon />}
-              className="bg-gray-100 rounded-t-xl"
+              className="bg-page rounded-t-xl"
             >
               <div className="flex flex-col w-full">
                 <div className="flex items-center justify-between">
@@ -154,13 +145,13 @@ const HandoverDashboard = () => {
                   </Typography>
                   {renderStatusChip(item?.ack_by_handover_emp)}
                 </div>
-                <Typography variant="body2" className="text-gray-600">
+                <Typography variant="body2" className="text-muted">
                   Shared by: {item && item?.noticeEmployee && item?.noticeEmployee?.first_name || ""}{" "}
                   {item && item?.noticeEmployee && item?.noticeEmployee?.last_name || ""}
                 </Typography>
               </div>
             </AccordionSummary>
-            <AccordionDetails className="bg-gray-50 rounded-b-xl">
+            <AccordionDetails className="bg-surface rounded-b-xl">
               {item && item?.is_submit ? (
                 <>
                   <Box
@@ -170,7 +161,7 @@ const HandoverDashboard = () => {
                       alignItems: "center",
                     }}
                   >
-                    <Typography variant="body1" className="text-green-600">
+                    <Typography variant="body1" className="text-tone-green">
                       📝 Note
                     </Typography>
                     <IconButton
@@ -215,7 +206,7 @@ const HandoverDashboard = () => {
                   </Box>
                 </>
               ) : (
-                <Typography variant="body2" className="text-yellow-600">
+                <Typography variant="body2" className="text-tone-yellow">
                   ⚠️ Handover may be Deleted.
                 </Typography>
               )}

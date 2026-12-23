@@ -2,29 +2,24 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
   Button,
-  Chip,
   CircularProgress,
-  Divider,
   IconButton,
   MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   TextField,
+  Tab,
+  Tabs,
   Tooltip,
-  Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import moment from "moment";
-import MainCard from "components/MainCard";
+import ConfirmDeleteDialog from "components/common-component/ConfirmDeleteDialog";
+import { useInstance } from "easy-redux-http-call";
+import { AI_getUserData } from "APIs/user";
 import { useStorePageName } from "utils/CustomHook";
 import {
   MONTHS,
@@ -40,11 +35,41 @@ import {
   timesheetSummary,
   updateTimesheetEntry,
 } from "APIs/timesheet";
+import StatusPill from "pages/KnowledgeTransfer/StatusPill";
 import AddEntryDialog from "./AddEntryDialog";
+import TimesheetReview from "./TimesheetReview";
 
 const pad = (n) => String(n).padStart(2, "0");
 
+function EmptyState({ title, text }) {
+  return (
+    <div className="px-5 py-14 text-center">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-soft text-link">
+        <PendingActionsOutlinedIcon />
+      </span>
+      <p className="m-0 mt-4 text-base font-semibold">{title}</p>
+      {text && <p className="m-0 mt-1 text-sm text-muted">{text}</p>}
+    </div>
+  );
+}
+
 export default function Timesheet() {
+  const isHr = Boolean(useInstance(AI_getUserData)?.data?.user?.is_access_to_employee);
+  const [tab, setTab] = useState("mine");
+
+  if (!isHr) return <MyTimesheet />;
+  return (
+    <>
+      <Tabs value={tab} onChange={(_event, value) => setTab(value)} sx={{ mb: 1 }}>
+        <Tab value="mine" label="My timesheet" />
+        <Tab value="team" label="Team approvals" />
+      </Tabs>
+      {tab === "mine" ? <MyTimesheet /> : <TimesheetReview />}
+    </>
+  );
+}
+
+function MyTimesheet() {
   useStorePageName({ data: "Timesheet" });
 
   const today = moment();
@@ -55,6 +80,8 @@ export default function Timesheet() {
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [projects, setProjects] = useState([]);
   const [newMonth, setNewMonth] = useState(today.month() + 1);
   const [newYear, setNewYear] = useState(today.year());
@@ -189,298 +216,273 @@ export default function Timesheet() {
 
   const editable = Boolean(sheet?.can_edit);
 
+  const chips = [
+    { label: `${summary.hours_this_month ?? 0}h this month`, color: "primary" },
+    summary.draft ? { label: `${summary.draft} in draft`, color: "info" } : null,
+    summary.submitted
+      ? { label: `${summary.submitted} awaiting approval`, color: "warning" }
+      : null,
+    summary.approved ? { label: `${summary.approved} approved`, color: "success" } : null,
+    summary.rejected ? { label: `${summary.rejected} sent back`, color: "error" } : null,
+  ].filter(Boolean);
+
+  const openAdd = () => {
+    setEditing(null);
+    setDialogOpen(true);
+  };
+
   return (
-    <MainCard
-      title="Timesheet"
-      secondary={
-        sheet ? (
-          <Stack direction="row" spacing={1}>
-            <Button
-              size="small"
-              startIcon={<FileDownloadOutlinedIcon />}
-              onClick={() =>
-                exportTimesheetCsv(
-                  sheet.id,
-                  `timesheet-${sheet.year}-${pad(sheet.month)}.csv`
-                )
-              }
-            >
-              Export CSV
-            </Button>
-            {editable ? (
-              <Button
-                size="small"
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={() => {
-                  setEditing(null);
-                  setDialogOpen(true);
-                }}
-              >
-                Add entry
-              </Button>
-            ) : null}
-          </Stack>
-        ) : null
-      }
-    >
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Write down what you worked on each day and how long it took. One sheet
-        per month — export it as CSV, or submit it for approval when the month
-        is done. You can also just tell AskHR: “add 2 hours on the payment
-        gateway today”.
-      </Typography>
-
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
-        <Chip
-          size="small"
-          label={`${summary.hours_this_month ?? 0}h this month`}
-          color="primary"
-        />
-        {summary.draft ? (
-          <Chip size="small" label={`${summary.draft} in draft`} />
-        ) : null}
-        {summary.submitted ? (
-          <Chip
-            size="small"
-            color="warning"
-            label={`${summary.submitted} awaiting approval`}
-          />
-        ) : null}
-        {summary.approved ? (
-          <Chip size="small" color="success" label={`${summary.approved} approved`} />
-        ) : null}
-        {summary.rejected ? (
-          <Chip size="small" color="error" label={`${summary.rejected} sent back`} />
-        ) : null}
-      </Stack>
-
-      {/* ------------------------------------------------ month selection */}
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        spacing={2}
-        alignItems={{ md: "center" }}
-        sx={{ mb: 2 }}
-      >
-        <TextField
-          select
-          size="small"
-          label="Month"
-          value={sheet?.id ?? ""}
-          onChange={(event) => openSheet(event.target.value)}
-          sx={{ minWidth: 220 }}
-        >
-          {months.map((row) => (
-            <MenuItem key={row.id} value={row.id}>
-              {row.period_label} · {row.total_hours}h
-            </MenuItem>
-          ))}
-          {!months.length ? <MenuItem value="">No timesheets yet</MenuItem> : null}
-        </TextField>
-
-        <Divider flexItem orientation="vertical" sx={{ display: { xs: "none", md: "block" } }} />
-
-        <Stack direction="row" spacing={1} alignItems="center">
-          <TextField
-            select
-            size="small"
-            label="Create"
-            value={newMonth}
-            onChange={(event) => setNewMonth(Number(event.target.value))}
-            sx={{ minWidth: 130 }}
+    <div className="text-text">
+      <div className="mb-6 mt-2 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="m-0 text-2xl font-bold leading-tight tracking-tight">Timesheet</h1>
+          <p className="m-0 mt-1.5 text-base text-muted">
+            Write down what you worked on each day and how long it took, then submit
+            the month for approval. You can also tell EVA: “add 2 hours on the
+            payment gateway today”.
+          </p>
+        </div>
+        {editable && (
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<AddIcon />}
+            onClick={openAdd}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
-            {MONTHS.map((name, index) => (
-              <MenuItem key={name} value={index + 1}>
-                {name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label="Year"
-            value={newYear}
-            onChange={(event) => setNewYear(Number(event.target.value))}
-            sx={{ minWidth: 100 }}
-          >
-            {years.map((year) => (
-              <MenuItem key={year} value={year}>
-                {year}
-              </MenuItem>
-            ))}
-          </TextField>
-          <Button variant="outlined" onClick={onCreateMonth} disabled={busy}>
-            Create timesheet
+            Add entry
           </Button>
-        </Stack>
-      </Stack>
+        )}
+      </div>
 
-      {loading ? (
-        <Box sx={{ textAlign: "center", py: 6 }}>
-          <CircularProgress size={28} />
-        </Box>
-      ) : !sheet ? (
-        <Paper variant="outlined" sx={{ p: 5, textAlign: "center" }}>
-          <Typography variant="body2" color="text.secondary">
-            No timesheet yet. Pick a month above and create one — then write
-            your first day.
-          </Typography>
-        </Paper>
-      ) : (
-        <>
-          {/* --------------------------------------------- sheet header */}
-          <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              justifyContent="space-between"
-              alignItems={{ sm: "center" }}
-              spacing={1}
+      <div className="mb-4 flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <StatusPill key={chip.label} label={chip.label} color={chip.color} />
+        ))}
+      </div>
+
+      <section className="overflow-hidden card-soft">
+        {/* ---------------------------------------------- month selection */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-border/60 p-4">
+          <TextField
+            select
+            size="small"
+            label="Month"
+            value={sheet?.id ?? ""}
+            onChange={(event) => openSheet(event.target.value)}
+            sx={{ width: { xs: "100%", sm: 240 } }}
+          >
+            {months.map((row) => (
+              <MenuItem key={row.id} value={row.id}>
+                {row.period_label} · {row.total_hours}h
+              </MenuItem>
+            ))}
+            {!months.length ? <MenuItem value="">No timesheets yet</MenuItem> : null}
+          </TextField>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <TextField
+              select
+              size="small"
+              label="New month"
+              value={newMonth}
+              onChange={(event) => setNewMonth(Number(event.target.value))}
+              sx={{ flex: { xs: 1, sm: "none" }, minWidth: 130 }}
             >
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Typography variant="h5">{sheet.period_label}</Typography>
-                <Chip
-                  size="small"
-                  label={STATUS_LABELS[sheet.status] || sheet.status}
-                  color={STATUS_COLORS[sheet.status] || "default"}
-                />
-              </Stack>
-              <Stack direction="row" spacing={3} alignItems="center">
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Total hours
-                  </Typography>
-                  <Typography variant="h5">{sheet.total_hours}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Days logged
-                  </Typography>
-                  <Typography variant="h5">{sheet.days_logged}</Typography>
-                </Box>
+              {MONTHS.map((name, index) => (
+                <MenuItem key={name} value={index + 1}>
+                  {name}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="Year"
+              value={newYear}
+              onChange={(event) => setNewYear(Number(event.target.value))}
+              sx={{ minWidth: 100 }}
+            >
+              {years.map((year) => (
+                <MenuItem key={year} value={year}>
+                  {year}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Button
+              variant="outlined"
+              onClick={onCreateMonth}
+              disabled={busy}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create timesheet
+            </Button>
+          </div>
+        </div>
+
+        {loading ? (
+          <Box sx={{ textAlign: "center", py: 8 }}>
+            <CircularProgress size={28} />
+          </Box>
+        ) : !sheet ? (
+          <EmptyState
+            title="No timesheet yet"
+            text="Pick a month above and create one, then write your first day."
+          />
+        ) : (
+          <>
+            {/* ------------------------------------------- sheet header */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-0 border-b border-solid border-border/60 p-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="m-0 text-lg font-bold">{sheet.period_label}</h2>
+                  <StatusPill
+                    label={STATUS_LABELS[sheet.status] || sheet.status}
+                    color={STATUS_COLORS[sheet.status]}
+                  />
+                </div>
+                <p className="m-0 mt-1 text-sm text-muted">
+                  {sheet.total_hours}h over {sheet.days_logged}{" "}
+                  {sheet.days_logged === 1 ? "day" : "days"}
+                </p>
+                {sheet.status === "rejected" && sheet.review_note ? (
+                  <p className="m-0 mt-1 text-sm text-danger">Sent back: {sheet.review_note}</p>
+                ) : null}
+                {sheet.status === "approved" ? (
+                  <p className="m-0 mt-1 text-sm text-muted">
+                    Approved
+                    {sheet.reviewed_by ? ` by ${sheet.reviewed_by.name || "HR"}` : ""}
+                    {sheet.reviewed_at
+                      ? ` on ${moment(sheet.reviewed_at).format("DD MMM YYYY")}`
+                      : ""}
+                    .
+                  </p>
+                ) : null}
+                {sheet.status === "submitted" ? (
+                  <p className="m-0 mt-1 text-sm text-muted">
+                    Submitted{" "}
+                    {sheet.submitted_at ? moment(sheet.submitted_at).format("DD MMM YYYY") : ""}.
+                    Nothing can be changed until it is reviewed.
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outlined"
+                  startIcon={<FileDownloadOutlinedIcon />}
+                  onClick={() =>
+                    exportTimesheetCsv(
+                      sheet.id,
+                      `timesheet-${sheet.year}-${pad(sheet.month)}.csv`
+                    )
+                  }
+                >
+                  Export CSV
+                </Button>
                 {sheet.can_submit ? (
                   <Button
                     variant="contained"
                     startIcon={<SendOutlinedIcon />}
-                    onClick={onSubmit}
+                    onClick={() => setConfirmSubmit(true)}
                     disabled={busy}
                   >
                     Submit for approval
                   </Button>
                 ) : null}
-              </Stack>
-            </Stack>
+              </div>
+            </div>
 
-            {sheet.status === "rejected" && sheet.review_note ? (
-              <Typography variant="body2" color="error" sx={{ mt: 1.5 }}>
-                Sent back: {sheet.review_note}
-              </Typography>
-            ) : null}
-            {sheet.status === "approved" ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Approved
-                {sheet.reviewed_by
-                  ? ` by ${sheet.reviewed_by.name || "HR"}`
-                  : ""}
-                {sheet.reviewed_at
-                  ? ` on ${moment(sheet.reviewed_at).format("DD MMM YYYY")}`
-                  : ""}
-                .
-              </Typography>
-            ) : null}
-            {sheet.status === "submitted" ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Submitted{" "}
-                {sheet.submitted_at
-                  ? moment(sheet.submitted_at).format("DD MMM YYYY")
-                  : ""}{" "}
-                — nothing can be changed until it is reviewed.
-              </Typography>
-            ) : null}
-          </Paper>
-
-          {/* ------------------------------------------ day-wise entries */}
-          {!(sheet.days || []).length ? (
-            <Paper variant="outlined" sx={{ p: 5, textAlign: "center" }}>
-              <Typography variant="body2" color="text.secondary">
-                Nothing written for {sheet.period_label} yet.
-              </Typography>
-            </Paper>
-          ) : (
-            (sheet.days || []).map((day) => (
-              <Box key={day.date} sx={{ mb: 2.5 }}>
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{ mb: 0.5 }}
-                >
-                  <Typography variant="subtitle1">
-                    {moment(day.date).format("ddd, DD MMM")}
-                  </Typography>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    {day.hours}h
-                  </Typography>
-                </Stack>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Task</TableCell>
-                      <TableCell>Project</TableCell>
-                      <TableCell>Type</TableCell>
-                      <TableCell align="right">Hours</TableCell>
-                      <TableCell align="right" width={96} />
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+            {/* ---------------------------------------- day-wise entries */}
+            {!(sheet.days || []).length ? (
+              <EmptyState
+                title={`Nothing written for ${sheet.period_label} yet`}
+                text={editable ? "Add your first entry to start the month." : ""}
+              />
+            ) : (
+              sheet.days.map((day) => (
+                <div key={day.date}>
+                  <div className="flex items-center justify-between gap-3 bg-page px-4 py-2 text-sm font-semibold">
+                    <h3 className="m-0 text-sm font-semibold">
+                      {moment(day.date).format("ddd, DD MMM")}
+                    </h3>
+                    <span className="text-muted">{day.hours}h</span>
+                  </div>
+                  <ul className="m-0 list-none p-0">
                     {day.entries.map((entry) => (
-                      <TableRow key={entry.id} hover>
-                        <TableCell>
-                          <Typography variant="body2">{entry.task_title}</Typography>
+                      <li
+                        key={entry.id}
+                        className="flex items-start gap-3 border-0 border-b border-solid border-border/60 px-4 py-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 break-words text-base font-semibold">{entry.task_title}</p>
+                          {entry.project_title || entry.work_type ? (
+                            <p className="m-0 mt-0.5 text-sm text-muted">
+                              {[entry.project_title, entry.work_type].filter(Boolean).join(" · ")}
+                            </p>
+                          ) : null}
                           {entry.description ? (
-                            <Typography variant="caption" color="text.secondary">
+                            <p className="m-0 mt-1 whitespace-pre-line break-words text-sm">
                               {entry.description}
-                            </Typography>
+                            </p>
                           ) : null}
-                        </TableCell>
-                        <TableCell>{entry.project_title || "—"}</TableCell>
-                        <TableCell>{entry.work_type || "—"}</TableCell>
-                        <TableCell align="right">{entry.hours}</TableCell>
-                        <TableCell align="right">
-                          {editable ? (
-                            <>
-                              <Tooltip title="Edit">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => {
-                                    setEditing(entry);
-                                    setDialogOpen(true);
-                                  }}
-                                >
-                                  <EditOutlinedIcon fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Remove">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => onDeleteEntry(entry)}
-                                  disabled={busy}
-                                >
-                                  <DeleteOutlineIcon fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                            </>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                        <span className="shrink-0 py-1 font-semibold">{entry.hours}h</span>
+                        {editable ? (
+                          <div className="flex shrink-0">
+                            <Tooltip title="Edit">
+                              <IconButton
+                                size="small"
+                                aria-label={`Edit ${entry.task_title}`}
+                                onClick={() => {
+                                  setEditing(entry);
+                                  setDialogOpen(true);
+                                }}
+                              >
+                                <EditOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Remove">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                aria-label={`Remove ${entry.task_title}`}
+                                onClick={() => setRemoving(entry)}
+                              >
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </div>
+                        ) : null}
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
-              </Box>
-            ))
-          )}
-        </>
-      )}
+                  </ul>
+                </div>
+              ))
+            )}
+          </>
+        )}
+      </section>
 
+      <ConfirmDeleteDialog
+        openStatus={Boolean(removing)}
+        loading={busy}
+        confirmText={`Remove "${removing?.task_title ?? ""}" from your timesheet?`}
+        confirmAction={async (yes) => {
+          if (yes) await onDeleteEntry(removing);
+          setRemoving(null);
+        }}
+      />
+      <ConfirmDeleteDialog
+        openStatus={confirmSubmit}
+        loading={busy}
+        icon={<SendOutlinedIcon color="primary" sx={{ fontSize: 48 }} />}
+        btnLable="Submit"
+        confirmText={`Submit ${sheet?.period_label ?? "this month"}? You cannot change it until HR reviews it.`}
+        confirmAction={async (yes) => {
+          if (yes) await onSubmit();
+          setConfirmSubmit(false);
+        }}
+      />
       <AddEntryDialog
         open={dialogOpen}
         onClose={() => {
@@ -498,6 +500,6 @@ export default function Timesheet() {
         minDate={editing ? monthBounds.min : undefined}
         maxDate={editing ? monthBounds.max : undefined}
       />
-    </MainCard>
+    </div>
   );
 }

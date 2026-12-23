@@ -1,0 +1,9 @@
+{
+  // Gives the demo a fixed address, ehr.<account>.workers.dev, in front of the tunnel.
+  "name": "ehr",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // The tunnel gets a new address each time it starts: change it here, then `npx wrangler deploy`.
+  "vars": { "TUNNEL": "https://bold-offered-radical-capitol.trycloudflare.com" }
+}

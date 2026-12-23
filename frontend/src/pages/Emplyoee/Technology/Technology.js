@@ -14,7 +14,7 @@ const filter = createFilterOptions();
 
 const useStyle = makeStyles((theme) => ({
   container: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgb(var(--color-surface))",
     padding: 16,
   },
   Rangecontainer: {

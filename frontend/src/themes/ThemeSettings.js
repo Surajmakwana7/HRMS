@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { createContext, useContext, useMemo, useState } from "react";
-import { DEFAULT_MODE, DEFAULT_THEME, MODES, THEMES } from "./colors";
+import { DEFAULT_MODE, MODES } from "./colors";
 
 const ThemeSettingsContext = createContext(null);
 
@@ -12,22 +12,16 @@ const readSaved = (key, options, fallback) => {
 
 export function ThemeSettingsProvider({ children }) {
   const [mode, setModeState] = useState(() => readSaved("themeMode", MODES, DEFAULT_MODE));
-  const [themeName, setThemeState] = useState(() => readSaved("themeName", THEMES, DEFAULT_THEME));
 
   const value = useMemo(
     () => ({
       mode,
-      themeName,
       setMode: (next) => {
         localStorage.setItem("themeMode", next);
         setModeState(next);
       },
-      setThemeName: (next) => {
-        localStorage.setItem("themeName", next);
-        setThemeState(next);
-      },
     }),
-    [mode, themeName]
+    [mode]
   );
 
   return <ThemeSettingsContext.Provider value={value}>{children}</ThemeSettingsContext.Provider>;

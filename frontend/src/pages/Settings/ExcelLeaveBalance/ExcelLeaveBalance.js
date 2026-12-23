@@ -23,7 +23,7 @@ import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import moment from "moment";
-import EditIcon from "@mui/icons-material/Edit";
+import { ReactComponent as EditIcon } from "assets/images/icons/EditIcon.svg";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
@@ -45,20 +45,20 @@ const useStyles = makeStyles((theme) => ({
   tableWrapper: { overflowX: "auto", marginTop: "16px" },
   th: {
     background: theme.palette.primary.main,
-    color: "#fff !important",
+    color: "rgb(var(--color-on-primary)) !important",
     fontWeight: "600 !important",
     whiteSpace: "nowrap",
     padding: "10px 14px !important",
   },
   thSub: {
-    background: theme.palette.primary.light || "#e3eafc",
+    background: theme.palette.primary.light || "rgb(var(--color-primary-soft))",
     fontWeight: "600 !important",
     whiteSpace: "nowrap",
     padding: "8px 14px !important",
   },
   tdName: { whiteSpace: "nowrap", fontWeight: "600 !important", minWidth: 140 },
   td: { padding: "6px 14px !important", whiteSpace: "nowrap" },
-  negativeBalance: { color: "#d32f2f", fontWeight: "bold" },
+  negativeBalance: { color: "rgb(var(--color-tone-red))", fontWeight: "bold" },
   editedChip: { height: "18px !important", fontSize: "10px !important" },
 }));
 

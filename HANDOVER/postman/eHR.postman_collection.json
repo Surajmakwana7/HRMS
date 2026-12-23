@@ -1,7 +1,7 @@
 {
  "info": {
-  "name": "SURHRMS API",
-  "description": "Every endpoint on the SURHRMS backend (`/api`), grouped the way the URL file groups them.\n\n**Start with `Auth > POST /login`.** Its test script stores the token in the collection variable `token`, which every other request sends.\n\nTwo things that surprise people:\n\n1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>`. Five legacy upload routes are the exception and do send `Bearer`; multipart on its own does NOT imply it. Both are already set correctly per request.\n2. A **business failure returns HTTP 200** with `status: false` and a `message`. Only authentication failures return 401, because the web client treats any 401 as an expired session and logs the user out.\n\nPath parameters are Postman path variables \u2014 set them in the request's *Params* tab.\n\nGenerated from `backend/surhrms_api/api_urls.py`. Example bodies are taken from the passing smoke suites, so they are known to work.",
+  "name": "eHR API",
+  "description": "Every endpoint on the eHR backend (`/api`), grouped the way the URL file groups them.\n\n**Start with `Auth > POST /login`.** Its test script stores the token in the collection variable `token`, which every other request sends.\n\nTwo things that surprise people:\n\n1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>`. Five legacy upload routes are the exception and do send `Bearer`; multipart on its own does NOT imply it. Both are already set correctly per request.\n2. A **business failure returns HTTP 200** with `status: false` and a `message`. Only authentication failures return 401, because the web client treats any 401 as an expired session and logs the user out.\n\nPath parameters are Postman path variables \u2014 set them in the request's *Params* tab.\n\nGenerated from `backend/surhrms_api/api_urls.py`. Example bodies are taken from the passing smoke suites, so they are known to work.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "item": [
@@ -591,7 +591,7 @@
         "technical-employee-view"
        ]
       },
-      "description": "Employees grouped for the technical view; filters by department ids."
+      "description": "Who is working on what right now. The screen reads `data.employee`."
      }
     },
     {
@@ -1251,7 +1251,7 @@
         }
        ]
       },
-      "description": "Toggles a single boolean on the user; the client sends {flag, value}.",
+      "description": "Change account flags. `pk` is the **employee** id: every caller is an\nemployee screen. A login with no employee record is matched by its own id.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"is_active\": true\n}",
@@ -3107,7 +3107,7 @@
         "pending-leave-request"
        ]
       },
-      "description": "`/leave/{id}/` \u2014 id is the employee, or 0/absent for everyone."
+      "description": "Routes without an employee id: everyone's leave for people with\nemployee access, otherwise only the caller's own."
      }
     },
     {
@@ -3697,35 +3697,6 @@
      }
     },
     {
-     "name": "DELETE /holidays/{pk}",
-     "request": {
-      "method": "DELETE",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "{{token}}"
-       }
-      ],
-      "url": {
-       "raw": "{{base_url}}/holidays/:pk",
-       "host": [
-        "{{base_url}}"
-       ],
-       "path": [
-        "holidays",
-        ":pk"
-       ],
-       "variable": [
-        {
-         "key": "pk",
-         "value": "1"
-        }
-       ]
-      },
-      "description": "PUT renames or moves a holiday; DELETE soft-deletes it. Note AskHR answers from this calendar, so an edit here changes what the assistant tells people."
-     }
-    },
-    {
      "name": "PUT /holidays/{pk}",
      "request": {
       "method": "PUT",
@@ -3997,7 +3968,7 @@
         "live-attendance"
        ]
       },
-      "description": "Who is currently punched in, and what they are working on."
+      "description": "Today, person by person: who is in, who has left and how many are absent."
      }
     },
     {
@@ -8810,7 +8781,7 @@
         "party"
        ]
       },
-      "description": "Creates a party poll with its options. Body: `{title, items: [..]}`.",
+      "description": "Creates a party poll with its options. Admins only. Body: `{title, items: [..]}`.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"title\": \"Diwali lunch\",\n  \"items\": [\n    \"Thali\",\n    \"Pizza\"\n  ]\n}",
@@ -8924,7 +8895,7 @@
         "close-party"
        ]
       },
-      "description": "Closes voting and freezes the result.",
+      "description": "Closes voting and freezes the result. Admins only.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"party_id\": 1\n}",
@@ -8982,7 +8953,7 @@
         "assets"
        ]
       },
-      "description": "Create an asset, or retire one by id from the body.\n\nAssigning on create keeps `status` in step, so an asset is never both\n\"in stock\" and held by someone."
+      "description": "Create an asset, or retire the ticked rows."
      }
     },
     {
@@ -9008,7 +8979,7 @@
         "assets"
        ]
       },
-      "description": "Create an asset, or retire one by id from the body.\n\nAssigning on create keeps `status` in step, so an asset is never both\n\"in stock\" and held by someone.",
+      "description": "Create an asset, or retire the ticked rows.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"asset_code\": \"AST-001\",\n  \"serial_number\": \"SN001\",\n  \"model_id\": 1,\n  \"brand_id\": 1,\n  \"item_id\": 1,\n  \"supplier_id\": 1\n}",
@@ -9928,7 +9899,7 @@
         "user-logs"
        ]
       },
-      "description": "The audit trail. Rows come back under `all_activities` as well as `rows`."
+      "description": "The audit trail. Rows come back under `all_actionLog` as well as `rows`; DELETE takes `ids` or `before`."
      }
     },
     {
@@ -9950,7 +9921,7 @@
         "user-logs"
        ]
       },
-      "description": "The audit trail. Rows come back under `all_activities` as well as `rows`."
+      "description": "The audit trail. Rows come back under `all_actionLog` as well as `rows`; DELETE takes `ids` or `before`."
      }
     }
    ]

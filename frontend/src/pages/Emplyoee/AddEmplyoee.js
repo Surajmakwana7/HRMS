@@ -126,7 +126,7 @@ const useStyle = makeStyles((theme) => ({
   },
   error: {
     marginTop: "3px",
-    color: "#ff4d4f",
+    color: "rgb(var(--color-danger))",
     fontSize: "0.75rem",
     fontWeight: 400,
   },
@@ -213,7 +213,7 @@ const useStyle = makeStyles((theme) => ({
     marginBottom: "10px",
   },
   tenure: {
-    borderTop: "1px solid whiteSmoke",
+    borderTop: "1px solid rgb(var(--color-border))",
     paddingTop: "10px",
     // border:"1px solid grey",
     // width:"90%",
@@ -703,7 +703,7 @@ export default function AddEmplyoee(props) {
       const headers = {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
       };
-      let id = employeeid ? employeeid : getUserData?.data?.user?.id;
+      let id = employeeid ? employeeid : getUserData?.data?.user?.employee_id;
       setImgLoading(true);
       fetch(`${process.env.REACT_APP_API}/upload-image/${id}`, {
         method: "PUT",

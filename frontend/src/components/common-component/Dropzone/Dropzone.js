@@ -14,9 +14,9 @@ const useStyle = makeStyles(() => ({
     padding: "11px 36px",
     borderRadius: "10px",
     backgroundColor: "rgb(var(--color-primary))",
-    color: "white",
+    color: "rgb(var(--color-on-primary))",
     "& > span > svg": {
-      fill: "white",
+      fill: "rgb(var(--color-on-primary))",
     },
     "&:hover": {
       backgroundColor: "rgb(var(--color-primary))",

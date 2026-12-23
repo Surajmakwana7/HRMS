@@ -11,14 +11,14 @@ const useStyle = makeStyles(() => ({
     justifyContent: "center",
     alignItems: "center",
     height: "100vh",
-    backgroundColor: "#f0f0f0",
+    backgroundColor: "rgb(var(--color-page))",
   },
   passwordResetMessageText: {
     textAlign: "center",
     padding: "20px",
-    backgroundColor: "#fff",
+    backgroundColor: "rgb(var(--color-surface))",
     borderRadius: "5px",
-    boxShadow: "0px 0px 10px rgba(0, 0, 0, 0.2)",
+    boxShadow: "0px 0px 10px rgb(var(--color-black) / 0.2)",
   },
 }));
 const PasswordResetMessage = ({ tokenExpired }) => {
