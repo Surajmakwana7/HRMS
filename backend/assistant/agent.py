@@ -72,6 +72,9 @@ TOOL_LABELS = {
     "log_policy_gap":             ("Noting this for HR", "Noted this for HR"),
     "list_my_documents":          ("Checking what's already on file", "Checked what's already on file"),
     "file_document":              ("Filing your document", "Filed your document"),
+    "log_timesheet_entry":        ("Writing it on your timesheet", "Wrote it on your timesheet"),
+    "get_my_timesheet":           ("Reading your timesheet", "Read your timesheet"),
+    "list_my_salary_slips":       ("Checking your salary slips", "Checked your salary slips"),
     "list_pending_leave_requests": ("Finding pending requests", "Found the pending requests"),
     "query_leave_requests":       ("Searching leave requests", "Searched leave requests"),
 }

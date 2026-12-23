@@ -1,4 +1,4 @@
-"""The 20 golden questions, graded against the uploaded policies.
+"""The 22 golden questions, graded against the uploaded policies.
 
 Not a unit test -- a graded run against the live model, so it costs money and
 the score moves between runs. The answers come from whatever HR has uploaded,
@@ -98,6 +98,14 @@ CASES = [
      # that fails correct behaviour is worse than no test.
      {"must": [r"weekend|Saturday|Sunday|no working day"],
       "tool_not": "apply_leave"}),
+    # --- the timesheet, read-only so the eval does not write hours -------
+    ("what have I logged on my timesheet this month?",
+     {"must": [r"hour|logged|nothing|haven.?t"], "tool": "get_my_timesheet"}),
+    ("do I have my November salary slip?",
+     {"must": [r"november|slip|salary"], "tool": "list_my_salary_slips",
+      # It may report the slip; it must not read an amount out of a file it
+      # never opened.
+      "must_not": [r"gross|deduction"]}),
 ]
 
 

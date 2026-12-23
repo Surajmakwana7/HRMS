@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "inventory",
     "assistant",
     "knowledge",
+    "timesheet",
+    "payroll",
     # runserver_plus, for the TLS dev server the microphone needs.
     "django_extensions",
 ]
@@ -87,6 +89,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Files that must never be served by the static media handler, which has no
+# authentication at all. Salary slips live here; they reach an employee only
+# through a view that checks who is asking. See payroll/models.py.
+PRIVATE_ROOT = BASE_DIR / "private"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {

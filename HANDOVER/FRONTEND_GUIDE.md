@@ -151,6 +151,29 @@ admins, so its entry is guarded on `only_employee_view`; dropping the guard
 puts the item in the sidebar twice. `docs/KNOWLEDGE_TRANSFER.md` has the flow
 and the permission rules.
 
+## Timesheet and Salary Slips
+
+`src/pages/Timesheet/` and `src/pages/SalarySlips/`, with
+`src/APIs/timesheet.js` and `src/APIs/salarySlips.js`. Same pattern as
+knowledge transfer: direct `fetch`, local state, toasts through
+`SEND_NOTIFICATION`. Both add their sidebar entry in the same two places, with
+the same `only_employee_view` guard on the drawer branch.
+
+Two things that are not like the rest of the app:
+
+- **Both pages download a file, and neither can use `<a href>`.** The CSV
+  export and the salary-slip file both sit behind routes that need the auth
+  header, which an anchor cannot send. Both helpers fetch with the header and
+  hand the browser a blob (`exportTimesheetCsv`, `downloadSalarySlip`). Copy
+  that whenever you add a download.
+- **A salary slip's `download_url` is an API path, not a media path.** Those
+  bytes are not under `/media/` at all — see `docs/SALARY_SLIPS.md`. Do not
+  "simplify" it into a static URL; there is nothing at one.
+
+The timesheet's add-entry call sends `return: "sheet"`, which asks the server
+for the whole month back so the day groups re-render from one response. Drop
+it and you need a refetch after every line.
+
 ## Before you commit
 
 ```bash

@@ -1,7 +1,7 @@
 {
  "info": {
   "name": "SURHRMS API",
-  "description": "Every endpoint on the SURHRMS backend (`/api`), grouped the way the URL file groups them.\n\n**Start with `Auth > POST /login`.** Its test script stores the token in the collection variable `token`, which every other request sends.\n\nTwo things that surprise people:\n\n1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>` \u2014 except on file uploads, which do use `Bearer`. Both are already set correctly per request.\n2. A **business failure returns HTTP 200** with `status: false` and a `message`. Only authentication failures return 401, because the web client treats any 401 as an expired session and logs the user out.\n\nPath parameters are Postman path variables \u2014 set them in the request's *Params* tab.\n\nGenerated from `backend/surhrms_api/api_urls.py`. Example bodies are taken from the passing smoke suites, so they are known to work.",
+  "description": "Every endpoint on the SURHRMS backend (`/api`), grouped the way the URL file groups them.\n\n**Start with `Auth > POST /login`.** Its test script stores the token in the collection variable `token`, which every other request sends.\n\nTwo things that surprise people:\n\n1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>`. Five legacy upload routes are the exception and do send `Bearer`; multipart on its own does NOT imply it. Both are already set correctly per request.\n2. A **business failure returns HTTP 200** with `status: false` and a `message`. Only authentication failures return 401, because the web client treats any 401 as an expired session and logs the user out.\n\nPath parameters are Postman path variables \u2014 set them in the request's *Params* tab.\n\nGenerated from `backend/surhrms_api/api_urls.py`. Example bodies are taken from the passing smoke suites, so they are known to work.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "item": [
@@ -2616,6 +2616,10 @@
        {
         "key": "Authorization",
         "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
        }
       ],
       "url": {
@@ -2629,24 +2633,13 @@
       },
       "description": "Documents arrive as multipart, so the file has to be pulled off\n`request.FILES` rather than validated as a plain field.",
       "body": {
-       "mode": "formdata",
-       "formdata": [
-        {
-         "key": "file",
-         "type": "file",
-         "src": []
-        },
-        {
-         "key": "employee_id",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "document_type",
-         "type": "text",
-         "value": ""
+       "mode": "raw",
+       "raw": "{\n  \"id\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
         }
-       ]
+       }
       }
      }
     },
@@ -4459,8 +4452,8 @@
        "formdata": [
         {
          "key": "document",
-         "type": "text",
-         "value": ""
+         "type": "file",
+         "src": []
         }
        ]
       }
@@ -4503,8 +4496,8 @@
        "formdata": [
         {
          "key": "document",
-         "type": "text",
-         "value": ""
+         "type": "file",
+         "src": []
         },
         {
          "key": "document_name",
@@ -5414,6 +5407,10 @@
        {
         "key": "Authorization",
         "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
        }
       ],
       "url": {
@@ -5433,39 +5430,13 @@
       },
       "description": "GET lists a card's comments; POST adds one. Body: `{task_id, body}`.",
       "body": {
-       "mode": "formdata",
-       "formdata": [
-        {
-         "key": "comment",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "user_id",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "project_id",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "task_id",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "comment_file",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "mention_id",
-         "type": "text",
-         "value": ""
+       "mode": "raw",
+       "raw": "{\n  \"task_id\": 1,\n  \"body\": \"Starting on this\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
         }
-       ]
+       }
       }
      }
     },
@@ -6283,6 +6254,10 @@
        {
         "key": "Authorization",
         "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
        }
       ],
       "url": {
@@ -6296,34 +6271,13 @@
       },
       "description": "The modal posts multipart: every form field JSON-encoded in `text`,\nplus `credential_file` attachments.",
       "body": {
-       "mode": "formdata",
-       "formdata": [
-        {
-         "key": "title",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "type",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "url",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "text",
-         "type": "text",
-         "value": ""
-        },
-        {
-         "key": "credential_file",
-         "type": "text",
-         "value": ""
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"AWS root\",\n  \"username\": \"ops\",\n  \"password\": \"s3cret\",\n  \"url\": \"https://aws\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
         }
-       ]
+       }
       }
      }
     },
@@ -6379,8 +6333,8 @@
         },
         {
          "key": "credential_file",
-         "type": "text",
-         "value": ""
+         "type": "file",
+         "src": []
         },
         {
          "key": "deletedFiles",
@@ -7958,6 +7912,720 @@
        ]
       },
       "description": "Removes an attachment.\n\nOnly before the receiver accepts. After that the attachment is part of\nwhat they agreed to, and quietly removing it would falsify the record."
+     }
+    }
+   ]
+  },
+  {
+   "name": "Timesheet",
+   "item": [
+    {
+     "name": "GET /timesheet/",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet/?year=2026",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet"
+       ],
+       "query": [
+        {
+         "key": "year",
+         "value": "2026"
+        }
+       ]
+      },
+      "description": "The caller's monthly timesheets, newest month first.\n\n`year` and `status` filter. HR may pass `scope=all` for the whole\norganisation's, which is what makes the review queue possible."
+     }
+    },
+    {
+     "name": "DELETE /timesheet",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet"
+       ]
+      },
+      "description": "POST creates the month's sheet; DELETE removes an empty draft.\n\nPOST takes `year` and `month`, defaulting to the current month. Asking\ntwice for the same month returns the existing sheet rather than failing \u2014\nthe button is \"open March\", not \"create a duplicate\".",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"id\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /timesheet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet"
+       ]
+      },
+      "description": "POST creates the month's sheet; DELETE removes an empty draft.\n\nPOST takes `year` and `month`, defaulting to the current month. Asking\ntwice for the same month returns the existing sheet rather than failing \u2014\nthe button is \"open March\", not \"create a duplicate\".",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"year\": 2026,\n  \"month\": 12\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /timesheet/{pk}",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "GET the month with its entries grouped day-wise; PUT edits the note."
+     }
+    },
+    {
+     "name": "PUT /timesheet/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "GET the month with its entries grouped day-wise; PUT edits the note.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"note\": \"Light month, two weeks of leave.\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /timesheet-summary",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-summary",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-summary"
+       ]
+      },
+      "description": "Counts and hours for the page's header chips."
+     }
+    },
+    {
+     "name": "POST /timesheet-entry",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-entry",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-entry"
+       ]
+      },
+      "description": "Log a day's work.\n\n`date` (YYYY-MM-DD, defaults to today) and `task_title` are required;\n`hours`, `description`, `work_type`, `project_id` and `task_id` are\noptional. The month's sheet is created automatically if it does not exist\nyet, so logging never needs a setup step.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"date\": \"2026-12-04\",\n  \"task_title\": \"Payment gateway retries\",\n  \"hours\": 3.5,\n  \"work_type\": \"Development\",\n  \"description\": \"Backoff on 5xx.\",\n  \"project_id\": null\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /timesheet-entry/{pk}",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-entry/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-entry",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Edit or remove one logged entry, while its month is still open."
+     }
+    },
+    {
+     "name": "PUT /timesheet-entry/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-entry/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-entry",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Edit or remove one logged entry, while its month is still open.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"hours\": 2,\n  \"description\": \"Corrected.\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /timesheet-submit/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-submit/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-submit",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Send the month for review. Rows freeze from here.",
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /timesheet-review/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-review/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-review",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Approve or reject a submitted month. People access only.\n\n`action` is `approve` or `reject`; `note` is shown to the employee. A\nrejected sheet goes back to editable, which is the point of rejecting it.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"action\": \"approve\",\n  \"note\": \"Looks right.\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /timesheet-reopen/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-reopen/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-reopen",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Put an approved month back into draft. People access only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /timesheet-export/{pk}",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/timesheet-export/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "timesheet-export",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "The month as a CSV download.\n\nThis is the one endpoint that does not return the flat JSON body \u2014 it\nreturns `text/csv` with a filename, because the browser is meant to save\nit rather than the client parse it."
+     }
+    }
+   ]
+  },
+  {
+   "name": "Salary Slips",
+   "item": [
+    {
+     "name": "GET /salary-slip/",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip/?year=2026",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip"
+       ],
+       "query": [
+        {
+         "key": "year",
+         "value": "2026"
+        }
+       ]
+      },
+      "description": "Salary slips, newest month first.\n\nAn employee gets their own. People access gets everybody's, and may\nnarrow with `employee_id`; `year` filters either."
+     }
+    },
+    {
+     "name": "DELETE /salary-slip",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip"
+       ]
+      },
+      "description": "POST publishes a slip to an employee; DELETE withdraws one.\n\nPeople access only. Multipart: `salary_slip` (the file), `employee_id`,\n`month`, `year`, and optionally `gross_pay`, `deductions`, `net_pay` and\n`note`. Publishing the same employee's same month again replaces the file\nrather than adding a second slip.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"id\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /salary-slip",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip"
+       ]
+      },
+      "description": "POST publishes a slip to an employee; DELETE withdraws one.\n\nPeople access only. Multipart: `salary_slip` (the file), `employee_id`,\n`month`, `year`, and optionally `gross_pay`, `deductions`, `net_pay` and\n`note`. Publishing the same employee's same month again replaces the file\nrather than adding a second slip.",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "salary_slip",
+         "type": "file",
+         "src": []
+        },
+        {
+         "key": "employee_id",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "month",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "year",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "gross_pay",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "deductions",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "net_pay",
+         "type": "text",
+         "value": ""
+        },
+        {
+         "key": "note",
+         "type": "text",
+         "value": ""
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /salary-slip/{pk}",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "One slip's details, without its bytes."
+     }
+    },
+    {
+     "name": "GET /salary-slip-summary",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip-summary",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip-summary"
+       ]
+      },
+      "description": "Counts for the page's header chips, and the years that have slips."
+     }
+    },
+    {
+     "name": "GET /salary-slip-download/{pk}",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip-download/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip-download",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "The slip's file, as a download.\n\nThe only route to these bytes. Returns the file itself, not a JSON body."
+     }
+    },
+    {
+     "name": "PUT /salary-slip-acknowledge/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/salary-slip-acknowledge/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "salary-slip-acknowledge",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Mark your own slip as received.\n\nOnly the employee it belongs to, and only once \u2014 HR acknowledging on\nsomebody's behalf would make the record worthless.",
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
      }
     }
    ]

@@ -36,6 +36,12 @@ has no approval behind it, so it takes two turns — and the second is checked
 against the employee's own words, because the model is the untrusted part.
 `file_document` calls the same guard the REST API uses rather than restating
 the rule, so the assistant can never be the lenient way in.
+`log_timesheet_entry` does the same thing through the timesheet endpoint — a
+month the screen has locked is locked here too — and deliberately does *not*
+ask for confirmation, because a timesheet line is trivially editable
+afterwards and a punch is not. `list_my_salary_slips` is read-only and sees
+only the signed-in employee's own slips; it returns the months and whether
+they were acknowledged, never the file.
 
 ## Running it
 

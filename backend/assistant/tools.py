@@ -562,6 +562,110 @@ def build_tools(request, last_user_message="", attachment_id=None):
     tools["list_my_documents"] = list_my_documents
     tools["file_document"] = file_document
 
+    # ----------------------------------------------------------- timesheet
+
+    def log_timesheet_entry(task, hours, date=None, description=None,
+                            work_type=None):
+        """Write a line on the employee's timesheet for a day.
+
+        `task` is what they worked on, `hours` how long (2, or 1.5). `date`
+        is YYYY-MM-DD and defaults to today. The month's sheet is opened
+        automatically, so there is no setup step to mention.
+
+        This goes through the same endpoint the Timesheet screen uses, so a
+        month that is already submitted refuses the write here too. If it
+        does, say so and offer to ask HR to reopen it — do not try again.
+        """
+        from timesheet.views import timesheet_entry_collection
+
+        payload = {"task_title": str(task or "").strip(), "hours": hours}
+        if date:
+            payload["date"] = _parse_day(date, "date").isoformat()
+        if description:
+            payload["description"] = str(description)
+        if work_type:
+            payload["work_type"] = str(work_type)
+
+        http = factory.post("/api/timesheet-entry", payload, format="json")
+        force_authenticate(http, user=user)
+        response = timesheet_entry_collection(http)
+        if response.status_code != 200 or not response.data.get("status"):
+            return {"error": (response.data.get("error") or {}).get(
+                "message", "Could not log that.")}
+
+        entry = response.data.get("entry") or {}
+        return {
+            "status": "done",
+            "entry": entry,
+            "day_hours": response.data.get("day_hours"),
+            "action": {"kind": "timesheet", "label": "Timesheet updated",
+                       "detail": f"{entry.get('hours')}h — {entry.get('task_title')}",
+                       "status": "Logged",
+                       "href": "/timesheet",
+                       "cta": "Open your timesheet"},
+        }
+
+    def get_my_timesheet(month=None, year=None):
+        """What the employee has logged in a month, day by day.
+
+        `month` 1-12 and `year` default to the current month. Returns the
+        status of the sheet, the total hours, and each day's lines.
+        """
+        from timesheet.models import Timesheet
+
+        today = timezone.localdate()
+        wanted_month = int(month) if month else today.month
+        wanted_year = int(year) if year else today.year
+        if not 1 <= wanted_month <= 12:
+            raise ValueError("month must be between 1 and 12")
+
+        sheet = Timesheet.objects.filter(employee=employee, year=wanted_year,
+                                         month=wanted_month,
+                                         is_deleted=False).first()
+        if sheet is None:
+            return {"exists": False, "month": wanted_month, "year": wanted_year,
+                    "total_hours": 0, "days": [],
+                    "note": "Nothing logged for that month yet."}
+
+        days = {}
+        for entry in sheet.entries.all():
+            days.setdefault(entry.date.isoformat(), []).append(
+                {"task": entry.task_title, "hours": _num(entry.hours),
+                 "work_type": entry.work_type})
+        return {
+            "exists": True, "timesheet_id": sheet.id,
+            "period": sheet.period_label, "status": sheet.status,
+            "editable": sheet.is_editable,
+            "total_hours": round(sum(_num(e.hours) for e in sheet.entries.all()), 2),
+            "days": [{"date": day, "entries": rows}
+                     for day, rows in sorted(days.items())],
+        }
+
+    def list_my_salary_slips(year=None):
+        """The employee's own salary slips, newest month first.
+
+        Read-only, and only ever their own. Returns the month, whether they
+        have acknowledged it, and the link to open it — never the file
+        itself, and never anybody else's.
+        """
+        from payroll.models import SalarySlip
+
+        rows = SalarySlip.objects.filter(employee=employee, is_deleted=False)
+        if year:
+            rows = rows.filter(year=int(year))
+        return {
+            "count": rows.count(),
+            "slips": [{"id": slip.id, "period": slip.period_label,
+                       "net_pay": _num(slip.net_pay),
+                       "acknowledged": slip.acknowledged_at is not None,
+                       "open_at": "/salary-slips"}
+                      for slip in rows[:MAX_ROWS]],
+        }
+
+    tools["log_timesheet_entry"] = log_timesheet_entry
+    tools["get_my_timesheet"] = get_my_timesheet
+    tools["list_my_salary_slips"] = list_my_salary_slips
+
     if not is_hr:
         return tools
 

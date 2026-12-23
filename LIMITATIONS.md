@@ -112,6 +112,10 @@ trust, and set a real `SECRET_KEY`.
   used a 0-100 scale, which pinned every slider at maximum.
 - **Knowledge Transfer is new**, not recovered — the original has no such
   screen. See `KNOWLEDGE_TRANSFER.md`.
+- **Timesheet is new**, not recovered. See `TIMESHEET.md`.
+- **Salary Slips is new**, not recovered, and stores and distributes slips —
+  it does **not** calculate payroll. The amounts are whatever HR types in
+  beside the file. See `SALARY_SLIPS.md`.
 
 ## Uploaded files are served without authentication (23 Dec 2026)
 
@@ -130,4 +134,19 @@ of material one person gave another, and an Aadhaar card was already the worst
 case. Fixing it means serving every upload through a view that checks the same
 permission as the row it hangs off, and switching `MEDIA_URL` to that view.
 That is one change in `core/`, not per-feature work, and it is not done.
+
+**Salary slips are the exception, and the pattern to copy.** They do not go
+near `media/` at all: the bytes are written to `backend/private/`, which
+nothing serves, and come back only through `GET /api/salary-slip-download/<id>`
+after a permission check. `tests/smoke_payroll.py` asserts both halves,
+including that the static handler refuses the path. Two lines in
+`payroll/models.py` do it. When the general fix lands, salary slips need no
+change; everything else does.
+
+### Timesheet hours are not reconciled against attendance
+
+A timesheet claiming nine hours on a day with no punch is accepted. The two
+records are independent, and comparing them is a report somebody should write,
+not a block somebody should hit — an employee who forgot to punch should not
+be unable to describe their day. Nothing does that comparison yet.
 

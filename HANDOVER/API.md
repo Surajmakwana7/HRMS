@@ -17,7 +17,7 @@ Every path below is relative to that base. Import
 | Deletes return `deleted_id` | `deleteAction(id)` matches the row to drop by that id. |
 | Identity for AskHR comes from the token | There is deliberately no employee id parameter on `/assistant/chat`. |
 
-228 routes.
+244 routes.
 
 ## Auth
 
@@ -301,6 +301,32 @@ Every path below is relative to that base. Import
 | `PUT` | `/knowledge-transfer-cancel/{pk}` | The sender withdraws a transfer that has not been completed. |
 | `POST` | `/knowledge-transfer-file/{pk}` | Attaches a document.  The sender may keep adding material right up until the receiver signs off — a handover session usually turns up one more thing worth keeping. **multipart/form-data** (fields: `file`). |
 | `DELETE` | `/knowledge-transfer-file-detail/{pk}` | Removes an attachment.  Only before the receiver accepts. After that the attachment is part of what they agreed to, and quietly removing it would falsify the record. |
+
+## Timesheet
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/timesheet/` | The caller's monthly timesheets, newest month first.  `year` and `status` filter. HR may pass `scope=all` for the whole organisation's, which is what makes the review queue possible. |
+| `DELETE POST` | `/timesheet` | POST creates the month's sheet; DELETE removes an empty draft.  POST takes `year` and `month`, defaulting to the current month. Asking twice for the same month returns the existing sheet rather than failing — the button is "open March", not "create a duplicate". |
+| `GET PUT` | `/timesheet/{pk}` | GET the month with its entries grouped day-wise; PUT edits the note. |
+| `GET` | `/timesheet-summary` | Counts and hours for the page's header chips. |
+| `POST` | `/timesheet-entry` | Log a day's work.  `date` (YYYY-MM-DD, defaults to today) and `task_title` are required; `hours`, `description`, `work_type`, `project_id` and `task_id` are optional. The month's sheet is created automatically if it does not exist yet, so logging never needs a setup step. |
+| `DELETE PUT` | `/timesheet-entry/{pk}` | Edit or remove one logged entry, while its month is still open. |
+| `PUT` | `/timesheet-submit/{pk}` | Send the month for review. Rows freeze from here. |
+| `PUT` | `/timesheet-review/{pk}` | Approve or reject a submitted month. People access only.  `action` is `approve` or `reject`; `note` is shown to the employee. A rejected sheet goes back to editable, which is the point of rejecting it. |
+| `PUT` | `/timesheet-reopen/{pk}` | Put an approved month back into draft. People access only. |
+| `GET` | `/timesheet-export/{pk}` | The month as a CSV download.  This is the one endpoint that does not return the flat JSON body — it returns `text/csv` with a filename, because the browser is meant to save it rather than the client parse it. |
+
+## Salary Slips
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/salary-slip/` | Salary slips, newest month first.  An employee gets their own. People access gets everybody's, and may narrow with `employee_id`; `year` filters either. |
+| `DELETE POST` | `/salary-slip` | POST publishes a slip to an employee; DELETE withdraws one.  People access only. Multipart: `salary_slip` (the file), `employee_id`, `month`, `year`, and optionally `gross_pay`, `deductions`, `net_pay` and `note`. Publishing the same employee's same month again replaces the file rather than adding a second slip. **multipart/form-data** (fields: `salary_slip`, `employee_id`, `month`, `year`, `gross_pay`, `deductions`, `net_pay`, `note`). |
+| `GET` | `/salary-slip/{pk}` | One slip's details, without its bytes. |
+| `GET` | `/salary-slip-summary` | Counts for the page's header chips, and the years that have slips. |
+| `GET` | `/salary-slip-download/{pk}` | The slip's file, as a download.  The only route to these bytes. Returns the file itself, not a JSON body. |
+| `PUT` | `/salary-slip-acknowledge/{pk}` | Mark your own slip as received.  Only the employee it belongs to, and only once — HR acknowledging on somebody's behalf would make the record worthless. |
 
 ## Feedback
 

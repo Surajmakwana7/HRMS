@@ -29,6 +29,16 @@ The admin account is `admin`; its password is yours, not stored here.
 - **Technologies** — chips and proficiency sliders, 0-5.
 - **Documents** — upload fills a slot; filing it locks it to HR.
 - **Leave** — a request made from the chat appears here immediately.
+- **Timesheet** — create a month, add a day's work, export the CSV, submit
+  it and watch the rows lock. The strongest beat: say to AskHR *"add 2 hours
+  on the payment gateway today"* and then open the Timesheet screen — the
+  line is already there, with the day's running total.
+- **Salary Slips** — as admin, share a PDF with an employee; sign in as that
+  employee and mark it received, then show admin the confirmation. Worth
+  saying out loud that the file is not on a public URL: it is served only
+  after a permission check, unlike everything else in `media/`.
+- **Knowledge Transfer** — share a service with a colleague, accept it in
+  their login, sign it off.
 
 ## Voice
 
