@@ -19,6 +19,10 @@ const Credential = Loadable(lazy(() => import("pages/Credential/Credential")));
 const KnowledgeTransfer = Loadable(
   lazy(() => import("pages/KnowledgeTransfer/KnowledgeTransfer"))
 );
+const Timesheet = Loadable(lazy(() => import("pages/Timesheet/Timesheet")));
+const SalarySlips = Loadable(
+  lazy(() => import("pages/SalarySlips/SalarySlips"))
+);
 const FeedBack = Loadable(lazy(() => import("pages/Feedback/ShowFeedbacks")));
 const Assets = Loadable(lazy(() => import("pages/Assets/Assets")));
 const Brand = Loadable(lazy(() => import("pages/Brand/Brand")));
@@ -354,6 +358,14 @@ const MainRoutes = {
     {
       path: "knowledge-transfer",
       element: <PrivateRoute component={<KnowledgeTransfer />} />,
+    },
+    {
+      path: "timesheet",
+      element: <PrivateRoute component={<Timesheet />} />,
+    },
+    {
+      path: "salary-slips",
+      element: <PrivateRoute component={<SalarySlips />} />,
     },
     {
       path: "time-log-viewer",

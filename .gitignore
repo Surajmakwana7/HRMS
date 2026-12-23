@@ -16,6 +16,8 @@ frontend/.env
 
 # Uploaded files and local database
 backend/media/
+# Salary slips. Never served statically, never committed.
+backend/private/
 *.sqlite3
 postgres-data/
 

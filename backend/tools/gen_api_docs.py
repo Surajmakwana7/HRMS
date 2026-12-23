@@ -67,6 +67,7 @@ def pretty(p):
 ORDER = ["Auth","Employees","Departments","Roles","Users + Dashboard","Employee Profile",
          "Leave","Attendance","Projects","Interviews","Credentials","Announcements",
          "Incidents","Handover","Notifications","Assistant","Knowledge Transfer",
+         "Timesheet","Salary Slips",
          "Feedback","Party",
          "Inventory","Audit Log","Misc"]
 
@@ -95,6 +96,16 @@ def url_obj(pp, query=None):
             "?" + "&".join(f"{k}={v}" for k, v in q.items()) if q else "")
     return u
 
+# A multipart field is a file when it is named like one. The alternative --
+# a hand-kept list -- silently mislabelled `document`, `credential_file` and
+# `comment_file` as text fields, which makes the request unusable on import.
+FILE_FIELD_NAMES = {"file", "image", "logo", "cv", "document", "salary_slip"}
+
+
+def _is_file_field(name):
+    return name in FILE_FIELD_NAMES or name.endswith("_file")
+
+
 def req(method, r):
     pp, head = r["pp"], []
     mp = r["multipart"]
@@ -112,9 +123,11 @@ def req(method, r):
             "if (b.token) { pm.collectionVariables.set('token', b.token); }",
             "pm.test('logged in', () => pm.expect(b.token).to.be.a('string'));"]}}]
     if method in ("POST", "PUT", "PATCH", "DELETE"):
-        if mp:
+        # An explicit body for this exact (method, path) wins: a route whose
+        # POST is multipart may still take a JSON body on DELETE.
+        if mp and (method, pp) not in BODIES:
             item["request"]["body"] = {"mode": "formdata", "formdata": [
-                ({"key": f, "type": "file", "src": []} if f in ("file","image","logo","cv")
+                ({"key": f, "type": "file", "src": []} if _is_file_field(f)
                  else {"key": f, "type": "text", "value": ""}) for f in mp]}
         else:
             body = BODIES.get((method, pp))
@@ -136,8 +149,9 @@ coll = {
      "**Start with `Auth > POST /login`.** Its test script stores the token in the collection "
      "variable `token`, which every other request sends.\n\n"
      "Two things that surprise people:\n\n"
-     "1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>` "
-     "— except on file uploads, which do use `Bearer`. Both are already set correctly per request.\n"
+     "1. The auth header is the **bare token** (`Authorization: <token>`), not `Bearer <token>`. "
+     "Five legacy upload routes are the exception and do send `Bearer`; multipart on its own does "
+     "NOT imply it. Both are already set correctly per request.\n"
      "2. A **business failure returns HTTP 200** with `status: false` and a `message`. Only "
      "authentication failures return 401, because the web client treats any 401 as an expired "
      "session and logs the user out.\n\n"

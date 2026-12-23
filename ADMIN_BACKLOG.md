@@ -80,3 +80,32 @@ is the question a leaver's last week actually raises.
 The per-employee view is also the natural place to link it to the existing
 notice-period handover screen, which answers a narrower version of the same
 question.
+
+
+## Timesheet review (API is done, UI is not)
+
+Every employee can keep a timesheet and submit it. Nobody can see the queue of
+submitted months from a screen.
+
+The endpoints exist and are gated on people access:
+
+| | |
+|---|---|
+| `GET /api/timesheet/?scope=all` | Every sheet in the organisation, filterable by `year`, `status`, `employee_id` |
+| `GET /api/timesheet-summary` | `awaiting_review` — the queue depth |
+| `PUT /api/timesheet-review/<id>` | `{"action": "approve"\|"reject", "note": "..."}` |
+| `PUT /api/timesheet-reopen/<id>` | Put an approved month back into draft |
+| `GET /api/timesheet-export/<id>` | Any sheet as CSV |
+
+What the screen needs: the queue of `submitted` sheets oldest first, the sheet
+day-wise with its totals, approve and reject-with-a-reason, and a month view
+across the team. Note that HR deliberately **cannot** edit an employee's
+hours — reviewing and writing are different powers — so the screen is
+read-plus-decide, not an editor.
+
+## Salary slip bulk publishing (single publish is done)
+
+HR can publish one slip at a time, which makes a 60-person month 60 uploads.
+The useful admin feature is a zip of PDFs named by employee code plus a month,
+mapped and published in one pass, with a preview of what it matched before
+anything is sent. `POST /api/salary-slip` is the per-slip call it would loop.

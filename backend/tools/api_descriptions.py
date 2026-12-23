@@ -206,6 +206,25 @@ BODIES = {
 ("POST","user-join/"): {"username":"riya","password":"riya12345"},
 ("PUT","user/{pk}"): {"is_active":True},
 ("PUT","user-flag-manage/{pk}"): {"is_active":True},
+
+# Timesheet — the bodies tests/smoke_timesheet.py sends.
+("POST","timesheet"): {"year":2026,"month":12},
+("DELETE","timesheet"): {"id":1},
+("PUT","timesheet/{pk}"): {"note":"Light month, two weeks of leave."},
+("POST","timesheet-entry"): {"date":"2026-12-04","task_title":"Payment gateway retries",
+                             "hours":3.5,"work_type":"Development",
+                             "description":"Backoff on 5xx.","project_id":None},
+("PUT","timesheet-entry/{pk}"): {"hours":2,"description":"Corrected."},
+("PUT","timesheet-submit/{pk}"): {},
+("PUT","timesheet-review/{pk}"): {"action":"approve","note":"Looks right."},
+("PUT","timesheet-reopen/{pk}"): {},
+
+# Salary slips — publishing is multipart (see MULTIPART below).
+("DELETE","salary-slip"): {"id":1},
+# Pre-existing: this route's POST is multipart, but its DELETE takes JSON.
+# Before the generator learned that, the collection shipped it as a form.
+("DELETE","document"): {"id":1},
+("PUT","salary-slip-acknowledge/{pk}"): {},
 }
 
 # Multipart (file upload) routes — Postman gets a formdata body instead of JSON.
@@ -225,6 +244,8 @@ MULTIPART = {
  "create-credential/": ["title", "type", "url", "text", "credential_file"],
  "update-credential/{pk}": ["title", "type", "url", "text", "credential_file", "deletedFiles"],
  "document": ["file", "employee_id", "document_type"],
+ "salary-slip": ["salary_slip", "employee_id", "month", "year",
+                 "gross_pay", "deductions", "net_pay", "note"],
 }
 
 # Query strings the endpoint needs (or that make it useful) — added to the
@@ -253,6 +274,8 @@ QUERY = {
  "project/": {"page": "0", "limit": "10"},
  "assets/": {"page": "0", "limit": "10"},
  "leave-request-details/": {"page": "0", "limit": "10"},
+ "timesheet/": {"year": "2026"},
+ "salary-slip/": {"year": "2026"},
 }
 
 # The upload routes the client calls with `Authorization: Bearer <token>`

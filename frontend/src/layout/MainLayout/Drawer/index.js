@@ -22,6 +22,8 @@ import { AI_getEmployee } from "APIs/employee";
 // import { useInstance } from "easy-redux-http-call";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import CastForEducationOutlinedIcon from '@mui/icons-material/CastForEducationOutlined';
+import PendingActionsOutlinedIcon from '@mui/icons-material/PendingActionsOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import EventIcon from '@mui/icons-material/Event';
 import ApprovalIcon from '@mui/icons-material/Approval';
 import BalanceIcon from '@mui/icons-material/Balance';
@@ -218,6 +220,18 @@ function MainDrawer(props) {
               title: "Knowledge Transfer",
               url: "/knowledge-transfer",
               icon: CastForEducationOutlinedIcon,
+            });
+            newMenuItem.push({
+              id: "timesheet",
+              title: "Timesheet",
+              url: "/timesheet",
+              icon: PendingActionsOutlinedIcon,
+            });
+            newMenuItem.push({
+              id: "salary-slips",
+              title: "Salary Slips",
+              url: "/salary-slips",
+              icon: ReceiptLongOutlinedIcon,
             });
           }
           menu.children.map((menuData) => {

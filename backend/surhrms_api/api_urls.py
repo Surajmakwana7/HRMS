@@ -16,6 +16,8 @@ from attendance import views as att
 from employee_profile import views as profile
 from inventory import views as inv
 from knowledge import views as kt
+from payroll import views as pay
+from timesheet import views as ts
 from leave import views as lv
 from projects import views as proj
 from assistant import policy_views as assistant_policy_views
@@ -270,6 +272,26 @@ urlpatterns = [
     path("knowledge-transfer-cancel/<int:pk>", kt.knowledge_transfer_cancel),
     path("knowledge-transfer-file/<int:pk>", kt.knowledge_transfer_file),
     path("knowledge-transfer-file-detail/<int:pk>", kt.knowledge_transfer_file_detail),
+
+    # -------------------------------------------------- timesheet
+    path("timesheet/", ts.timesheet_list),
+    path("timesheet", ts.timesheet_collection),
+    path("timesheet/<int:pk>", ts.timesheet_detail),
+    path("timesheet-summary", ts.timesheet_summary),
+    path("timesheet-entry", ts.timesheet_entry_collection),
+    path("timesheet-entry/<int:pk>", ts.timesheet_entry_detail),
+    path("timesheet-submit/<int:pk>", ts.timesheet_submit),
+    path("timesheet-review/<int:pk>", ts.timesheet_review),
+    path("timesheet-reopen/<int:pk>", ts.timesheet_reopen),
+    path("timesheet-export/<int:pk>", ts.timesheet_export),
+
+    # -------------------------------------------------- salary slips
+    path("salary-slip/", pay.salary_slip_list),
+    path("salary-slip", pay.salary_slip_collection),
+    path("salary-slip/<int:pk>", pay.salary_slip_detail),
+    path("salary-slip-summary", pay.salary_slip_summary),
+    path("salary-slip-download/<int:pk>", pay.salary_slip_download),
+    path("salary-slip-acknowledge/<int:pk>", pay.salary_slip_acknowledge),
 
     # ------------------------------------------------------------ feedback
     path("create-feedback", ws.create_feedback),

@@ -16,6 +16,8 @@ import TodayIcon from "@mui/icons-material/Today";
 import CelebrationIcon from "@mui/icons-material/Celebration";
 import HttpsIcon from "@mui/icons-material/Https";
 import SchoolIcon from "@mui/icons-material/CastForEducationOutlined";
+import PendingActionsIcon from "@mui/icons-material/PendingActionsOutlined";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLongOutlined";
 // icons
 const icons = {
   AssignmentOutlinedIcon,
@@ -36,6 +38,8 @@ const icons = {
   interviewIcon: <InterviewIcon />,
   HttpsIcon,
   SchoolIcon,
+  PendingActionsIcon,
+  ReceiptLongIcon,
 };
 // ==============================|| MENU ITEMS - COMPANY PAGE ||============================== //
 const employeeType = {
@@ -95,6 +99,20 @@ const employeeType = {
       type: "item",
       url: "/knowledge-transfer",
       icon: icons.SchoolIcon,
+    },
+    {
+      id: "timesheet",
+      title: "Timesheet",
+      type: "item",
+      url: "/timesheet",
+      icon: icons.PendingActionsIcon,
+    },
+    {
+      id: "salary-slips",
+      title: "Salary Slips",
+      type: "item",
+      url: "/salary-slips",
+      icon: icons.ReceiptLongIcon,
     },
     {
       id: "personal-details",
