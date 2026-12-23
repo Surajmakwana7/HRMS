@@ -1,9 +1,10 @@
 {
-  // Gives the demo a fixed address, ehr.<account>.workers.dev, in front of the tunnel.
+  // Gives the demo a fixed address, ehr.<account>.workers.dev, in front of the app on this Mac.
   "name": "ehr",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  // The tunnel gets a new address each time it starts: change it here, then `npx wrangler deploy`.
-  "vars": { "TUNNEL": "https://bold-offered-radical-capitol.trycloudflare.com" }
+  // VPC service "ehr-app": tunnel "ehr" -> 127.0.0.1:3000.
+  // Start the tunnel with `npx wrangler tunnel run ehr`. No redeploy needed after a restart.
+  "vpc_services": [{ "binding": "APP", "service_id": "01a2a31c-d4f0-7963-8a4c-fde1b598acfa" }]
 }
