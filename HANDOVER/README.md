@@ -18,7 +18,7 @@ answers policy questions and performs tasks from chat.
 |---|---|
 | **`BACKEND_SETUP.md`** | Get the API running in about five minutes. |
 | **`FRONTEND_GUIDE.md`** | How the client is wired, where to add a screen, how to add an endpoint. |
-| **`API.md`** | All 244 routes, what each does, grouped by area. |
+| **`API.md`** | All 243 routes, what each does, grouped by area. |
 | **`postman/`** | Import and call them. Log in first — the token stores itself. |
 | **`docs/BACKEND_CONTRACT.md`** | **The most important file here.** ~140 rules the client demands of the server, each one found by breaking a screen. Read before changing any response shape. |
 | `docs/LIMITATIONS.md` | What is deliberately not done, and where this differs from the original. |

@@ -82,26 +82,24 @@ notice-period handover screen, which answers a narrower version of the same
 question.
 
 
-## Timesheet review (API is done, UI is not)
+## Timesheet inbox (API is done, UI is not)
 
-Every employee can keep a timesheet and submit it. Nobody can see the queue of
-submitted months from a screen.
+Employees share finished months with HR, and HR gets a notification. There is
+no screen listing what has arrived.
 
-The endpoints exist and are gated on people access:
+Deliberately **not** an approval queue — nobody approves a timesheet, and HR
+cannot edit one (`403` on every write route). What is needed is a reading
+screen:
 
 | | |
 |---|---|
-| `GET /api/timesheet/?scope=all` | Every sheet in the organisation, filterable by `year`, `status`, `employee_id` |
-| `GET /api/timesheet-summary` | `awaiting_review` — the queue depth |
-| `PUT /api/timesheet-review/<id>` | `{"action": "approve"\|"reject", "note": "..."}` |
-| `PUT /api/timesheet-reopen/<id>` | Put an approved month back into draft |
+| `GET /api/timesheet/?scope=all&status=shared` | Everything shared, filterable by `year` and `employee_id` |
+| `GET /api/timesheet-summary` | `shared_with_hr` — how many have come in |
+| `GET /api/timesheet/<id>` | One month, entries grouped day-wise |
 | `GET /api/timesheet-export/<id>` | Any sheet as CSV |
 
-What the screen needs: the queue of `submitted` sheets oldest first, the sheet
-day-wise with its totals, approve and reject-with-a-reason, and a month view
-across the team. Note that HR deliberately **cannot** edit an employee's
-hours — reviewing and writing are different powers — so the screen is
-read-plus-decide, not an editor.
+Worth having: hours per employee per month across the team, and a flag for
+anybody who has not shared a month that has ended.
 
 ## Salary slip bulk publishing (single publish is done)
 

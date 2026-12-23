@@ -19,6 +19,8 @@ import {
 } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import moment from "moment";
@@ -35,6 +37,11 @@ import {
 } from "APIs/salarySlips";
 import PublishSlipDialog from "./PublishSlipDialog";
 
+// Pay is covered up until somebody asks for it. Salary is the one figure on
+// any of these screens that a colleague walking past should not read off a
+// shoulder, and the eye is per row: revealing March does not reveal April.
+const MASK = "••••••";
+
 const nameOf = (employee) =>
   employee?.name ||
   `${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() ||
@@ -50,6 +57,15 @@ export default function SalarySlips() {
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [employees, setEmployees] = useState([]);
+  const [revealed, setRevealed] = useState(() => new Set());
+
+  const toggleReveal = (id) =>
+    setRevealed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const isHr = Boolean(summary.is_hr);
 
@@ -62,6 +78,9 @@ export default function SalarySlips() {
       ]);
       setRows(list?.rows ?? []);
       setSummary(counts?.summary ?? {});
+      // A reveal is for the moment it was asked for: reloading the list
+      // covers the figures again rather than carrying the reveal over.
+      setRevealed(new Set());
     } catch {
       setRows([]);
     } finally {
@@ -116,8 +135,8 @@ export default function SalarySlips() {
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {isHr
-          ? "Every slip shared with an employee, and whether they have confirmed receipt."
-          : "Your salary slips, month by month. Open one, then mark it received so HR knows it reached you."}
+          ? "Every slip shared with an employee, and whether they have confirmed receipt. Amounts are hidden until you tap the eye."
+          : "Your salary slips, month by month. Amounts are hidden until you tap the eye. Open one, then mark it received so HR knows it reached you."}
       </Typography>
 
       <Stack
@@ -175,6 +194,7 @@ export default function SalarySlips() {
               <TableCell align="right">Gross</TableCell>
               <TableCell align="right">Deductions</TableCell>
               <TableCell align="right">Net pay</TableCell>
+              <TableCell align="center" width={44} />
               <TableCell>Shared</TableCell>
               <TableCell>Received</TableCell>
               <TableCell align="right" width={120} />
@@ -192,12 +212,29 @@ export default function SalarySlips() {
                   ) : null}
                 </TableCell>
                 {isHr ? <TableCell>{nameOf(slip.employee)}</TableCell> : null}
-                <TableCell align="right">{money(slip.gross_pay)}</TableCell>
-                <TableCell align="right">{money(slip.deductions)}</TableCell>
+                <TableCell align="right">
+                  {revealed.has(slip.id) ? money(slip.gross_pay) : MASK}
+                </TableCell>
+                <TableCell align="right">
+                  {revealed.has(slip.id) ? money(slip.deductions) : MASK}
+                </TableCell>
                 <TableCell align="right">
                   <Typography variant="body2" fontWeight={600}>
-                    {money(slip.net_pay)}
+                    {revealed.has(slip.id) ? money(slip.net_pay) : MASK}
                   </Typography>
+                </TableCell>
+                <TableCell align="center">
+                  <Tooltip
+                    title={revealed.has(slip.id) ? "Hide amounts" : "Show amounts"}
+                  >
+                    <IconButton size="small" onClick={() => toggleReveal(slip.id)}>
+                      {revealed.has(slip.id) ? (
+                        <VisibilityOffOutlinedIcon fontSize="small" />
+                      ) : (
+                        <VisibilityOutlinedIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </Tooltip>
                 </TableCell>
                 <TableCell>
                   {slip.published_at

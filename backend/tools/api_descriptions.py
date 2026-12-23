@@ -215,9 +215,8 @@ BODIES = {
                              "hours":3.5,"work_type":"Development",
                              "description":"Backoff on 5xx.","project_id":None},
 ("PUT","timesheet-entry/{pk}"): {"hours":2,"description":"Corrected."},
-("PUT","timesheet-submit/{pk}"): {},
-("PUT","timesheet-review/{pk}"): {"action":"approve","note":"Looks right."},
-("PUT","timesheet-reopen/{pk}"): {},
+("PUT","timesheet-share/{pk}"): {},
+("PUT","timesheet-unshare/{pk}"): {},
 
 # Salary slips — publishing is multipart (see MULTIPART below).
 ("DELETE","salary-slip"): {"id":1},

@@ -23,6 +23,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
+import UndoOutlinedIcon from "@mui/icons-material/UndoOutlined";
 import moment from "moment";
 import MainCard from "components/MainCard";
 import { useStorePageName } from "utils/CustomHook";
@@ -36,8 +37,9 @@ import {
   exportTimesheetCsv,
   getTimesheet,
   listTimesheets,
-  submitTimesheet,
+  shareTimesheet,
   timesheetSummary,
+  unshareTimesheet,
   updateTimesheetEntry,
 } from "APIs/timesheet";
 import AddEntryDialog from "./AddEntryDialog";
@@ -158,10 +160,10 @@ export default function Timesheet() {
     }
   };
 
-  const onSubmit = async () => {
+  const setShared = async (share) => {
     setBusy(true);
     try {
-      const data = await submitTimesheet(sheet.id);
+      const data = await (share ? shareTimesheet : unshareTimesheet)(sheet.id);
       setSheet(data?.timesheet ?? sheet);
       await loadMonths();
     } catch {
@@ -226,8 +228,8 @@ export default function Timesheet() {
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Write down what you worked on each day and how long it took. One sheet
-        per month — export it as CSV, or submit it for approval when the month
-        is done. You can also just tell AskHR: “add 2 hours on the payment
+        per month — export it as CSV, and share it with HR when the month is
+        done. Nobody has to approve it. You can also just tell AskHR: “add 2 hours on the payment
         gateway today”.
       </Typography>
 
@@ -240,18 +242,12 @@ export default function Timesheet() {
         {summary.draft ? (
           <Chip size="small" label={`${summary.draft} in draft`} />
         ) : null}
-        {summary.submitted ? (
+        {summary.shared ? (
           <Chip
             size="small"
-            color="warning"
-            label={`${summary.submitted} awaiting approval`}
+            color="success"
+            label={`${summary.shared} shared with HR`}
           />
-        ) : null}
-        {summary.approved ? (
-          <Chip size="small" color="success" label={`${summary.approved} approved`} />
-        ) : null}
-        {summary.rejected ? (
-          <Chip size="small" color="error" label={`${summary.rejected} sent back`} />
         ) : null}
       </Stack>
 
@@ -357,43 +353,36 @@ export default function Timesheet() {
                   </Typography>
                   <Typography variant="h5">{sheet.days_logged}</Typography>
                 </Box>
-                {sheet.can_submit ? (
+                {sheet.can_share ? (
                   <Button
                     variant="contained"
                     startIcon={<SendOutlinedIcon />}
-                    onClick={onSubmit}
+                    onClick={() => setShared(true)}
                     disabled={busy}
                   >
-                    Submit for approval
+                    Share with HR
+                  </Button>
+                ) : null}
+                {sheet.can_unshare ? (
+                  <Button
+                    variant="outlined"
+                    startIcon={<UndoOutlinedIcon />}
+                    onClick={() => setShared(false)}
+                    disabled={busy}
+                  >
+                    Take it back
                   </Button>
                 ) : null}
               </Stack>
             </Stack>
 
-            {sheet.status === "rejected" && sheet.review_note ? (
-              <Typography variant="body2" color="error" sx={{ mt: 1.5 }}>
-                Sent back: {sheet.review_note}
-              </Typography>
-            ) : null}
-            {sheet.status === "approved" ? (
+            {sheet.status === "shared" ? (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Approved
-                {sheet.reviewed_by
-                  ? ` by ${sheet.reviewed_by.name || "HR"}`
+                Shared with HR
+                {sheet.shared_at
+                  ? ` on ${moment(sheet.shared_at).format("DD MMM YYYY")}`
                   : ""}
-                {sheet.reviewed_at
-                  ? ` on ${moment(sheet.reviewed_at).format("DD MMM YYYY")}`
-                  : ""}
-                .
-              </Typography>
-            ) : null}
-            {sheet.status === "submitted" ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Submitted{" "}
-                {sheet.submitted_at
-                  ? moment(sheet.submitted_at).format("DD MMM YYYY")
-                  : ""}{" "}
-                — nothing can be changed until it is reviewed.
+                . Take it back if you need to change something.
               </Typography>
             ) : null}
           </Paper>

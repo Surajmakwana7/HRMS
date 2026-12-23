@@ -17,7 +17,7 @@ Every path below is relative to that base. Import
 | Deletes return `deleted_id` | `deleteAction(id)` matches the row to drop by that id. |
 | Identity for AskHR comes from the token | There is deliberately no employee id parameter on `/assistant/chat`. |
 
-244 routes.
+243 routes.
 
 ## Auth
 
@@ -312,9 +312,8 @@ Every path below is relative to that base. Import
 | `GET` | `/timesheet-summary` | Counts and hours for the page's header chips. |
 | `POST` | `/timesheet-entry` | Log a day's work.  `date` (YYYY-MM-DD, defaults to today) and `task_title` are required; `hours`, `description`, `work_type`, `project_id` and `task_id` are optional. The month's sheet is created automatically if it does not exist yet, so logging never needs a setup step. |
 | `DELETE PUT` | `/timesheet-entry/{pk}` | Edit or remove one logged entry, while its month is still open. |
-| `PUT` | `/timesheet-submit/{pk}` | Send the month for review. Rows freeze from here. |
-| `PUT` | `/timesheet-review/{pk}` | Approve or reject a submitted month. People access only.  `action` is `approve` or `reject`; `note` is shown to the employee. A rejected sheet goes back to editable, which is the point of rejecting it. |
-| `PUT` | `/timesheet-reopen/{pk}` | Put an approved month back into draft. People access only. |
+| `PUT` | `/timesheet-share/{pk}` | Share the month with HR. Rows freeze while it is shared.  There is nothing to approve: this hands HR a finished month, and the employee can take it back if they spot a mistake. |
+| `PUT` | `/timesheet-unshare/{pk}` | Take the month back so it can be corrected, then share it again.  The owner's own escape hatch. With no approver in the loop, a sheet that froze permanently on sharing would strand anybody who mistyped an hour. |
 | `GET` | `/timesheet-export/{pk}` | The month as a CSV download.  This is the one endpoint that does not return the flat JSON body — it returns `text/csv` with a filename, because the browser is meant to save it rather than the client parse it. |
 
 ## Salary Slips
