@@ -110,4 +110,24 @@ trust, and set a real `SECRET_KEY`.
   view My Projects, This Month's Leaves, Today's Absentees.
 - **Technology proficiency is 0-5**, matching the slider. Fixture data had
   used a 0-100 scale, which pinned every slider at maximum.
+- **Knowledge Transfer is new**, not recovered — the original has no such
+  screen. See `KNOWLEDGE_TRANSFER.md`.
+
+## Uploaded files are served without authentication (23 Dec 2026)
+
+Everything uploaded — identity documents, credential attachments, project
+logos, and now knowledge-transfer documents — is served straight from
+`/media/` by Django with **no permission check**. Anyone who can reach the
+server and knows or guesses a file name can read the bytes, regardless of who
+the record belongs to.
+
+This is how the app has always worked, and the database rows around those
+files *are* properly scoped — a colleague cannot list your documents through
+the API. It is the file URLs that are open.
+
+It matters more now than it did: a knowledge transfer is explicitly a record
+of material one person gave another, and an Aadhaar card was already the worst
+case. Fixing it means serving every upload through a view that checks the same
+permission as the row it hangs off, and switching `MEDIA_URL` to that view.
+That is one change in `core/`, not per-feature work, and it is not done.
 

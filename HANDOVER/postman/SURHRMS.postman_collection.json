@@ -7622,6 +7622,347 @@
    ]
   },
   {
+   "name": "Knowledge Transfer",
+   "item": [
+    {
+     "name": "GET /knowledge-transfer/",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer/?direction=received",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer"
+       ],
+       "query": [
+        {
+         "key": "direction",
+         "value": "received"
+        }
+       ]
+      },
+      "description": "The caller's transfers, newest first.\n\n`direction=sent|received` splits the two tabs; `status` and `q` filter\nwithin one. HR may pass `scope=all` to see the whole organisation's, which\nis what makes this a record rather than a private inbox."
+     }
+    },
+    {
+     "name": "DELETE /knowledge-transfer",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer"
+       ]
+      },
+      "description": "POST requests a transfer; DELETE removes one by `{id}` in the body.\n\nAccepts JSON or multipart \u2014 multipart lets the create dialog send the\nfiles in the same request as the form, which is how the UI does it."
+     }
+    },
+    {
+     "name": "POST /knowledge-transfer",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer"
+       ]
+      },
+      "description": "POST requests a transfer; DELETE removes one by `{id}` in the body.\n\nAccepts JSON or multipart \u2014 multipart lets the create dialog send the\nfiles in the same request as the form, which is how the UI does it."
+     }
+    },
+    {
+     "name": "DELETE /knowledge-transfer/{pk}",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "GET reads it; PUT edits it (sender, before acceptance); DELETE removes it."
+     }
+    },
+    {
+     "name": "GET /knowledge-transfer/{pk}",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "GET reads it; PUT edits it (sender, before acceptance); DELETE removes it."
+     }
+    },
+    {
+     "name": "PUT /knowledge-transfer/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "GET reads it; PUT edits it (sender, before acceptance); DELETE removes it."
+     }
+    },
+    {
+     "name": "GET /knowledge-transfer-summary",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-summary",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-summary"
+       ]
+      },
+      "description": "Counts for the sidebar badge and the page's header chips."
+     }
+    },
+    {
+     "name": "PUT /knowledge-transfer-respond/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-respond/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-respond",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "The receiver accepts or declines. Body: `{action: \"accept\"|\"decline\", note}`."
+     }
+    },
+    {
+     "name": "PUT /knowledge-transfer-complete/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-complete/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-complete",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "The receiver signs off: they have the knowledge.\n\nOnly the receiver, and only from `accepted`. A sender who could close\ntheir own transfer would be certifying themselves, which is the habit this\nfeature exists to replace."
+     }
+    },
+    {
+     "name": "PUT /knowledge-transfer-cancel/{pk}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-cancel/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-cancel",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "The sender withdraws a transfer that has not been completed."
+     }
+    },
+    {
+     "name": "POST /knowledge-transfer-file/{pk}",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-file/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-file",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Attaches a document.\n\nThe sender may keep adding material right up until the receiver signs off \u2014\na handover session usually turns up one more thing worth keeping.",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "DELETE /knowledge-transfer-file-detail/{pk}",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "{{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/knowledge-transfer-file-detail/:pk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "knowledge-transfer-file-detail",
+        ":pk"
+       ],
+       "variable": [
+        {
+         "key": "pk",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "Removes an attachment.\n\nOnly before the receiver accepts. After that the attachment is part of\nwhat they agreed to, and quietly removing it would falsify the record."
+     }
+    }
+   ]
+  },
+  {
    "name": "Feedback",
    "item": [
     {

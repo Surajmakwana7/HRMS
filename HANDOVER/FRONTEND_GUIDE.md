@@ -135,6 +135,22 @@ Two things to know:
   HTTPS. `run-https.sh` in the repo root serves both halves over TLS with a
   self-signed certificate.
 
+## Knowledge transfer
+
+`src/pages/KnowledgeTransfer/` with `src/APIs/knowledgeTransfer.js`. Like
+AskHR, it calls the API directly rather than through `apiBase.createInstance`:
+the screen is a workflow with its own local state (tabs, a drawer, an upload
+queue), so a reducer per verb would buy nothing. It still toasts through the
+same `SEND_NOTIFICATION` action the redux middleware uses, so it behaves like
+the rest of the app.
+
+The sidebar entry comes from **two** places — `menu-items/employeeType.js` for
+employees, and the drawer's admin branch in
+`layout/MainLayout/Drawer/index.js`. That branch runs for every user, not just
+admins, so its entry is guarded on `only_employee_view`; dropping the guard
+puts the item in the sidebar twice. `docs/KNOWLEDGE_TRANSFER.md` has the flow
+and the permission rules.
+
 ## Before you commit
 
 ```bash

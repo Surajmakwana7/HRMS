@@ -21,6 +21,7 @@ import ContentPasteGoOutlinedIcon from "@mui/icons-material/ContentPasteGoOutlin
 import { AI_getEmployee } from "APIs/employee";
 // import { useInstance } from "easy-redux-http-call";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import CastForEducationOutlinedIcon from '@mui/icons-material/CastForEducationOutlined';
 import EventIcon from '@mui/icons-material/Event';
 import ApprovalIcon from '@mui/icons-material/Approval';
 import BalanceIcon from '@mui/icons-material/Balance';
@@ -187,6 +188,17 @@ function MainDrawer(props) {
                   url: "/get-all-incident",
                   icon: EventIcon,
                 });
+          }
+          // Knowledge transfer is for everyone, but this branch runs for every
+          // user, not just admins -- the employee menu adds its own entry, so
+          // pushing unconditionally here puts it in the sidebar twice.
+          if (userData?.data?.user?.only_employee_view !== true) {
+            newMenuItem.push({
+              id: "knowledge-transfer",
+              title: "Knowledge Transfer",
+              url: "/knowledge-transfer",
+              icon: CastForEducationOutlinedIcon,
+            });
           }
           menu.children.map((menuData) => {
             let itemToPush = menuData;

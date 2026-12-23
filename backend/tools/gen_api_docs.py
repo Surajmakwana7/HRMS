@@ -66,7 +66,8 @@ def pretty(p):
 
 ORDER = ["Auth","Employees","Departments","Roles","Users + Dashboard","Employee Profile",
          "Leave","Attendance","Projects","Interviews","Credentials","Announcements",
-         "Incidents","Handover","Notifications","Assistant","Feedback","Party",
+         "Incidents","Handover","Notifications","Assistant","Knowledge Transfer",
+         "Feedback","Party",
          "Inventory","Audit Log","Misc"]
 
 for r in rows:

@@ -15,6 +15,7 @@ from accounts import views as auth_views
 from attendance import views as att
 from employee_profile import views as profile
 from inventory import views as inv
+from knowledge import views as kt
 from leave import views as lv
 from projects import views as proj
 from assistant import policy_views as assistant_policy_views
@@ -258,6 +259,17 @@ urlpatterns = [
     path("policy-document/set-active", assistant_policy_views.policy_document_set_active),
     path("policy-document/delete", assistant_policy_views.policy_document_delete),
     path("policy-document/sections", assistant_policy_views.policy_sections),
+
+    # -------------------------------------------------- knowledge transfer
+    path("knowledge-transfer/", kt.knowledge_transfer_list),
+    path("knowledge-transfer", kt.knowledge_transfer_collection),
+    path("knowledge-transfer/<int:pk>", kt.knowledge_transfer_detail),
+    path("knowledge-transfer-summary", kt.knowledge_transfer_summary),
+    path("knowledge-transfer-respond/<int:pk>", kt.knowledge_transfer_respond),
+    path("knowledge-transfer-complete/<int:pk>", kt.knowledge_transfer_complete),
+    path("knowledge-transfer-cancel/<int:pk>", kt.knowledge_transfer_cancel),
+    path("knowledge-transfer-file/<int:pk>", kt.knowledge_transfer_file),
+    path("knowledge-transfer-file-detail/<int:pk>", kt.knowledge_transfer_file_detail),
 
     # ------------------------------------------------------------ feedback
     path("create-feedback", ws.create_feedback),

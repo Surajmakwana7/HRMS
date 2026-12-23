@@ -64,3 +64,19 @@ missing is the screen. It needs:
 
 See POLICY_LIBRARY.md for the endpoints.
 
+
+
+## Knowledge transfer oversight (API is done, UI is not)
+
+`GET /knowledge-transfer/?scope=all` returns every transfer in the
+organisation and is already gated on people access. Nothing calls it.
+
+An HR screen would want: the full list with both names, filters by status and
+by person, the transfers that have sat in `requested` longest (a request
+nobody accepts is the failure mode worth seeing), and a per-employee view —
+"what has this person handed over, and what has been handed to them" — which
+is the question a leaver's last week actually raises.
+
+The per-employee view is also the natural place to link it to the existing
+notice-period handover screen, which answers a narrower version of the same
+question.

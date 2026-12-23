@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "workspace",
     "inventory",
     "assistant",
+    "knowledge",
     # runserver_plus, for the TLS dev server the microphone needs.
     "django_extensions",
 ]

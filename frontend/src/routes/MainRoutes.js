@@ -16,6 +16,9 @@ import Incident from "pages/Emplyoee/Incident/Incident";
 
 const PartMenu = Loadable(lazy(() => import("pages/PartyMenu/PartyMenu")));
 const Credential = Loadable(lazy(() => import("pages/Credential/Credential")));
+const KnowledgeTransfer = Loadable(
+  lazy(() => import("pages/KnowledgeTransfer/KnowledgeTransfer"))
+);
 const FeedBack = Loadable(lazy(() => import("pages/Feedback/ShowFeedbacks")));
 const Assets = Loadable(lazy(() => import("pages/Assets/Assets")));
 const Brand = Loadable(lazy(() => import("pages/Brand/Brand")));
@@ -347,6 +350,10 @@ const MainRoutes = {
     {
       path: "credential",
       element: <PrivateRoute component={<Credential />} />,
+    },
+    {
+      path: "knowledge-transfer",
+      element: <PrivateRoute component={<KnowledgeTransfer />} />,
     },
     {
       path: "time-log-viewer",

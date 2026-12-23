@@ -17,7 +17,7 @@ Every path below is relative to that base. Import
 | Deletes return `deleted_id` | `deleteAction(id)` matches the row to drop by that id. |
 | Identity for AskHR comes from the token | There is deliberately no employee id parameter on `/assistant/chat`. |
 
-219 routes.
+228 routes.
 
 ## Auth
 
@@ -287,6 +287,20 @@ Every path below is relative to that base. Import
 | `POST` | `/policy-document/set-active` | Takes a document in or out of the corpus AskHR reads. Body: `{id, is_active}`. |
 | `POST` | `/policy-document/delete` | Soft-deletes a policy document. Body: `{id}`. |
 | `GET` | `/policy-document/sections` | What the assistant actually sees, so HR can check a bad answer. |
+
+## Knowledge Transfer
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/knowledge-transfer/` | The caller's transfers, newest first.  `direction=sent\|received` splits the two tabs; `status` and `q` filter within one. HR may pass `scope=all` to see the whole organisation's, which is what makes this a record rather than a private inbox. |
+| `DELETE POST` | `/knowledge-transfer` | POST requests a transfer; DELETE removes one by `{id}` in the body.  Accepts JSON or multipart — multipart lets the create dialog send the files in the same request as the form, which is how the UI does it. |
+| `DELETE GET PUT` | `/knowledge-transfer/{pk}` | GET reads it; PUT edits it (sender, before acceptance); DELETE removes it. |
+| `GET` | `/knowledge-transfer-summary` | Counts for the sidebar badge and the page's header chips. |
+| `PUT` | `/knowledge-transfer-respond/{pk}` | The receiver accepts or declines. Body: `{action: "accept"\|"decline", note}`. |
+| `PUT` | `/knowledge-transfer-complete/{pk}` | The receiver signs off: they have the knowledge.  Only the receiver, and only from `accepted`. A sender who could close their own transfer would be certifying themselves, which is the habit this feature exists to replace. |
+| `PUT` | `/knowledge-transfer-cancel/{pk}` | The sender withdraws a transfer that has not been completed. |
+| `POST` | `/knowledge-transfer-file/{pk}` | Attaches a document.  The sender may keep adding material right up until the receiver signs off — a handover session usually turns up one more thing worth keeping. **multipart/form-data** (fields: `file`). |
+| `DELETE` | `/knowledge-transfer-file-detail/{pk}` | Removes an attachment.  Only before the receiver accepts. After that the attachment is part of what they agreed to, and quietly removing it would falsify the record. |
 
 ## Feedback
 
