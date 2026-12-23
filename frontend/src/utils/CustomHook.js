@@ -77,7 +77,7 @@ export const useAuthenticate = () => {
     "time-log-viewer":           u?.is_admin_role                                     && sub,
     setting:                     u?.is_access_to_settings                             && sub,
     announcements:               u?.is_access_to_settings                             && sub,
-    party:                       u?.is_admin_role                                     && sub,
+    party:                       sub,
     feedback:                    u?.is_access_to_settings                             && sub,
     policies:                    u?.is_access_to_employee                             && sub,
     "leave-balance":             u?.is_access_to_employee                             && sub,

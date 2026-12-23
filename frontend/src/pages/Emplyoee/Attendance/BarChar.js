@@ -82,6 +82,8 @@ function BarChart({ data }) {
       },
       options: {
         responsive: true,
+        // The page resizes as the graph appears; without this Chart.js skips the opening animation.
+        transitions: { resize: { animation: { duration: 1000 } } },
         scales: {
           x: {
             stacked: true,

@@ -28,6 +28,7 @@ import ApprovalIcon from '@mui/icons-material/Approval';
 import BalanceIcon from '@mui/icons-material/Balance';
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import CelebrationIcon from "@mui/icons-material/Celebration";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import Snackbar from "@mui/material/Snackbar";
@@ -38,8 +39,8 @@ const MaxDrawerWidth = 250;
 const MinDrawerWidth = 60;
 
 const GROUPS = [
-  ["Overview", ["dashboard"]],
-  ["Work", ["project", "project-employee", "pms", "time_log_viewer"]],
+  ["Overview", ["dashboard", "party"]],
+  ["Work", ["project", "project-employee", "time_log_viewer"]],
   ["People", ["emplyoee-details", "technical-employee-view", "roles", "departments", "notice", "policies"]],
   ["Time and leave", ["attendance", "timesheet", "leave", "leave_request_details", "leave_calendar", "leave_balance", "excel_leave_balance"]],
 ];
@@ -298,6 +299,15 @@ function MainDrawer(props) {
           title: "Policy Library",
           url: "/policies",
           icon: MenuBookOutlinedIcon,
+        });
+      }
+      // Admins have Party under Settings; everyone else has it here.
+      if (!userData.data.user.is_admin_role) {
+        newMenuItem.push({
+          id: "party",
+          title: "Party",
+          url: "/party",
+          icon: CelebrationIcon,
         });
       }
       setMenuItems(newMenuItem);

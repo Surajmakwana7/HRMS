@@ -52,15 +52,6 @@ const employeeType = {
       type: "item",
       url: "/projects",
       icon: icons.FactCheckOutlinedIcon,
-      locked: true,
-    },
-    {
-      id: "pms",
-      title: "PMS ",
-      type: "item",
-      url: "/projects",
-      locked: true,
-      icon: icons.ViewKanbanOutlinedIcon,
     },
     {
       id: "attendance",
@@ -89,6 +80,14 @@ const employeeType = {
       url: "/interview",
       icon: icons.interviewIcon,
       locked: true,
+    },
+    {
+      id: "pms",
+      title: "PMS ",
+      type: "item",
+      url: "/pms",
+      locked: true,
+      icon: icons.ViewKanbanOutlinedIcon,
     },
     {
       id: "credential",

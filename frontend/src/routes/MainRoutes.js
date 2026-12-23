@@ -1,6 +1,6 @@
 import { lazy } from "react";
 //  project import
-import { EmployeeProjectLock } from "components/common-component/LockedPage";
+import { PmsLocked } from "components/common-component/LockedPage";
 import Loadable from "components/Loadable";
 import MainLayout from "layout/MainLayout";
 import NotFound from "pages/notfound/notFound";
@@ -15,7 +15,7 @@ import Loader from "components/Loader";
 import AssetTabs from "pages/Assets/AssetTabs";
 import Incident from "pages/Emplyoee/Incident/Incident";
 
-const PartMenu = Loadable(lazy(() => import("pages/PartyMenu/PartyMenu")));
+const Party = Loadable(lazy(() => import("pages/PartyMenu/Party")));
 const Credential = Loadable(lazy(() => import("pages/Credential/Credential")));
 const KnowledgeTransfer = Loadable(
   lazy(() => import("pages/KnowledgeTransfer/KnowledgeTransfer"))
@@ -211,7 +211,7 @@ const MainRoutes = {
     },
     {
       path: "projects/:project_id/detail/*",
-      element: <PrivateRoute component={<EmployeeProjectLock><ProjectTaskTabs /></EmployeeProjectLock>} />,
+      element: <PrivateRoute component={<ProjectTaskTabs />} />,
     },
     {
       path: "document",
@@ -251,7 +251,11 @@ const MainRoutes = {
     },
     {
       path: "projects",
-      element: <PrivateRoute component={<EmployeeProjectLock><ShowProjectEmployee /></EmployeeProjectLock>} />,
+      element: <PrivateRoute component={<ShowProjectEmployee />} />,
+    },
+    {
+      path: "pms",
+      element: <PrivateRoute component={<PmsLocked />} />,
     },
     {
       path: "supplier",
@@ -315,7 +319,7 @@ const MainRoutes = {
     },
     {
       path: "party",
-      element: <PrivateRoute component={<PartMenu />} />,
+      element: <PrivateRoute component={<Party />} />,
     },
     {
       path: "feedback",

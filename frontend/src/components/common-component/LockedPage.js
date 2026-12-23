@@ -1,8 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import { useInstance } from "easy-redux-http-call";
-import { AI_getUserData } from "APIs/user";
 import { useStorePageName } from "utils/CustomHook";
 
 /** Shown instead of a page the visitor cannot open. */
@@ -23,19 +21,13 @@ export default function LockedPage({ pageName, title, text }) {
   );
 }
 
-/**
- * Projects and boards are for managers and HR; employees see a lock.
- * To unlock: drop this wrapper in MainRoutes and `locked` in menu-items/employeeType.js.
- */
-export function EmployeeProjectLock({ children }) {
-  const user = useInstance(AI_getUserData)?.data?.user;
-  if (!user) return null;
-  if (!user.only_employee_view) return children;
+/** To unlock: drop `locked` from the PMS item in menu-items/employeeType.js; it then opens the last project's board. */
+export function PmsLocked() {
   return (
     <LockedPage
-      pageName="Projects"
-      title="Projects are locked"
-      text="Only managers and HR can open projects and boards. You can still choose your project when you punch in."
+      pageName="PMS"
+      title="PMS is locked"
+      text="You can still open your projects and their boards from My Projects."
     />
   );
 }

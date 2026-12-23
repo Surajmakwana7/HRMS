@@ -64,20 +64,31 @@ class VoteAccessTests(TestCase):
         client.force_authenticate(user)
         return client
 
-    def test_only_admins_start_and_close_a_vote_but_anyone_votes(self):
+    def test_anyone_starts_and_votes_but_only_the_starter_or_an_admin_closes(self):
         vote = {"title": "Lunch", "items": ["Pizza", "Thali"]}
-        staff = self.client_for("staff")
+        staff, other = self.client_for("staff"), self.client_for("other")
         hr = self.client_for("hr", is_access_to_employee=True, is_access_to_settings=True)
-        for client in (staff, hr):
-            self.assertEqual(client.post("/api/party", vote, format="json").status_code, 403)
-        self.assertEqual(Party.objects.count(), 0)
+        boss = self.client_for("admin", admin=True)
+        superuser = self.client_for("super", is_super_role=True)
 
-        for boss in (self.client_for("admin", admin=True), self.client_for("super", is_super_role=True)):
-            party = boss.post("/api/party", vote, format="json").json()["party"]
+        for starter, closer in ((staff, staff), (staff, boss), (boss, superuser)):
+            res = starter.post("/api/party", vote, format="json")
+            self.assertEqual(res.status_code, 200)
+            party = res.json()["party"]
+            # Only one party may be open at a time.
+            self.assertEqual(hr.post("/api/party", vote, format="json").status_code, 400)
             choice = {"party_id": party["id"], "item_id": party["items"][0]["id"]}
-            self.assertEqual(staff.post("/api/response-party", choice, format="json").status_code, 200)
-            for client in (staff, hr):
+            self.assertEqual(other.post("/api/response-party", choice, format="json").status_code, 200)
+            for client in (other, hr):
+                self.assertFalse(client.get("/api/get-party").json()["can_close"])
                 self.assertEqual(client.post("/api/close-party", {"id": party["id"]}, format="json").status_code, 403)
             self.assertTrue(Party.objects.get(pk=party["id"]).is_open)
-            self.assertEqual(boss.post("/api/close-party", {"id": party["id"]}, format="json").status_code, 200)
+            self.assertTrue(closer.get("/api/get-party").json()["can_close"])
+            self.assertEqual(closer.post("/api/close-party", {"id": party["id"]}, format="json").status_code, 200)
             self.assertFalse(Party.objects.get(pk=party["id"]).is_open)
+
+    def test_a_login_without_an_employee_cannot_start_a_vote(self):
+        client = APIClient()
+        client.force_authenticate(User.objects.create(username="ghost"))
+        res = client.post("/api/party", {"title": "Lunch", "items": ["Pizza", "Thali"]}, format="json")
+        self.assertEqual(res.status_code, 403)

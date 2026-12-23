@@ -861,6 +861,11 @@ def read_feedback(request):
 # party menu
 # --------------------------------------------------------------------------
 
+def may_close_party(request, party):
+    employee = me(request)
+    return is_admin(request) or (employee is not None and party.created_by_id == employee.id)
+
+
 @api_view(["GET"])
 def find_party(request):
     """The party currently taking orders, if any."""
@@ -937,13 +942,17 @@ def get_party(request):
 
     return ok({"title": party.title, "data": items,
                "is_close": not party.is_open, "status": True,
+               "can_close": may_close_party(request, party),
                "rows": rows, "count": len(rows)})
 
 
 @api_view(["POST"])
 def create_party(request):
-    if not is_admin(request):
-        return fail("Only an admin can start a vote.", 403)
+    if not is_admin(request) and me(request) is None:
+        return fail("Only an employee can start a vote.", 403)
+    # The screens show one open party, so a second would hide the first.
+    if Party.objects.filter(is_open=True).exists():
+        return fail("A party poll is already open. Close it before starting another.")
     # The create form keeps its item boxes in an object keyed by row index
     # — `{0: "Punjabi thali", 1: ...}` — so iterating it directly yields the
     # keys, not the names.
@@ -992,11 +1001,11 @@ def response_party(request):
 
 @api_view(["POST"])
 def close_party(request):
-    if not is_admin(request):
-        return fail("Only an admin can close a vote.", 403)
     party = Party.objects.filter(pk=request.data.get("party_id") or request.data.get("id")).first()
     if party is None:
         return fail("Party not found.", 404)
+    if not may_close_party(request, party):
+        return fail("Only an admin or the person who started this vote can close it.", 403)
     party.is_open = False
     party.save(update_fields=["is_open", "updatedAt"])
     return ok(message="Party closed.")
