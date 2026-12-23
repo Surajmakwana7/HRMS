@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import Chart from "chart.js/auto";
-import { growBars } from "utils/chartAnimation";
 import { alpha, useTheme } from "@mui/material/styles";
 import { TONES } from "themes/colors";
 
@@ -37,7 +36,6 @@ const EmployeeChart = ({ data }) => {
       type: "bar",
       data: chartData,
       options: {
-        animation: growBars(),
         indexAxis: "y",
         scales: {
           x: {

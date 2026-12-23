@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import { Chart } from "chart.js/auto";
-import { growBars } from "utils/chartAnimation";
 import moment from "moment";
 import { alpha, useTheme } from "@mui/material/styles";
 import { TONES } from "themes/colors";
@@ -82,7 +81,6 @@ function BarChart({ data }) {
         ],
       },
       options: {
-        animation: growBars(),
         responsive: true,
         scales: {
           x: {
