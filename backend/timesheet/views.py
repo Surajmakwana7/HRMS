@@ -185,8 +185,12 @@ def timesheet_summary(request):
     """Counts and hours for the page's header chips."""
     viewer = employee_of(request)
     if viewer is None:
-        return ok({"summary": {}, "months": 0, "draft": 0, "submitted": 0,
-                   "approved": 0, "hours_this_month": 0, "awaiting_review": 0})
+        # Same keys as the real thing, zeroed. A caller with no employee
+        # record is rare, but a summary that changes shape depending on who
+        # asks makes the screen branch on something it should not have to.
+        empty = {"months": 0, "draft": 0, "shared": 0, "hours_this_month": 0,
+                 "current_month_id": None, "shared_with_hr": 0}
+        return ok({"summary": empty, **empty})
 
     mine = Timesheet.objects.filter(employee=viewer, is_deleted=False)
     today = timezone.localdate()
