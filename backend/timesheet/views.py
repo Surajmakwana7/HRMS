@@ -127,7 +127,9 @@ def _days(sheet, entries):
     return [{"date": day,
              "hours": round(sum(float(e["hours"]) for e in rows), 2),
              "entries": rows}
-            for day, rows in sorted(buckets.items())]
+            # Newest day first: the screen is read top-down and the most
+            # recent work is what anyone is looking for.
+            for day, rows in sorted(buckets.items(), reverse=True)]
 
 
 def _notify_hr(title, body):

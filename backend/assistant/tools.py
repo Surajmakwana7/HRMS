@@ -312,6 +312,43 @@ def build_tools(request, last_user_message="", attachment_id=None):
             "is_archived": row.project.is_archive,
         } for row in rows]}
 
+    def get_my_tasks(include_completed=None):
+        """The tasks assigned to the employee on their projects.
+
+        Each one carries its project, the board column it sits in, its
+        priority, due date, whether it is done and whether they are marked as
+        working on it right now. Completed tasks are left out unless
+        `include_completed` is true. Use this for anything about what they
+        are working on, what is due today or this week, and what is overdue.
+        """
+        from projects.models import Task
+
+        rows = (Task.objects
+                .filter(assignments__employee=employee, is_deleted=False,
+                        is_archive=False, project__is_active=True)
+                .select_related("project", "board", "priority")
+                .order_by("due_date", "position", "id"))
+        if not include_completed:
+            rows = rows.filter(is_completed=False)
+
+        working = set(Task.objects
+                      .filter(assignments__employee=employee,
+                              assignments__is_working=True)
+                      .values_list("id", flat=True))
+        tasks = [{
+            "id": task.id,
+            "title": task.title,
+            "project": task.project.title,
+            "board": task.board.name,
+            "priority": task.priority.name if task.priority else None,
+            "due_date": task.due_date.isoformat() if task.due_date else None,
+            "estimate_hours": round(task.task_time / 60, 2) if task.task_time else None,
+            "is_completed": task.is_completed,
+            "is_working_on_it": task.id in working,
+        } for task in rows]
+        return {"count": len(tasks), "today": timezone.localdate().isoformat(),
+                "tasks": tasks}
+
     # ---------------------------------------------------------------- writes
 
     def apply_leave(start_date, end_date=None, reason="", day_type="fullday",
@@ -475,6 +512,7 @@ def build_tools(request, last_user_message="", attachment_id=None):
         "get_my_attendance": get_my_attendance,
         "get_my_profile": get_my_profile,
         "get_my_projects": get_my_projects,
+        "get_my_tasks": get_my_tasks,
         "apply_leave": apply_leave,
         "create_handoff": create_handoff,
         "log_policy_gap": log_policy_gap,

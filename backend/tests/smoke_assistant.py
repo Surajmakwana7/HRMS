@@ -55,11 +55,13 @@ check("demo employee is suraj, id 4", suraj.id == SURAJ_EMPLOYEE_ID, f"id={suraj
 # ---- toolset shape and gating
 EMPLOYEE_TOOLS = {"get_leave_balance", "get_holidays", "count_working_days",
                   "get_my_attendance", "get_my_profile", "get_my_projects",
-                  "apply_leave", "punch", "create_handoff", "log_policy_gap",
-                  "list_my_documents", "file_document"}
+                  "get_my_tasks", "apply_leave", "punch", "create_handoff",
+                  "log_policy_gap", "list_my_documents", "file_document",
+                  "log_timesheet_entry", "get_my_timesheet",
+                  "list_my_salary_slips"}
 HR_TOOLS = {"list_pending_leave_requests", "query_leave_requests"}
 
-check("employee gets the twelve base tools", set(tools) == EMPLOYEE_TOOLS,
+check("employee gets the base tools", set(tools) == EMPLOYEE_TOOLS,
       f"{sorted(set(tools) ^ EMPLOYEE_TOOLS)}")
 check("employee gets NO HR tools", not (set(tools) & HR_TOOLS), sorted(set(tools) & HR_TOOLS))
 check("admin gets the HR tools", HR_TOOLS <= set(hr_tools), sorted(HR_TOOLS - set(hr_tools)))

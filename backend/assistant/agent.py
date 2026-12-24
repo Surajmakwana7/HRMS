@@ -66,6 +66,7 @@ TOOL_LABELS = {
     "get_my_attendance":          ("Looking up your attendance", "Looked up your attendance"),
     "get_my_profile":             ("Reading your profile", "Read your profile"),
     "get_my_projects":            ("Looking up your projects", "Looked up your projects"),
+    "get_my_tasks":               ("Looking up your tasks", "Looked up your tasks"),
     "apply_leave":                ("Submitting your leave request", "Submitted your leave request"),
     "punch":                      ("Checking your punch status", "Checked your punch status"),
     "create_handoff":             ("Passing this to a person in HR", "Passed this to a person in HR"),
